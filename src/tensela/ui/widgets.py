@@ -238,8 +238,9 @@ class ActionTile(QFrame):
         self.detail = QLabel(detail)
         self.detail.setProperty("role", "small")
         self.detail.setWordWrap(True)
-        self.detail.setVisible(bool(detail))
         texts.addWidget(self.detail)
+        if not detail:                                   # (only hidden: shown before it has a parent, it would flash
+            self.detail.hide()                           # as a window of its own on Windows)
         texts.addStretch(1)                              # title and detail together at the top, however tall
         row.addLayout(texts, 1)
         for label in (self.title, self.detail):        # the texts wrap: the tile never widens the panel

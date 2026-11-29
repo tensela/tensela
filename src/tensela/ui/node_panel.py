@@ -245,7 +245,8 @@ class PanelNode(Panel):
         see.setToolTip(tr('Shown in the 3D view and included when exporting.'))
         see.toggled.connect(lambda yes: self.toggle_see.emit(node.name, yes))
         row_see.addWidget(see)
-        see.setVisible(sees is not None)
+        if sees is None:                        # (only hidden: shown before the card has it, it flashes as a window)
+            see.hide()
         row_see.addStretch(1)
         if sees:
             shows = ButtonColor(color or "#7d8a96", 'The colour it is shown with in 3D (and exported)',
