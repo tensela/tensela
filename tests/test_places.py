@@ -49,3 +49,17 @@ def test_everything_of_the_person_goes_through_here(monkeypatch, tmp_path):
     assert extensions.folder() == own / "extensions"
     assert matcaps.folder() == own / "matcaps"
     assert start.previews_folder() == own / "cache" / "previews"
+
+
+def test_the_preferences_are_the_window_s_from_anywhere(monkeypatch, tmp_path):
+    """A command of an extension (the AI connection's bridge) reads whether it is on from the same preferences the
+    window writes: on Windows Tensela.ini, not the registry (where a QSettings with the names given would look)."""
+    import pytest
+    QtCore = pytest.importorskip("PySide6.QtCore")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setattr(places, "WINDOWS", True)
+    settings = places.preferences()
+    assert settings.format() == QtCore.QSettings.Format.IniFormat
+    assert Path(settings.fileName()) == tmp_path / "Tensela" / "Tensela.ini"
+    monkeypatch.setattr(places, "WINDOWS", False)
+    assert places.preferences().format() == QtCore.QSettings.Format.NativeFormat

@@ -216,8 +216,7 @@ DEVELOPMENT = "extensions/development"
 
 
 def _settings():
-    from PySide6.QtCore import QSettings
-    return QSettings("Tensela", "Tensela")
+    return places.preferences()
 
 
 def development_folders() -> list[Path]:
@@ -562,8 +561,7 @@ def menus(where: str) -> list[Entry]:
 
 def turned_on() -> list[str]:
     """The ids of the extensions the window has on (its preferences), read without starting the window."""
-    from PySide6.QtCore import QSettings
-    value = QSettings("Tensela", "Tensela").value("extensions/on", []) or []
+    value = places.preferences().value("extensions/on", []) or []
     return [value] if isinstance(value, str) else list(value)
 
 
