@@ -118,17 +118,21 @@ comprobar que cierra antes de cortarla.
 
 **Cómo.** Conecta un cuerpo cerrado de caras planas (una **Caja**, un **Extruir** con tapas, una pirámide) a
 **cuerpo**. Con **qué** *contorno* sale el corte; con *monte* y *valle*, los dos tipos de pliegue, cada uno en su
-propio nodo. Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
+propio nodo. Para una maqueta de papel, **pestañas** *una por unión* en el contorno, y un segundo nodo con *números*.
+Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
 
 **Qué hace.**
 
 | Entrada | Qué quiere decir |
 |---|---|
 | **cuerpo** | un cuerpo cerrado de caras planas, o una lista de ellos |
-| **qué** | *red* (sus caras, planas), *contorno* (el corte), *pliegues* (todos), *monte* o *valle* (solo esos), *ángulos* (cuántos grados gira cada pliegue: + monte, − valle, en el orden de *pliegues*) o *plegada* |
+| **qué** | *red* (sus caras, planas), *contorno* (el corte), *pliegues* (todos), *monte* o *valle* (solo esos), *ángulos* (cuántos grados gira cada pliegue: + monte, − valle, en el orden de *pliegues*), *pestañas*, *números* (el mismo número en los dos lados de cada arista que la red abre) o *plegada* |
 | **vista desde** | *afuera* (la cara que se verá, la impresa) o *adentro* (dada vuelta: los montes pasan a ser valles) |
 | **instante** | con *plegada*: `0` plana, `1` el cuerpo otra vez, en medio a mitad de camino |
 | **colocar**, **separación** | *en fila* o *en su lugar*, como en Desarrollar |
+| **pestañas** | *sin pestañas* o *una por unión*: una pestaña de pegado en uno de los dos lados de cada arista que la red abre, donde no pisa nada; el contorno las rodea |
+| **ancho de pestaña**, **ángulo de pestaña** | cuánto sobresale cada pestaña (papel: de 5 a 10 mm), y cuánto se inclinan sus extremos (45°; 90°, rectos) |
+| **número** | con *números*: su alto (5 mm); más chicos en una arista corta, para que quepan |
 
 **Trucos.**
 - Vista desde *afuera*, los pliegues de una caja son todos montes: el papel hace una cresta hacia ti. Dada vuelta,
@@ -138,6 +142,10 @@ propio nodo. Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
 - *plegada* se levanta desde la cara más grande, como cuando pliegas la red sobre una mesa con la cara de afuera
   abajo.
 - Si la red se pisaría a sí misma, sale en varias piezas, una al lado de la otra; cada una se pliega por su cuenta.
+- Para armarla, pega cada pestaña debajo del lado que tiene su mismo número. El 6 y el 9 salen subrayados, porque una
+  red se lee desde cualquier lado.
+- En el archivo de corte, el contorno se corta y los pliegues y los números se graban (azul): los pliegues quedan
+  marcados, nunca cortados.
 - Para superficies curvas (una cúpula, sus gajos), **Desarrollar**.
 
 ## A la máquina

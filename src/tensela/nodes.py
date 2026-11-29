@@ -1787,7 +1787,9 @@ _register(NodeType(
      Input('what', 'net', single=True, options=fol.WHAT_FOLD,
            help='net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that '
                 'make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ '
-                'mountain, − valley), in the order of folds · folded: the net folded, up to its moment'),
+                'mountain, − valley), in the order of folds · tabs: the glue tabs · numbers: the same number on the '
+                'two sides of each edge the net opens, to engrave (which goes with which) · folded: the net folded, '
+                'up to its moment'),
      Input('seen_from', 'outside', single=True, options=fol.SEEN_FROM,
            help='outside: the net seen from the face that will be seen (the printed one) · inside: turned over, '
                 'the mountains become valleys'),
@@ -1799,11 +1801,24 @@ _register(NodeType(
            help='in a row: one beside the other, each standing up (lengthwise along y) · in place: flattened where '
                 'it lies',
            visible_if=lambda e: e.get('what', 'net') != 'angles'),
-     Input('spacing', 1.0, single=True, help='between one net and the next',
-           visible_if=lambda e: e.get('what', 'net') != 'angles' and e.get('place', 'in a row') == 'in a row')),
+     Input('spacing', 1.0, single=True, help='between one net and the next (with tabs, leave room for them)',
+           visible_if=lambda e: e.get('what', 'net') != 'angles' and e.get('place', 'in a row') == 'in a row'),
+     Input('tabs', 'no tabs', single=True, options=fol.TABS,
+           help='no tabs · one per joint: a glue tab on one of the two sides of each edge the net opens (where it '
+                'lands on nothing else); the outline goes round them',
+           visible_if=lambda e: e.get('what', 'net') in ('outline', 'tabs')),
+     Input('tab_width', 0.01, single=True, help='how far each tab sticks out (paper: 5 to 10 mm)',
+           visible_if=lambda e: e.get('what', 'net') in ('outline', 'tabs') and e.get('tabs', 'no tabs') != 'no tabs'),
+     Input('tab_angle', 45.0, single=True, advanced=True,
+           help='how much the ends of each tab lean in, in degrees (90: square; less: more slanted, they fit in the '
+                'corners)',
+           visible_if=lambda e: e.get('what', 'net') in ('outline', 'tabs') and e.get('tabs', 'no tabs') != 'no tabs'),
+     Input('number', 0.005, single=True,
+           help='the height of the numbers (5 mm); on a short edge, smaller so they fit',
+           visible_if=lambda e: e.get('what', 'net') == 'numbers')),
     'plane',
-    lambda body, what, seen_from, moment, place, spacing, name: fol.fold_net(body, what, seen_from, moment, place,
-                                                                             spacing, name),
+    lambda body, what, seen_from, moment, place, spacing, tabs, tab_width, tab_angle, number, name: fol.fold_net(
+        body, what, seen_from, moment, place, spacing, name, tabs, tab_width, tab_angle, number),
     'The net of a body with flat faces, ready to cut and fold: each fold says whether it is a mountain or a valley '
     'and how many degrees it turns, and the net folds back into the body with a slider, to check that it closes '
     'and to watch it being put together.',

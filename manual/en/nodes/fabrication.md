@@ -115,18 +115,22 @@ says whether it is a mountain or a valley and how many degrees it turns, and the
 check that it closes before cutting it.
 
 **How.** Connect a closed body with flat faces (a **Box**, an **Extrude** with caps, a pyramid) to **body**. With
-**what** *outline* you get the cut; with *mountain* and *valley*, the two kinds of fold, each in a node of its own. To
-watch it fold, choose *folded* and press the ▶ of the panel.
+**what** *outline* you get the cut; with *mountain* and *valley*, the two kinds of fold, each in a node of its own. For
+a paper model, **tabs** *one per joint* on the outline, and a second node with *numbers*. To watch it fold, choose
+*folded* and press the ▶ of the panel.
 
 **What it does.**
 
 | Input | What it means |
 |---|---|
 | **body** | a closed body with flat faces, or a list of them |
-| **what** | *net* (its faces, flat), *outline* (the cut), *folds* (every fold), *mountain* or *valley* (only those), *angles* (how many degrees each fold turns: + mountain, − valley, in the order of *folds*) or *folded* |
+| **what** | *net* (its faces, flat), *outline* (the cut), *folds* (every fold), *mountain* or *valley* (only those), *angles* (how many degrees each fold turns: + mountain, − valley, in the order of *folds*), *tabs*, *numbers* (the same number on the two sides of each edge the net opens) or *folded* |
 | **seen from** | *outside* (the face that will be seen, the printed one) or *inside* (turned over: the mountains become valleys) |
 | **moment** | with *folded*: `0` flat, `1` the body again, in between on its way |
 | **place**, **spacing** | *in a row* or *in place*, as in Unroll |
+| **tabs** | *no tabs* or *one per joint*: a glue tab on one of the two sides of each edge the net opens, where it lands on nothing else; the outline goes round them |
+| **tab width**, **tab angle** | how far each tab sticks out (paper: 5 to 10 mm), and how much its ends lean in (45°; 90°, square) |
+| **number** | with *numbers*: their height (5 mm); smaller on a short edge, so they fit |
 
 **Tips.**
 - Seen from *outside*, the folds of a box are all mountains: the paper makes a ridge towards you. Turned over, they
@@ -135,6 +139,10 @@ watch it fold, choose *folded* and press the ▶ of the panel.
   each fold depends on how far it turns.
 - *folded* rises from the largest face, as when you fold the net on a table with the outside face down.
 - If the net would land on itself, it comes in several pieces, side by side; each one folds on its own.
+- To put it together, glue each tab under the side with its same number. A 6 and a 9 come underlined, since a net
+  is read from any side.
+- In the cutting file, the outline is cut and the folds and numbers are engraved (blue): the folds are marked, never
+  cut through.
 - For curved surfaces (a dome, its gores), **Unroll**.
 
 ## To the machine

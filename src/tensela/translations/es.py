@@ -3615,12 +3615,46 @@ TEXTS = {
         'valle',
     'seen from':
         'vista desde',
-    'net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ mountain, − valley), in the order of folds · folded: the net folded, up to its moment':
-        'red: sus caras, planas · contorno: el corte · pliegues: todos los pliegues · monte, valle: solo los pliegues que hacen una cresta, o un surco, vista desde este lado · ángulos: cuántos grados gira cada pliegue (+ monte, − valle), en el orden de pliegues · plegada: la red plegada, hasta su instante',
     'outside: the net seen from the face that will be seen (the printed one) · inside: turned over, the mountains become valleys':
         'afuera: la red vista desde la cara que se verá (la impresa) · adentro: dada vuelta, los montes pasan a ser valles',
     '«{name}» is not a closed body with flat faces: a Fold net needs one (a box, a prism, a pyramid). To flatten a surface, Unroll.':
         '«{name}» no es un cuerpo cerrado de caras planas: una Red para plegar necesita uno (una caja, un prisma, una pirámide). Para aplanar una superficie, Desarrollar.',
     '«{name}» should be a body with flat faces (a box, a prism, a pyramid).':
         '«{name}» debería ser un cuerpo de caras planas (una caja, un prisma, una pirámide).',
+    'A tab needs a width above 0 and an angle above 0, up to 90 degrees.':
+        'Una pestaña necesita un ancho mayor que 0 y un ángulo mayor que 0, hasta 90 grados.',
+    'The numbers need a height above 0.':
+        'Los números necesitan un alto mayor que 0.',
+    'The tabs can be: {options}.':
+        'Las pestañas pueden ser: {options}.',
+    'There are no numbers: the net opens no joint.':
+        'No hay números: la red no abre ninguna unión.',
+    'There are no tabs: choose «one per joint» in tabs.':
+        'No hay pestañas: elige «una por unión» en pestañas.',
+    'There are no tabs: the net opens no joint.':
+        'No hay pestañas: la red no abre ninguna unión.',
+    'between one net and the next (with tabs, leave room for them)':
+        'entre una red y la siguiente (con pestañas, deja lugar para ellas)',
+    'how far each tab sticks out (paper: 5 to 10 mm)':
+        'cuánto sobresale cada pestaña (papel: de 5 a 10 mm)',
+    'how much the ends of each tab lean in, in degrees (90: square; less: more slanted, they fit in the corners)':
+        'cuánto se inclinan hacia adentro los extremos de cada pestaña, en grados (90: rectos; menos: más inclinados, caben en las esquinas)',
+    'net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ mountain, − valley), in the order of folds · tabs: the glue tabs · numbers: the same number on the two sides of each edge the net opens, to engrave (which goes with which) · folded: the net folded, up to its moment':
+        'red: sus caras, planas · contorno: el corte · pliegues: todos los pliegues · monte, valle: solo los pliegues que hacen una cresta, o un surco, vista desde este lado · ángulos: cuántos grados gira cada pliegue (+ monte, − valle), en el orden de pliegues · pestañas: las pestañas de pegado · números: el mismo número en los dos lados de cada arista que la red abre, para grabar (qué va con qué) · plegada: la red plegada, hasta su instante',
+    'no tabs · one per joint: a glue tab on one of the two sides of each edge the net opens (where it lands on nothing else); the outline goes round them':
+        'sin pestañas · una por unión: una pestaña de pegado en uno de los dos lados de cada arista que la red abre (donde no pisa nada); el contorno las rodea',
+    'no tabs':
+        'sin pestañas',
+    'one per joint':
+        'una por unión',
+    'tab angle':
+        'ángulo de pestaña',
+    'tab width':
+        'ancho de pestaña',
+    'tabs':
+        'pestañas',
+    'the height of the numbers (5 mm); on a short edge, smaller so they fit':
+        'el alto de los números (5 mm); en una arista corta, más chicos para que quepan',
+    'tab':
+        'pestaña',
 }

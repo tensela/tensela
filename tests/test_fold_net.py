@@ -139,6 +139,82 @@ def test_a_surface_is_not_a_fold_net():
         fold_net(Data(np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0.0]]), (), "t", kind=kind_mesh([(0, 1, 2)])))
 
 
+# Package 2: glue tabs and the numbers of the edges.
+
+def ring_area(q):
+    q = q[:, :2]
+    return abs((q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]).sum()) / 2
+
+
+def unique_ring(q):
+    """A closed curve without the repeated points that pad it to the length of the longest."""
+    keep = np.r_[True, np.abs(np.diff(q, axis=0)).max(axis=1) > 1e-12]
+    return q[keep]
+
+
+@pytest.mark.parametrize("name, joints", [("caja", 7), ("prisma", 11), ("pirámide", 4)])
+def test_one_tab_per_joint_and_the_outline_goes_round_them(name, joints):
+    from tensela.unrolling import _triangles_cross
+    from tensela.folding import _triangles
+    s = bodies().value(name)
+    tabs = fold_net(s, 'tabs', tabs='one per joint', tab_width=0.2)
+    assert tabs.shape == f"pestaña {joints}"                       # an edge of the body, a fold or a joint
+    rings = [unique_ring(t)[:, :2] for t in tabs.values]
+    outline = fold_net(s, 'outline', tabs='one per joint', tab_width=0.2)
+    assert outline.shape == "borde 1"                                # still a single cut
+    net_area = sum(ring_area(p) for p in [unique_ring(o) for o in fold_net(s, 'outline').values])
+    assert ring_area(unique_ring(outline.values[0])) == pytest.approx(net_area + sum(ring_area(r) for r in rings))
+    faces = np.array(fold_net(s, 'net').values)[:, :2]
+    net = [faces[list(f)] for f in fold_net(s, 'net').kind.faces]
+    assert not _triangles_cross(_triangles(rings), _triangles(net), 1e-7)   # no tab lands on the net
+
+
+def test_a_tab_is_a_trapezoid_and_a_triangle_on_a_short_side():
+    from tensela.folding import _tab
+    side = np.array([[0.0, 0.0], [1.0, 0.0]])
+    t = _tab(side, np.array([0.0, -1.0]), 0.1, 45)
+    assert len(t) == 4 and ring_area(t) == pytest.approx(0.1 * (1 + 0.8) / 2)
+    assert t[:, 1].min() == pytest.approx(-0.1)                      # out of the face, not into it
+    assert len(_tab(side, np.array([0.0, -1.0]), 0.8, 45)) == 3        # too wide for its side: a triangle
+
+
+def test_the_same_number_on_the_two_sides_of_each_joint():
+    from tensela.folding import _turns_into_another
+    from tensela.strokes import text_strokes
+    box = bodies().value("caja")
+    numbers = fold_net(box, 'numbers', number=0.2)
+    strokes = sum(2 * (len(text_strokes(str(k), 1)) + _turns_into_another(str(k))) for k in range(1, 8))
+    assert numbers.shape == f"trazo {strokes}"
+    outline = unique_ring(fold_net(box, 'outline').values[0])[:, :2]
+    from tensela.folding import _inside
+    points = np.vstack([q[:, :2] for q in numbers.values])
+    assert all(_inside(p, outline) for p in points)                  # inside the net, near their edges
+    with pytest.raises(ShapeError, match="alto"):
+        fold_net(box, 'numbers', number=0)
+
+
+@pytest.mark.parametrize("label, underlined", [("6", True), ("9", True), ("16", True), ("8", False), ("11", False),
+                                               ("10", False), ("69", False), ("7", False)])
+def test_six_and_nine_are_underlined(label, underlined):
+    from tensela.folding import _turns_into_another
+    assert _turns_into_another(label) == underlined
+
+
+def test_in_the_cutting_file_the_folds_and_numbers_are_engraved_and_the_outline_cut(tmp_path):
+    from tensela.connectors.cutting import gather
+    box = bodies().value("caja")
+    items = [("outline", fold_net(box, 'outline', tabs='one per joint', tab_width=0.2)),
+             ("folds", fold_net(box, 'folds')), ("numbers", fold_net(box, 'numbers', number=0.2))]
+    lines, _ = gather(items)
+    assert sum(op == "cut" for op, _, _ in lines) == 1                # only the outline is cut through
+    assert sum(op == "engrave" for op, _, _ in lines) == len(items[1][1].values) + len(items[2][1].values)
+
+
+def test_without_tabs_it_says_how_to_have_them():
+    with pytest.raises(ShapeError, match="una por unión"):
+        fold_net(bodies().value("caja"), 'tabs')
+
+
 WINDOW = r'''
 import os, sys, time
 from PySide6.QtCore import QTimer

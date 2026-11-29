@@ -591,7 +591,22 @@ def _net(v: np.ndarray, tri: np.ndarray, flat: np.ndarray | None = None):
             if int(h) not in piece_of and int(g) in piece_of:
                 piece_of[int(h)] = piece_of[int(g)]
                 pending = True
-    info = dict(face_of=face_of, hinges=turns, roots=[int(r) for r in roots], outside=outside, piece_of=piece_of)
+    # The cut sides, in pairs: an edge of the body that the net opens is on its outline twice, on two faces (to put a
+    # tab on one of them, and the same number on both). An edge whose two sides lie on each other is a fold.
+    by_side: dict = {}
+    for g in faces:
+        for a, b in rims[g]:
+            by_side.setdefault((min(a, b), max(a, b)), []).append((int(g), np.array([set_[g][a], set_[g][b]])))
+    cuts = []
+    for key in sorted(by_side):
+        if len(by_side[key]) != 2:
+            continue
+        (g1, s1), (g2, s2) = by_side[key]
+        if min(np.abs(s1 - s2).max(), np.abs(s1 - s2[::-1]).max()) < 1e-7 * size_:
+            continue
+        cuts.append((g1, s1, g2, s2))
+    info = dict(face_of=face_of, hinges=turns, roots=[int(r) for r in roots], outside=outside, piece_of=piece_of,
+                cuts=cuts)
     return corners, folds, polygons, info
 
 
