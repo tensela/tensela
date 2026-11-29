@@ -1,6 +1,6 @@
 ---
 title: Valores
-description: Número, Serie, Fórmula, Función, Al azar, Punto, Sí o no, Info, Repetir, Juntar, Unir listas y Código.
+description: Número, Serie, Fórmula, Calculadora, Función, Al azar, Punto, Sí o no, Info, Repetir, Juntar, Unir listas y Código.
 ---
 
 Los valores son los números y las listas que mueven un diseño: el ancho de un vano, 16 pisos, un ángulo que depende
@@ -68,6 +68,24 @@ crece piso a piso.
 - Los ángulos van en **grados**: `sen(30)` es 0,5.
 - Entiende español e inglés, incluso mezclados: `si(a < 7; 3; 6)` = `if(a < 7, 3, 6)`.
 - Si **a** es una lista de 240 valores, la fórmula se calcula 240 veces, una por cada uno.
+
+## Calculadora
+
+**Para qué.** Una cuenta de dos valores sin escribir una fórmula: un ancho menos un margen, una altura por los pisos,
+el mayor de dos, una medida redondeada a un módulo.
+
+**Cómo.** Conecta un valor a **a** y otro a **b** (o escríbelos), y elige la **operación** de la lista.
+
+**Qué hace.**
+
+| Entrada | Qué quiere decir |
+|---|---|
+| **a**, **b** | los dos valores; cada uno puede ser una lista, como en una Fórmula |
+| **operación** | *sumar*, *restar* (a − b), *multiplicar*, *dividir* (a ÷ b), *potencia* (a elevado a b), *mínimo* o *máximo* de los dos, *promedio*, *redondear a un múltiplo* (a al múltiplo de b más cercano), *resto* |
+
+**Trucos.**
+- **Vanos que calzan en un módulo:** *redondear a un múltiplo* con **b** `0,6`: `2,3` pasa a ser `2,4`.
+- Cuando necesitas más de una operación, o un `si`, usa una **Fórmula**: la Calculadora es para las cuentas rápidas.
 
 ## Función
 

@@ -100,6 +100,26 @@ def test_rounded_rectangle_and_cap():
     assert t.kind.grid is not None and np.allclose(t.values[0], 0, atol=1e-9)   # it starts at the centre
 
 
+def test_a_corner_of_continuous_curve_has_no_kink_where_it_meets_the_side():
+    """Esquinas continuas: the curvature of a «continuous curve» corner starts at zero on the side and grows little by
+    little; the arc of a «round» one jumps to 1/r at once. Both stay in the same box."""
+    from tensela.geometry import rounded_rectangle
+
+    def curvature_at_start(points):
+        corner = points[: len(points) // 4]                  # the top right corner, from the right side upwards
+        a, b, c = corner[0], corner[1], corner[2]
+        ab, bc, ca = np.linalg.norm(b - a), np.linalg.norm(c - b), np.linalg.norm(a - c)
+        area2 = abs(np.cross(b - a, c - a)[2])
+        return 2 * area2 / (ab * bc * ca)
+
+    round_ = rounded_rectangle(20, 10, 2).values
+    continuous = rounded_rectangle(20, 10, 2, corner="continuous curve").values
+    assert np.allclose(continuous.min(axis=0), [0, 0, 0]) and np.allclose(continuous.max(axis=0), [20, 10, 0])
+    assert abs(curvature_at_start(round_) - 1 / 2) < 0.05            # the arc: 1/r from its first step
+    assert curvature_at_start(continuous) < 0.1                      # the continuous one: almost nothing
+    assert continuous[0, 1] < round_[0, 1]                           # it leaves the side lower: it starts further
+
+
 def test_coordinate_project_and_merge():
     from tensela.geometry import coordinate, join, line, project, surface_by_sections
     high_line = line((0, 0, 5), (10, 0, 7))

@@ -299,9 +299,12 @@ hacia el mismo lado: antes de una **Superficie por secciones**, para que no salg
 | **ancho**, **alto** | su tamaño |
 | **radio** | de las esquinas |
 | **origen** | la esquina inferior izquierda |
+| **esquina** | *redonda*: un arco · *curva continua*: su curvatura crece de a poco desde el lado, sin el pequeño quiebre del arco (las esquinas de un ícono del teléfono, un «squircle»); empieza un poco más adentro del lado |
 
 **Trucos.**
 - **Una losa con las esquinas redondeadas:** el contorno en una **Tapa**, y después **Engrosar**.
+- **Una esquina más suave para un mueble o una piscina:** la *curva continua* se ve igual de grande que el arco del
+  mismo radio, pero sin la línea donde termina el lado recto.
 
 ## Parte de curva
 

@@ -1,6 +1,6 @@
 ---
 title: Values
-description: Number, Series, Formula, Function, Random, Point, Yes or no, Info, Repeat, Merge, Merge lists and Code.
+description: Number, Series, Formula, Calculator, Function, Random, Point, Yes or no, Info, Repeat, Merge, Merge lists and Code.
 ---
 
 Values are the numbers and lists that drive a design: the width of a bay, 16 floors, an angle that depends on a
@@ -65,6 +65,24 @@ letters **e** to **h** appear when you write them.
 - Angles are in **degrees**: `sin(30)` is 0.5.
 - It understands Spanish and English, even mixed: `si(a < 7; 3; 6)` = `if(a < 7, 3, 6)`.
 - If **a** is a list of 240 values, the formula is calculated 240 times, once for each.
+
+## Calculator
+
+**What for.** A calculation of two values without writing a formula: a width minus a margin, a height times the
+floors, the larger of two, a size rounded to a module.
+
+**How.** Connect a value to **a** and another to **b** (or write them), and choose the **operation** from the list.
+
+**What it does.**
+
+| Input | What it means |
+|---|---|
+| **a**, **b** | the two values; each can be a list, as in a Formula |
+| **operation** | *add*, *subtract* (a − b), *multiply*, *divide* (a ÷ b), *power* (a to the b), *minimum* or *maximum* of the two, *average*, *round to a multiple* (a to the nearest multiple of b), *remainder* |
+
+**Tips.**
+- **Bays that fit a module:** *round to a multiple* with **b** `0.6`: `2.3` becomes `2.4`.
+- When you need more than one operation, or an `if`, use a **Formula**: the Calculator is for the quick ones.
 
 ## Function
 

@@ -306,6 +306,31 @@ _register(NodeType(
     ("Expresión", "Expression", "Cuenta", "Calcular", "Operación", "Multiplicar", "Sumar"),
 ))
 
+#: The operations of the Calculator, as formulas of a and b (the same engine as Formula: lists and levels alike).
+CALCULATIONS = {"add": "a + b", "subtract": "a - b", "multiply": "a * b", "divide": "a / b", "power": "a ^ b",
+                "minimum": "min(a; b)", "maximum": "max(a; b)", "average": "(a + b) / 2",
+                "round to a multiple": "round(a / b) * b", "remainder": "a % b"}
+
+
+def _calculate(a, operation, b, name):
+    return compute_formula(CALCULATIONS.get(str(operation), "a + b"), a, b, None, None, None, None, None, None, name)
+
+
+_register(NodeType(
+    'Calculator', 'Values',
+    (Input('a', 0.0), Input('operation', 'add', options=tuple(CALCULATIONS),
+                            help='add · subtract (a − b) · multiply · divide (a ÷ b) · power (a to the b) · minimum or '
+                                 'maximum of the two · average · round to a multiple (a to the nearest multiple of b: '
+                                 'a module) · remainder (what is left of a after the whole b that fit)'),
+     Input('b', 1.0)),
+    'result',
+    _calculate,
+    'A calculation of a and b chosen from a list, without writing a formula: add, subtract, multiply, divide, a power, '
+    'the smaller or the larger, the average, round to a multiple, the remainder. For anything more, a Formula.',
+    ("Calculadora", "Operación", "Sumar", "Restar", "Multiplicar", "Dividir", "Arithmetic", "Math", "Addition",
+     "Subtraction", "Multiplication", "Division"),
+))
+
 #: The code a new Code node starts with: something to see (a wave of points). How it is written is told by the
 #: editor («What can I use?»), in the language of the interface.
 CODE_AT_FIRST = "result = [point(i, 0, sin(i * 30)) for i in range(13)]\n"
@@ -699,11 +724,17 @@ _register(NodeType(
 _register(NodeType(
     'Rounded rectangle', 'Curves',
     (Input('width', 10.0), Input('height', 5.0), Input('radius', 1.0, help='the corner radius'),
-     Input('origin', (0.0, 0.0, 0.0), help='the bottom left corner')),
+     Input('origin', (0.0, 0.0, 0.0), help='the bottom left corner'),
+     Input('corner', 'round', options=('round', 'continuous curve'),
+           help='round: an arc, which meets the side with a slight kink in the curvature · continuous curve: the '
+                'curvature grows little by little from the side, without that kink (the corners of a phone icon, '
+                'a «squircle»); it starts a little further along the side')),
     'outline',
-    lambda width, height, radius, origin, name: geo.rounded_rectangle(width, height, radius, origin, name),
-    'The outline of a rectangle with rounded corners (in plan).',
-    ("Fillet", "Esquinas redondeadas", "Rectángulo con radio", "Chaflán redondo"),
+    lambda width, height, radius, origin, corner, name: geo.rounded_rectangle(width, height, radius, origin, name,
+                                                                              corner),
+    'The outline of a rectangle with rounded corners (in plan): round, or with a continuous curve.',
+    ("Fillet", "Esquinas redondeadas", "Rectángulo con radio", "Chaflán redondo", "Squircle", "Superellipse",
+     "Esquinas continuas"),
 ))
 
 _register(NodeType(

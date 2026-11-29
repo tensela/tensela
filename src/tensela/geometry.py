@@ -1612,21 +1612,35 @@ def _grid(data: Data) -> np.ndarray:
     return data.values.reshape(data.values.shape[:-2] + (f, c, 3))
 
 
-def rounded_rectangle(width, height, radius=1.0, origin=(0.0, 0.0, 0.0), name: str | None = None) -> Data:
+#: A corner of continuous curvature: a quarter of a superellipse |x|ⁿ + |y|ⁿ = 1. With n above 2 its curvature is
+#: zero where it meets the side, and grows little by little (an arc jumps from zero to 1/r there). Its box is larger
+#: than the radius, so that on the diagonal it leaves the same gap as the arc of that radius: it looks as round.
+CONTINUOUS_POWER = 4.0
+CONTINUOUS_SPREAD = (2 ** 0.5 - 1) / (2 ** 0.5 * (1 - 2 ** (-1 / CONTINUOUS_POWER)))     # about 1.84
+
+
+def rounded_rectangle(width, height, radius=1.0, origin=(0.0, 0.0, 0.0), name: str | None = None,
+                      corner: str = "round") -> Data:
     """The outline of a rectangle in plan with rounded corners (*Fillet*): a closed curve.
-    `origin`: the bottom left corner, as in Rectangle."""
+    `origin`: the bottom left corner, as in Rectangle. `corner`: «round» (an arc of the radius) or «continuous curve»
+    (a superellipse, whose curvature grows from the side without a jump: the corners of a phone icon)."""
     by_corner = SAMPLES // 4
+    continuous = str(corner) in ("continuous curve", "curva continua")
 
     def outline(a, h, r, o):
         a, h, r = np.broadcast_arrays(np.asarray(a, float), np.asarray(h, float), np.asarray(r, float))
-        r = np.clip(r, 0.0, np.minimum(a, h) / 2)
+        r = np.clip(r * (CONTINUOUS_SPREAD if continuous else 1.0), 0.0, np.minimum(a, h) / 2)
         angles = np.linspace(0, np.pi / 2, by_corner)
         corners = []
         for k, (cx, cy) in enumerate(((1, 1), (0, 1), (0, 0), (1, 0))):       # anticlockwise, from the top right
             centre_x = np.where(cx, a - r, r)[..., None]
             centre_y = np.where(cy, h - r, r)[..., None]
             ang = angles + k * np.pi / 2
-            corners.append(np.stack([centre_x + r[..., None] * np.cos(ang), centre_y + r[..., None] * np.sin(ang),
+            ux, uy = np.cos(ang), np.sin(ang)
+            if continuous:
+                ux = np.sign(ux) * np.abs(ux) ** (2 / CONTINUOUS_POWER)
+                uy = np.sign(uy) * np.abs(uy) ** (2 / CONTINUOUS_POWER)
+            corners.append(np.stack([centre_x + r[..., None] * ux, centre_y + r[..., None] * uy,
                                       np.zeros_like(centre_x + ang)], axis=-1))
         return np.concatenate(corners, axis=-2) + _to(o, corners[0])
 

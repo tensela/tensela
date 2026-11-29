@@ -296,9 +296,12 @@ same way: before a **Loft**, so it does not come out twisted.
 | **width**, **height** | its size |
 | **radius** | of the corners |
 | **origin** | the lower-left corner |
+| **corner** | *round*: an arc · *continuous curve*: its curvature grows little by little from the side, without the slight kink of the arc (the corners of a phone icon, a «squircle»); it starts a little further along the side |
 
 **Tips.**
 - **A slab with rounded corners:** the outline into a **Cap**, then **Thicken**.
+- **A softer corner for a piece of furniture or a pool:** *continuous curve* looks as big as the arc of the same
+  radius, but without the line where the straight side ends.
 
 ## Part of curve
 
