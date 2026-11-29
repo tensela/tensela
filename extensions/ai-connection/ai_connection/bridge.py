@@ -1,6 +1,7 @@
 """The bridge: the command the AI program starts (`--extension ai-connection`). It speaks MCP with the AI program
 on its standard input and output (JSON-RPC, one message per line) and hands each tool to the open window, through
-the local socket of protocol.py. Without Qt and without the window: it starts at once.
+the local socket of protocol.py (on Windows, the named pipe of the same name). Without Qt and without the window: it
+starts at once.
 """
 from __future__ import annotations
 
@@ -16,19 +17,41 @@ CLOSED = ("Tensela is not open, or its AI connection is off or paused. Ask the p
           "«AI connection» (Extensions → Manage extensions…), or to press «Allow again» in its panel.")
 
 
+class _Pipe:
+    """On Windows the window listens on a named pipe (its QLocalServer), only for this person: opened as a file, it is
+    written and read as the socket is on Linux. A read returns what has arrived, as soon as something has."""
+
+    def __init__(self, name: str):
+        self.file = open(rf"\\.\pipe\{name}", "r+b", buffering=0)
+
+    def sendall(self, data: bytes) -> None:
+        view = memoryview(data)
+        while view:
+            view = view[self.file.write(view):]
+
+    def recv(self, size: int) -> bytes:
+        return self.file.read(size) or b""
+
+    def close(self) -> None:
+        self.file.close()
+
+
 class Window:
     """The connection with the open window (made again if it was lost)."""
 
     def __init__(self):
-        self.connection: socket.socket | None = None
+        self.connection: socket.socket | _Pipe | None = None
         self.buffer = b""
         self.client = "an AI program"
         self.turn = 0
 
     def _connect(self) -> None:
-        connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        connection.settimeout(TIMEOUT)
-        connection.connect(protocol.address())
+        if sys.platform == "win32":
+            connection = _Pipe(protocol.address())
+        else:
+            connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            connection.settimeout(TIMEOUT)
+            connection.connect(protocol.address())
         connection.sendall(protocol.line({"hello": self.client}))
         self.connection, self.buffer = connection, b""
 

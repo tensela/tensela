@@ -431,8 +431,9 @@ def test_animation_makes_a_gif_and_png_images_of_a_slider(home):
     script = home / "animation.py"
     script.write_text(ANIMATION, encoding="utf-8")
     env = {**os.environ, "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "share"),
-           "XDG_CACHE_HOME": str(home / "cache"), "XDG_RUNTIME_DIR": str(home), "QT_QPA_PLATFORM": "offscreen",
-           "PYTHONPATH": str(SRC)}
+           "XDG_CACHE_HOME": str(home / "cache"), "XDG_RUNTIME_DIR": str(home), "PYTHONPATH": str(SRC),
+           # (on Windows a real window: its offscreen platform gives VTK no window for the images)
+           "QT_QPA_PLATFORM": "windows" if sys.platform == "win32" else "offscreen"}
     env.pop("TENSELA_CALCULATE_HERE", None)
     env.pop(E.ENVIRONMENT, None)
     tower = SRC / "tensela" / "templates" / "twisting-tower.tela"

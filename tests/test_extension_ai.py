@@ -125,8 +125,10 @@ def run():
     assert w.turn_extension("ai-connection", True) == ""; app.processEvents()
     import tensela_extension_ai_connection as A
     from tensela_extension_ai_connection import protocol
-    assert A.SERVER is not None and A.SERVER.listening and os.path.exists(protocol.address())
-    assert oct(os.stat(protocol.address()).st_mode & 0o777) == "0o700", oct(os.stat(protocol.address()).st_mode)
+    assert A.SERVER is not None and A.SERVER.listening
+    if sys.platform != "win32":                  # (on Windows a named pipe, which Qt opens only to this person)
+        assert os.path.exists(protocol.address())
+        assert oct(os.stat(protocol.address()).st_mode & 0o777) == "0o700", oct(os.stat(protocol.address()).st_mode)
     answers = ask([HELLO, call(1, "get_project"), call(2, "get_node", name="floor"), call(3, "get_node", name="nope"),
                    call(4, "list_node_kinds", search="rectangle"), call(5, "get_node_kind", kind="Series"),
                    call(6, "view_image", width=400)])
@@ -163,7 +165,7 @@ def run():
     assert not ask([HELLO, call(1, "get_project")])[1]["result"]["isError"]
     # Off: it stops listening and its socket goes.
     assert w.turn_extension("ai-connection", False) == ""; app.processEvents()
-    assert not os.path.exists(protocol.address())
+    assert sys.platform == "win32" or not os.path.exists(protocol.address())
     print("ok", flush=True)
     os._exit(0)
 

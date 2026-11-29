@@ -10,6 +10,10 @@ import pytest
 
 from tensela import geometry as geo
 
+#: The view drawn in a real window on Windows (its offscreen platform gives VTK no window there, and the view does not
+#: draw); without a screen elsewhere.
+REAL_WINDOW = "windows" if sys.platform == "win32" else "offscreen"
+
 
 def test_a_drawn_curve_breaks_at_its_corners_and_is_smooth_elsewhere():
     points = [[0, 0, 0], [1, 0.5, 0], [2, 0, 0, 1, 1], [3, 0.5, 0], [4, 0, 0]]
@@ -109,6 +113,8 @@ def run():
     assert list(d.corners) == [False, True, False]
     q, guides = d._aligned(np.array([2.03, 1.0, 0.0]), None, 2)    # in line with (2, 0): straight up
     assert np.allclose(q, [2.0, 1.0, 0.0]) and len(guides) >= 1
+    if d._world_tolerance(np.array([1.4, 0.0, 0.0]), 1) == 0:     # a view that does not draw (Windows without a
+        d._world_tolerance = lambda point, axis: 0.05              # screen): the 8 pixels, by hand
     q, guides = d._aligned(np.array([1.4, 0.004, 0.0]), None, None)   # near the line y = 0 of the others
     assert abs(q[1]) < 1e-12 and guides
     w.finish_drawing(); app.processEvents()
@@ -138,7 +144,7 @@ def test_drawing_leaves_nothing_behind_and_corners_and_shift_work(tmp_path):
                "export": ["trace"]}
     path = tmp_path / "trace.json"
     path.write_text(json.dumps(project))
-    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path), "QT_QPA_PLATFORM": "offscreen"}
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path), "QT_QPA_PLATFORM": REAL_WINDOW}
     script = tmp_path / "draw.py"
     script.write_text(SCRIPT)
     done = subprocess.run([sys.executable, str(script), str(path)], env=env, capture_output=True, text=True,
