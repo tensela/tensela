@@ -25,7 +25,9 @@ The result, in build/appimage/:
   with `./tensela`, for whoever cannot or does not want to use an AppImage;
 - `Tensela-<version>-x86_64.AppImage.zsync`, for the update tools (the AppImage carries where to find it: the
   newest release on GitHub; it needs zsyncmake, of the package zsync);
-- `SHA256SUMS`, the fingerprints of the three, as `sha256sum -c SHA256SUMS` reads them (signed afterwards with
+- with `--windows FOLDER` (the installer and the .zip of Windows of this same version, built by the machine of GitHub,
+  .github/workflows/windows-folder.yml), those two copied beside, to be published and signed with the rest;
+- `SHA256SUMS`, the fingerprints of all of them, as `sha256sum -c SHA256SUMS` reads them (signed afterwards with
   tools/sign_release.py);
 - `release.json`, what the Download page of the site shows (version, files, sizes, fingerprints), also copied into
   the site (src/data/release.json) when it is beside.
@@ -399,6 +401,8 @@ def main() -> int:
     parser.add_argument("--appimagetool", required=True, type=Path, help="appimagetool (an AppImage itself)")
     parser.add_argument("--packages", required=True, type=Path,
                         help="the folder with the packages of Ubuntu 22.04 of the lock (libxcb-cursor0…)")
+    parser.add_argument("--windows", type=Path,
+                        help="the folder with the installer and the .zip of Windows of this version")
     args = parser.parse_args()
     try:
         return build(args)
@@ -450,7 +454,7 @@ def build(args) -> int:
         raise Refused(f"appimagetool did not write {zsync.name}")
     say(f"{output} ({output.stat().st_size / 1e6:.0f} MB), with its update information and {zsync.name}")
     portable = archive(version)
-    fingerprints(version, [output, portable], [zsync])
+    fingerprints(version, [output, portable, *windows(args.windows, version)], [zsync])
     return 0
 
 
@@ -491,6 +495,31 @@ def archive(version: str) -> Path:
     return target
 
 
+#: What each file is, on the Download page of the site, by the end of its name.
+KINDS = {".AppImage": "appimage", "-x86_64.tar.gz": "portable", "-windows-x64-setup.exe": "windows-installer",
+         "-windows-x64.zip": "windows-portable"}
+
+
+def windows(folder: Path | None, version: str) -> list[Path]:
+    """The installer and the .zip of Windows of this version, copied beside the AppImage (none without --windows)."""
+    if folder is None:
+        return []
+    out = []
+    for name in (f"Tensela-{version}-windows-x64-setup.exe", f"Tensela-{version}-windows-x64.zip"):
+        source = folder / name
+        if not source.is_file():
+            raise Refused(f"{name} is not in {folder}: the files of Windows must be of this same version")
+        target = BUILD / name
+        shutil.copy2(source, target)
+        out.append(target)
+    say("the installer and the .zip of Windows, beside it")
+    return out
+
+
+def kind(file: Path) -> str:
+    return next(k for end, k in KINDS.items() if file.name.endswith(end))
+
+
 def fingerprints(version: str, files: list[Path], more: list[Path] = ()) -> None:
     """SHA256SUMS beside the files (and of `more`, the .zsync: signed with them, not offered on the page), and
     release.json for the Download page of the site."""
@@ -508,7 +537,7 @@ def fingerprints(version: str, files: list[Path], more: list[Path] = ()) -> None
     base = f"https://github.com/tensela/tensela/releases/download/v{version}/"
     release = {"version": version, "date": datetime.date.today().isoformat(), "sums": base + "SHA256SUMS",
                "signature": base + "SHA256SUMS.minisig",              # made afterwards, by tools/sign_release.py
-               "files": [{"kind": "appimage" if f.suffix == ".AppImage" else "portable", "name": f.name,
+               "files": [{"kind": kind(f), "name": f.name,
                           "url": base + f.name, "size": f.stat().st_size, "sha256": sums[f.name]} for f in files]}
     text = json.dumps(release, indent=2) + "\n"
     (BUILD / "release.json").write_text(text, encoding="utf-8")
