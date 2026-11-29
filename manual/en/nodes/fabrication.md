@@ -141,8 +141,10 @@ a paper model, **tabs** *one per joint* on the outline, and a second node with *
 - If the net would land on itself, it comes in several pieces, side by side; each one folds on its own.
 - To put it together, glue each tab under the side with its same number. A 6 and a 9 come underlined, since a net
   is read from any side.
-- In the cutting file, the outline is cut and the folds and numbers are engraved (blue): the folds are marked, never
-  cut through.
+- In the cutting file, the outline is cut (red), the *folds* scored (green), *mountain* and *valley* go on layers of
+  their own (dash-dot and dashed greens) and the *numbers* are engraved (blue): a fold is marked, never cut through.
+- To lay the net on a sheet, **Lay flat** with the *outline*, and a **Marks on pieces** for the folds and another for
+  the numbers: they go with the net wherever it lies.
 - For curved surfaces (a dome, its gores), **Unroll**.
 
 ## To the machine
@@ -192,6 +194,29 @@ follow the pieces.
 **Tips.**
 - Two of them, one with *numbers* and one with *sheets*, and the cutting file has everything: pieces, numbers and the
   sheet outlines.
+
+### Marks on pieces
+
+![Marks on pieces](/images/manual/nodes/marks-on-pieces.png)
+
+**What for.** To take what is drawn on the pieces (the folds and numbers of a Fold net, a groove, a drawing to
+engrave) onto the sheets with them, when Lay flat moves and turns them.
+
+**How.** Connect the **Lay flat** to **laid** and the lines to **marks**: the same lines that were drawn on the pieces
+before laying them, from the same node that gave the pieces.
+
+**What it does.**
+
+| Input | What it means |
+|---|---|
+| **laid** | the pieces of a Lay flat |
+| **marks** | lines drawn on the pieces before laying them flat |
+
+**Tips.**
+- Each line goes with the piece it lies on, and keeps what the cutting file does with it: the folds of a Fold net,
+  scored; its numbers, engraved.
+- One for each kind of mark: one for the folds, another for the numbers.
+- A line that lies on no piece is said: draw it on the pieces first.
 
 ### Bevel
 

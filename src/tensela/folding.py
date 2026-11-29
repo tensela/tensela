@@ -263,7 +263,8 @@ def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', mome
                                  .format(side=tr(seen_from), other=tr(SEEN_FROM[seen_from == 'outside'])))
         result = Data(np.stack([np.column_stack([seg, np.zeros(2)]) for _, seg, _ in hinges]), ("fold",), name,
                       kind=CURVE)
-        result.operation = 'engrave'                   # in the cutting file, marked, never cut through
+        # In the cutting file, marked, never cut through: every fold scored; mountain and valley as in origami.
+        result.operation = {'folds': 'score', 'mountain': 'mountain', 'valley': 'valley'}[what]
         return result
     flaps = [_tabs(net, tab_width, tab_angle) if tabs != 'no tabs' else [] for net in nets]
     if what == 'tabs':
@@ -293,7 +294,7 @@ def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', mome
         curves = [np.column_stack([c, np.zeros(len(c))]) for o in outlines for c in o]
         more = max(len(c) for c in curves)
         curves = [np.vstack([c, np.repeat(c[-1:], more - len(c), axis=0)]) for c in curves]
-        return Data(np.stack(curves), ("border",), name, kind=CLOSED_CURVE)
+        return Data(np.stack(curves), ("border",), name, starts={"border": 1}, kind=CLOSED_CURVE)
     if what == 'folded':
         shapes = [_folded(net, moment, seen_from) for net in nets]
     else:

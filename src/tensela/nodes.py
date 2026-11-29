@@ -1912,6 +1912,19 @@ _register(NodeType(
 ))
 
 _register(NodeType(
+    'Marks on pieces', 'Fabrication',
+    (Input('laid', help='the pieces of a Lay flat'),
+     Input('marks', help='lines drawn on the pieces before laying them: the folds, the numbers or the tabs of a Fold '
+                         'net, a groove, a drawing to engrave')),
+    'marks',
+    lambda laid, marks, name: fab.marks_on_pieces(laid, marks, name),
+    'Lines drawn on the pieces before laying them flat (the folds and numbers of a Fold net, grooves, a drawing), '
+    'moved with their piece onto its sheet. They keep what the cutting file does with them: scored, engraved…',
+    ("Marks on pieces", "Marcas en las piezas", "Marcas", "Marks", "Follow the pieces", "Pliegues en planchas",
+     "Folds on sheets", "Grabar en la pieza", "Score"),
+))
+
+_register(NodeType(
     'Print check', 'Fabrication',
     (Input('geometry', help='the piece to print: a body, a mesh, a surface (or a list of pieces)'),
      Input('show', 'problems', single=True, options=printing.SHOW,

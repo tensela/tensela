@@ -144,8 +144,11 @@ Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
 - Si la red se pisaría a sí misma, sale en varias piezas, una al lado de la otra; cada una se pliega por su cuenta.
 - Para armarla, pega cada pestaña debajo del lado que tiene su mismo número. El 6 y el 9 salen subrayados, porque una
   red se lee desde cualquier lado.
-- En el archivo de corte, el contorno se corta y los pliegues y los números se graban (azul): los pliegues quedan
-  marcados, nunca cortados.
+- En el archivo de corte, el contorno se corta (rojo), los *pliegues* se marcan (verde), *monte* y *valle* van en
+  sus propias capas (verdes de trazo y punto y de trazos) y los *números* se graban (azul): un pliegue queda marcado,
+  nunca cortado.
+- Para acostar la red en una plancha, **Acostar en planchas** con el *contorno*, y una **Marcas en las piezas** para
+  los pliegues y otra para los números: van con la red adonde quede.
 - Para superficies curvas (una cúpula, sus gajos), **Desarrollar**.
 
 ## A la máquina
@@ -195,6 +198,29 @@ planchas. Siempre siguen a las piezas.
 **Trucos.**
 - Con dos, uno con *números* y otro con *planchas*, el archivo de corte lleva todo: piezas, números y los contornos de
   las planchas.
+
+### Marcas en las piezas
+
+![Marcas en las piezas](/images/manual/nodes/marks-on-pieces.png)
+
+**Para qué.** Llevar lo dibujado sobre las piezas (los pliegues y los números de una Red para plegar, una ranura, un
+dibujo para grabar) a las planchas junto con ellas, cuando Acostar en planchas las mueve y las gira.
+
+**Cómo.** Conecta el **Acostar en planchas** a **acostadas** y las líneas a **marcas**: las mismas líneas que estaban
+dibujadas sobre las piezas antes de acostarlas, del mismo nodo que dio las piezas.
+
+**Qué hace.**
+
+| Entrada | Qué quiere decir |
+|---|---|
+| **acostadas** | las piezas de un Acostar en planchas |
+| **marcas** | líneas dibujadas sobre las piezas antes de acostarlas |
+
+**Trucos.**
+- Cada línea va con la pieza sobre la que está, y conserva lo que el archivo de corte hace con ella: los pliegues de
+  una Red para plegar, marcados; sus números, grabados.
+- Una para cada tipo de marca: una para los pliegues, otra para los números.
+- Una línea que no cae sobre ninguna pieza se avisa: dibújala antes sobre las piezas.
 
 ### Bisel
 

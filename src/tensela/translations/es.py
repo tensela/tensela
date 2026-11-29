@@ -3657,4 +3657,34 @@ TEXTS = {
         'el alto de los números (5 mm); en una arista corta, más chicos para que quepan',
     'tab':
         'pestaña',
+    'Cutting file':
+        'Archivo de corte',
+    'Lines drawn on the pieces before laying them flat (the folds and numbers of a Fold net, grooves, a drawing), moved with their piece onto its sheet. They keep what the cutting file does with them: scored, engraved…':
+        'Líneas dibujadas sobre las piezas antes de acostarlas (los pliegues y los números de una Red para plegar, ranuras, un dibujo), llevadas con su pieza hasta su plancha. Conservan lo que el archivo de corte hace con ellas: marcadas, grabadas…',
+    'Marks on pieces':
+        'Marcas en las piezas',
+    'What the machine does with these lines, when exporting the cutting file: each operation goes on a layer of its own colour (cut red, engrave blue, score green, v-groove magenta, mountain and valley two greens, dashed).':
+        'Qué hace la máquina con estas líneas al exportar el archivo de corte: cada operación va en su capa, con su color (cortar rojo, grabar azul, marcar verde, ranura en V magenta, monte y valle dos verdes, de trazos).',
+    'as it comes: {operation}':
+        'como viene: {operation}',
+    'lines drawn on the pieces before laying them: the folds, the numbers or the tabs of a Fold net, a groove, a drawing to engrave':
+        'líneas dibujadas sobre las piezas antes de acostarlas: los pliegues, los números o las pestañas de una Red para plegar, una ranura, un dibujo para grabar',
+    '{n} of the marks lie on no piece: draw them on the pieces before laying them flat (from the same Fold net, for example).':
+        '{n} de las marcas no caen sobre ninguna pieza: dibújalas sobre las piezas antes de acostarlas (de la misma Red para plegar, por ejemplo).',
+    '“marks” must be lines drawn on the pieces (the folds or the numbers of a Fold net, for example).':
+        '«marcas» deben ser líneas dibujadas sobre las piezas (los pliegues o los números de una Red para plegar, por ejemplo).',
+    'cut through':
+        'cortar',
+    'engrave':
+        'grabar',
+    'score':
+        'marcar',
+    'V-groove':
+        'ranura en V',
+    'mountain fold':
+        'pliegue en monte',
+    'valley fold':
+        'pliegue en valle',
+    'sheet (not cut)':
+        'plancha (no se corta)',
 }

@@ -92,6 +92,7 @@ class PanelNode(Panel):
     toggle_slider = Signal(str, str, bool)
     toggle_see = Signal(str, bool)
     change_color = Signal(str, str)          # node, colour «#rrggbb»
+    change_operation = Signal(str, str)      # node, what the cutting file does with it («»: what it brings)
     change_opacity = Signal(str, float, bool)  # node, opacity (0 to 1), final (on releasing the slider)
     colour_by = Signal(str, str, str)          # node, the node whose value the colour comes from («» = a single colour), gradient
     toggle_number = Signal(str, bool)
@@ -135,7 +136,7 @@ class PanelNode(Panel):
                 color: str | None = None, opacity: float = 1.0, number: bool = False,
                 by: str | None = None, gradient: str = "", candidates: list[str] | None = None,
                 curvature: bool = False, analysis: str = "no", together: int = 1,
-                differing: dict[str, list[str]] | None = None) -> None:
+                differing: dict[str, list[str]] | None = None, operation: str = "") -> None:
         """Shows `node` (or a notice if none is chosen). `together`: how many nodes of its kind are chosen with it (what
         is changed in its inputs changes in all of them); `differing`: the inputs whose value is not the same in all
         of them, {input: ["box A: 1 m", …]} (the panel shows the first one's and marks the row).
@@ -283,6 +284,8 @@ class PanelNode(Panel):
                                                                                   slider.value() / 100, True))
             layer.addLayout(row_opacity)
             layer.addWidget(self._row_colour_by(node, by, gradient, candidates or []))
+            if _flat_lines(value):                # lines on the ground: what the machine does with them
+                layer.addLayout(self._row_operation(node, value, operation))
             # The order: the number of each point or element (from 0) and, on the curves, where they start and where
             # they go. To know what position to ask for in Pick, or whether a curve has to be flipped.
             # What it shows depends on what it is: the numbers (points, several elements) and, on the curves, their
@@ -421,6 +424,28 @@ class PanelNode(Panel):
     drawing: str | None = None
     #: The node kinds with «More settings» open (while the session lasts).
     open_more_settings: set = set()
+
+    def _row_operation(self, node: Node, value, operation: str) -> QHBoxLayout:
+        """What the cutting file does with the lines of this node: what they bring (cut, or what their node says: the
+        folds scored, the numbers engraved) or another operation, each on its layer and colour."""
+        from ..connectors.cutting import CHOOSABLE, LABELS, OPERATIONS
+        row = QHBoxLayout()
+        label = QLabel(tr('Cutting file'))
+        label.setProperty("role", "secondary")
+        row.addWidget(label)
+        list_ = QComboBox()
+        brings = getattr(value, "operation", "cut")
+        brings = brings if brings in OPERATIONS else "cut"
+        list_.addItem(tr('as it comes: {operation}').format(operation=tr(LABELS[brings])), "")
+        for op in CHOOSABLE:
+            list_.addItem(tr(LABELS[op]), op)
+        list_.setCurrentIndex(max(0, list_.findData(operation if operation in CHOOSABLE else "")))
+        list_.setToolTip(tr('What the machine does with these lines, when exporting the cutting file: each operation '
+                            'goes on a layer of its own colour (cut red, engrave blue, score green, v-groove magenta, '
+                            'mountain and valley two greens, dashed).'))
+        list_.activated.connect(lambda _: self.change_operation.emit(node.name, list_.currentData() or ""))
+        row.addWidget(list_, 1)
+        return row
 
     def _row_colour_by(self, node: Node, by: str | None, gradient: str, candidates: list[str]) -> QWidget:
         """A single colour, or by a value (the *Gradient*): which node the value comes from, and with what gradient."""
@@ -961,3 +986,16 @@ def _icon_gradient(stops) -> "QIcon":
     painter.drawRoundedRect(0, 1, 48, 12, 3, 3)
     painter.end()
     return QIcon(shows)
+
+
+def _flat_lines(value) -> bool:
+    """Whether a result is lines lying on the ground (z = 0): something that can go in a cutting file."""
+    kind = getattr(value, "kind", None)
+    if kind is None or not kind.curve:
+        return False
+    import numpy as np
+    try:
+        z = np.asarray(value.values, float)[..., 2]
+    except (TypeError, ValueError, IndexError):
+        return False
+    return bool(z.size) and bool(np.nanmax(np.abs(z)) <= 1e-6)

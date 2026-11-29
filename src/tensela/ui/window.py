@@ -357,6 +357,7 @@ class Window(QMainWindow):
         self.panel_node.toggle_slider.connect(self._toggle_slider)
         self.panel_node.toggle_see.connect(self._toggle_see)
         self.panel_node.change_color.connect(self._change_color)
+        self.panel_node.change_operation.connect(self._change_operation)
         self.panel_node.colour_by.connect(self._colour_by)
         self.panel_node.rest.connect(self.calculate_rest)
         self.panel_node.change_opacity.connect(self._change_opacity)
@@ -2418,7 +2419,9 @@ class Window(QMainWindow):
             filepath = filepath[:-4] + picked             # the list changed and the name, as suggested: the list wins
         QSettings().setValue("export/cutting_format", filepath[-4:].lower())
         try:
-            written = self._aside(tr('Saving the cutting file…'), lambda: export_cutting(filepath, items))
+            chosen = {n: p.view.get(n, {}).get("operation") for n in names if p.view.get(n, {}).get("operation")}
+            written = self._aside(tr('Saving the cutting file…'),
+                                  lambda: export_cutting(filepath, items, chosen=chosen))
         except ShapeError as error:
             QMessageBox.warning(self, tr('Could not export'), str(error))
             return
@@ -2887,7 +2890,8 @@ class Window(QMainWindow):
                                 p.for_colour_by(name) if name in p.export else [],
                                 bool(p.view.get(name, {}).get("curvature_comb", False)),
                                 p.view.get(name, {}).get("analyze", "no"), together=max(1, len(self._together)),
-                                differing=self._differing(self._together))
+                                differing=self._differing(self._together),
+                                operation=p.view.get(name, {}).get("operation", ""))
         QTimer.singleShot(0, lambda: self._go_a_values(name))   # its sliders, in view in Values
         self._look_again()                      # not calculated yet (not seen until now): it is calculated
 
@@ -3734,6 +3738,18 @@ class Window(QMainWindow):
             return
         self.project.view.setdefault(node, {})["color"] = color
         self.recompute()
+        self._register()
+        QTimer.singleShot(0, lambda: self._display_node(self._selection))
+
+    def _change_operation(self, node: str, operation: str) -> None:
+        """What the cutting file does with the lines of a node («»: what its result brings)."""
+        if self._inside is not None or self.project is None:
+            return
+        style_name = self.project.view.setdefault(node, {})
+        if operation:
+            style_name["operation"] = operation
+        else:
+            style_name.pop("operation", None)
         self._register()
         QTimer.singleShot(0, lambda: self._display_node(self._selection))
 

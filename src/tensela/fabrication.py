@@ -599,8 +599,9 @@ def _faces_as_outlines(data):
     return data
 
 
-def _pieces_2d(pieces: Data) -> list[tuple[str, tuple, list[np.ndarray]]]:
-    """Each flat piece as (its number, its place in the levels, its rings in its own plane: outline, then holes)."""
+def _pieces_2d(pieces: Data) -> list[tuple[str, tuple, list[np.ndarray], tuple]]:
+    """Each flat piece as (its number, its place in the levels, its rings in its own plane: outline, then holes, and
+    that plane: its origin and its two axes)."""
     from .polygons import _plane_frame
     pieces = _faces_as_outlines(getattr(pieces, "outlines", pieces))   # boards of Sections, an unrolled net
     kind = getattr(pieces, "kind", None)
@@ -619,7 +620,7 @@ def _pieces_2d(pieces: Data) -> list[tuple[str, tuple, list[np.ndarray]]]:
         if max(np.abs((r - origin) @ normal).max() for r in rings) > size * 1e-4:
             raise ShapeError(tr('Piece {n} is not flat: it cannot be laid on a sheet.').format(
                 n=_number(pieces, index)))
-        out.append((_number(pieces, index), index, [(r - origin) @ axes.T for r in rings]))
+        out.append((_number(pieces, index), index, [(r - origin) @ axes.T for r in rings], (origin, axes)))
     if not out:
         raise ShapeError(tr('There are no pieces to lay flat.'))
     return out
@@ -771,9 +772,10 @@ def _layout(families: list[tuple[str, Data]], W: float, H: float, gap: float, ed
     from .strokes import text_strokes
     from .values import text_length
     items = []
-    every = [(prefix + label, (k, index), flat) for k, (prefix, data) in enumerate(families)
-             for label, index, flat in _pieces_2d(data)]
-    for label, index, flat in every:
+    every = [(prefix + label, (k, index), flat, plane) for k, (prefix, data) in enumerate(families)
+             for label, index, flat, plane in _pieces_2d(data)]
+    before = {index: (flat, plane) for _, index, flat, plane in every}
+    for label, index, flat, _ in every:
         q = _upright(flat)
         w, h = np.ptp(q[0], axis=0)
         if w > usable[0] + 1e-12 or h > usable[1] + 1e-12:
@@ -807,11 +809,15 @@ def _layout(families: list[tuple[str, Data]], W: float, H: float, gap: float, ed
     origins = [corner + [(k % per_row) * (W + between), (k // per_row) * (H + between)]
                for k in range(len(sheets_top))]
     boxes = [(o[0], o[1], o[0] + W, o[1] + H) for o in origins]
-    outlines, numbers, unnumbered, labels = {}, [], [], []
+    outlines, numbers, unnumbered, labels, moves = {}, [], [], [], []
     area = 0.0
     for label, index, q, sheet, x, y in placed:
         rings = [r + origins[sheet] + [edge + x, edge + y] for r in q]
         outlines[index] = rings
+        flat, (origin, axes) = before[index]
+        turn, centre, there = _moved(flat[0], rings[0])
+        moves.append(dict(label=label, origin=origin, axes=axes, ring=flat[0], turn=turn, centre=centre,
+                          there=there))
         area += abs(_area(rings[0])) - sum(abs(_area(r)) for r in rings[1:])
         if text > 0:
             spot = _label_place(rings, label, text)
@@ -824,7 +830,71 @@ def _layout(families: list[tuple[str, Data]], W: float, H: float, gap: float, ed
     layout = Layout((W, H), boxes, area / (len(boxes) * W * H), len(placed), unnumbered)
     layout.numbers = numbers                         # for Numbers and sheets
     layout.labels, layout.text = labels, text        # (where each number went: to write it in another style)
+    layout.moves = moves                             # how each piece went onto its sheet (for Marks on pieces)
     return outlines, numbers, layout
+
+
+def _moved(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """How a 2D ring `a` was turned and moved to lie as `b` (the same points, maybe the other way round): the turn
+    and the two centres, so that b = (a - centre) @ turn + there."""
+    best = None
+    for c in (b, b[::-1]):
+        if len(c) != len(a):
+            continue
+        ca, cb = a.mean(axis=0), c.mean(axis=0)
+        u, _, vt = np.linalg.svd((a - ca).T @ (c - cb))
+        turn = u @ vt
+        if np.linalg.det(turn) < 0:                   # only turned, never mirrored
+            u[:, -1] *= -1
+            turn = u @ vt
+        miss = float(np.abs((a - ca) @ turn + cb - c).max())
+        if best is None or miss < best[0]:
+            best = (miss, turn, ca, cb)
+    if best is None:
+        return np.eye(2), a.mean(axis=0), b.mean(axis=0)
+    return best[1], best[2], best[3]
+
+
+def marks_on_pieces(laid: Data, marks: Data, name: str | None = None) -> Data:
+    """Lines drawn on the pieces before laying them (the folds and numbers of a Fold net, grooves, a drawing to
+    engrave), moved with their piece onto its sheet: each line goes with the piece it lies on. They keep what the
+    cutting file does with them (scored, engraved…)."""
+    moves = getattr(getattr(laid, "layout", None), "moves", None)
+    if moves is None:
+        raise ShapeError(tr('“laid” must come from a Lay flat.'))
+    kind = getattr(marks, "kind", None)
+    if not isinstance(marks, Data) or kind is None or not kind.curve:
+        raise ShapeError(tr('“marks” must be lines drawn on the pieces (the folds or the numbers of a Fold net, '
+                            'for example).'))
+    values = np.asarray(marks.values, float)
+    lines = values.reshape((-1,) + values.shape[-2:])
+    sizes = [float(np.ptp(m["ring"], axis=0).max()) or 1.0 for m in moves]
+    out, lost = [], 0
+    for line in lines:
+        probes = np.vstack([line, (line[1:] + line[:-1]) / 2]) if len(line) > 1 else line
+        best, count = None, 0
+        for k, m in enumerate(moves):
+            local = (probes - m["origin"]) @ m["axes"].T
+            normal = np.cross(m["axes"][0], m["axes"][1])
+            on = np.abs((probes - m["origin"]) @ normal) <= 1e-4 * sizes[k]
+            inside = int((on & _inside(local, m["ring"])).sum())
+            if inside > count:
+                best, count = k, inside
+        if best is None:
+            lost += 1
+            continue
+        m = moves[best]
+        local = (line - m["origin"]) @ m["axes"].T
+        flat = (local - m["centre"]) @ m["turn"] + m["there"]
+        out.append(np.column_stack([flat, np.zeros(len(flat))]))
+    if lost:
+        raise ShapeError(tr('{n} of the marks lie on no piece: draw them on the pieces before laying them flat (from '
+                            'the same Fold net, for example).').format(n=lost))
+    level = marks.levels[-1] if marks.levels else "mark"
+    result = Data(_padded(out), (level,), name, kind=CURVE if not kind.closed else CLOSED_CURVE)
+    result.operation = getattr(marks, "operation", 'engrave')
+    result.layout = getattr(laid, "layout", None)
+    return result
 
 
 def _in_rows(items: list, usable, gap: float):

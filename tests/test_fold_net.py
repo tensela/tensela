@@ -161,7 +161,7 @@ def test_one_tab_per_joint_and_the_outline_goes_round_them(name, joints):
     assert tabs.shape == f"pestaña {joints}"                       # an edge of the body, a fold or a joint
     rings = [unique_ring(t)[:, :2] for t in tabs.values]
     outline = fold_net(s, 'outline', tabs='one per joint', tab_width=0.2)
-    assert outline.shape == "borde 1"                                # still a single cut
+    assert outline.shape == "borde 1 (de 1 a 1)"                     # still a single cut, numbered from 1
     net_area = sum(ring_area(p) for p in [unique_ring(o) for o in fold_net(s, 'outline').values])
     assert ring_area(unique_ring(outline.values[0])) == pytest.approx(net_area + sum(ring_area(r) for r in rings))
     faces = np.array(fold_net(s, 'net').values)[:, :2]
@@ -200,14 +200,28 @@ def test_six_and_nine_are_underlined(label, underlined):
     assert _turns_into_another(label) == underlined
 
 
-def test_in_the_cutting_file_the_folds_and_numbers_are_engraved_and_the_outline_cut(tmp_path):
+def test_in_the_cutting_file_the_folds_are_scored_the_numbers_engraved_and_the_outline_cut(tmp_path):
     from tensela.connectors.cutting import gather
     box = bodies().value("caja")
     items = [("outline", fold_net(box, 'outline', tabs='one per joint', tab_width=0.2)),
              ("folds", fold_net(box, 'folds')), ("numbers", fold_net(box, 'numbers', number=0.2))]
     lines, _ = gather(items)
     assert sum(op == "cut" for op, _, _ in lines) == 1                # only the outline is cut through
-    assert sum(op == "engrave" for op, _, _ in lines) == len(items[1][1].values) + len(items[2][1].values)
+    assert sum(op == "score" for op, _, _ in lines) == len(items[1][1].values)
+    assert sum(op == "engrave" for op, _, _ in lines) == len(items[2][1].values)
+
+
+def test_the_operation_chosen_is_kept_in_the_project(tmp_path):
+    from tensela import project_file
+    from tensela.graph import Graph
+    g = Graph()
+    g.node("Box", "box", width=0.3, depth=0.2, height=0.1)
+    g.node("Fold net", "folds", body=g.nodes["box"], what="folds")
+    project_file.save(g, tmp_path / "p.tela")
+    p = project_file.open_(tmp_path / "p.tela")
+    p.view.setdefault("folds", {})["operation"] = "v-groove"
+    project_file.save(p, tmp_path / "p.tela")
+    assert project_file.open_(tmp_path / "p.tela").view["folds"]["operation"] == "v-groove"
 
 
 def test_without_tabs_it_says_how_to_have_them():
@@ -257,6 +271,18 @@ def run():
     w.editor.select("net"); app.processEvents()
     texts = [l.text() for l in w.panel_node.findChildren(QLabel)]
     assert "Verla plegarse" not in texts, texts                          # only when it shows it folded
+    # What the cutting file does with lines on the ground: chosen in the panel, kept in the project.
+    from PySide6.QtWidgets import QComboBox
+    w.project.graph.change("net", "what", "folds"); w.wait_computation()
+    if "net" not in w.project.export:
+        w.panel_node.toggle_see.emit("net", True); app.processEvents()
+    w.editor.select("box"); app.processEvents(); w.editor.select("net"); app.processEvents()
+    lists = [c for c in w.panel_node.findChildren(QComboBox) if c.count() and c.itemText(0).startswith("como viene")]
+    assert lists and lists[0].itemText(0) == "como viene: marcar", [c.itemText(0) for c in lists]
+    w.panel_node.change_operation.emit("net", "v-groove"); app.processEvents()
+    assert w.project.view["net"]["operation"] == "v-groove"
+    w.panel_node.change_operation.emit("net", ""); app.processEvents()
+    assert "operation" not in w.project.view["net"]
     print("ok", flush=True)
     os._exit(0)
 

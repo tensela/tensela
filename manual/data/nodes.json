@@ -16967,6 +16967,47 @@
      "goes": []
     },
     {
+     "en": "Marks on pieces",
+     "es": "Marcas en las piezas",
+     "slug": "marks-on-pieces",
+     "help_en": "Lines drawn on the pieces before laying them flat (the folds and numbers of a Fold net, grooves, a drawing), moved with their piece onto its sheet",
+     "help_es": "Líneas dibujadas sobre las piezas antes de acostarlas (los pliegues y los números de una Red para plegar, ranuras, un dibujo), llevadas con su pieza hasta su plancha",
+     "about_en": "Lines drawn on the pieces before laying them flat (the folds and numbers of a Fold net, grooves, a drawing), moved with their piece onto its sheet. They keep what the cutting file does with them: scored, engraved…",
+     "about_es": "Líneas dibujadas sobre las piezas antes de acostarlas (los pliegues y los números de una Red para plegar, ranuras, un dibujo), llevadas con su pieza hasta su plancha. Conservan lo que el archivo de corte hace con ellas: marcadas, grabadas…",
+     "image": true,
+     "output_en": "marks",
+     "output_es": "marcas",
+     "inputs": [
+      {
+       "en": "laid",
+       "es": "acostadas",
+       "value_en": "",
+       "value_es": "",
+       "required": true,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "the pieces of a Lay flat",
+       "help_es": "las piezas de un Acostar en planchas",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "marks",
+       "es": "marcas",
+       "value_en": "",
+       "value_es": "",
+       "required": true,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "lines drawn on the pieces before laying them: the folds, the numbers or the tabs of a Fold net, a groove, a drawing to engrave",
+       "help_es": "líneas dibujadas sobre las piezas antes de acostarlas: los pliegues, los números o las pestañas de una Red para plegar, una ranura, un dibujo para grabar",
+       "advanced": false,
+       "from": []
+      }
+     ],
+     "goes": []
+    },
+    {
      "en": "Print check",
      "es": "Revisar impresión",
      "slug": "print-check",
