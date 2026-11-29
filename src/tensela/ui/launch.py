@@ -79,7 +79,13 @@ def _message(files: list[str]) -> bytes:
 
 
 def _hand_over_by_pipe(files: list[str], timeout: float) -> bool:
-    """(Windows.) The same through the window's named pipe: it is opened as a file."""
+    """(Windows.) The same through the window's named pipe: it is opened as a file. First, the open window may come
+    to the front: this start, which the person asked for, may (ui/activate.py)."""
+    try:
+        import ctypes
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)        # ASFW_ANY: only until the person's next input
+    except (OSError, AttributeError):
+        pass
     try:
         pipe = open(rf"\\.\pipe\{address()}", "r+b", buffering=0)
     except OSError:                                      # no window listening (or all its pipes busy)

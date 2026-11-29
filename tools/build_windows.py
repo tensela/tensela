@@ -167,7 +167,8 @@ def launchers(folder: Path, home: Path, version: str) -> None:
     steps = [f'call "{vcvars}" >nul', "rc /nologo /fo window.res launcher.rc",
              "rc /nologo /DCONSOLE /fo terminal.res launcher.rc",
              "cl /nologo /O2 /W3 /Fe:Tensela.exe launcher.c window.res user32.lib /link /SUBSYSTEM:WINDOWS",
-             "cl /nologo /O2 /W3 /DCONSOLE /Fe:tensela-cli.exe launcher.c terminal.res /link /SUBSYSTEM:CONSOLE"]
+             "cl /nologo /O2 /W3 /DCONSOLE /Fe:tensela-cli.exe launcher.c terminal.res user32.lib "
+             "/link /SUBSYSTEM:CONSOLE"]
     (work / "build.bat").write_text("@echo off\r\n" + "\r\n".join(f"{step} || exit /b 1" for step in steps) + "\r\n",
                                     encoding="ascii")                   # (cmd and Python quote differently)
     subprocess.run(["cmd", "/c", "build.bat"], cwd=work, check=True)

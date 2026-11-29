@@ -252,3 +252,20 @@ def test_the_permission_to_come_forward_travels_with_the_projects(tmp_path, monk
         server.close()
     assert handed == {"ok": True}
     assert got == {"files": ["/a/roof.tela"], "XDG_ACTIVATION_TOKEN": "token-123", "DESKTOP_STARTUP_ID": "token-123"}
+
+
+def test_a_maximized_window_comes_back_maximized(monkeypatch):
+    """Minimized while maximized, and a .tela opened with a double click: it comes back maximized, not smaller (on
+    Windows it came back «normal», test 180)."""
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QApplication, QWidget
+    from tensela.ui.activate import bring_forward
+    QApplication.instance() or QApplication([])
+    window = QWidget()
+    window.showMaximized()
+    window.setWindowState(window.windowState() | Qt.WindowState.WindowMinimized)
+    assert window.isMinimized()
+    bring_forward(window, {})
+    assert not window.isMinimized() and window.isMaximized(), window.windowState()
+    window.close()

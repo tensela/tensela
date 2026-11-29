@@ -10,6 +10,10 @@ X11). The second start hands its token to the open window, which uses it:
   window manager then activates it, as for a window that was just opened.
 
 Started from a terminal there is no token, and the desktop decides as before.
+
+On Windows the permission is the foreground's: the start the person asked for (a double click on a .tela) may come
+forward, and it lets the open window do it (AllowSetForegroundWindow, in the launcher and before handing over); then
+Qt brings it forward, instead of only flashing it in the taskbar behind the Explorer.
 """
 from __future__ import annotations
 
@@ -92,9 +96,11 @@ def x11_startup_id(window_id: int, startup_id: str) -> bool:
 
 def bring_forward(window, given: dict) -> None:
     """`window` (a QWidget, already shown) to the front, with the tokens another start handed over (see `tokens`)."""
+    from PySide6.QtCore import Qt
     from PySide6.QtGui import QGuiApplication
-    if window.isMinimized():
-        window.showNormal()
+    if window.isMinimized():                    # back as it was: maximized if it was (showNormal would shrink it)
+        window.setWindowState((window.windowState() & ~Qt.WindowState.WindowMinimized) | Qt.WindowState.WindowActive)
+        window.show()
     platform = QGuiApplication.platformName()
     token = given.get("XDG_ACTIVATION_TOKEN") or given.get("DESKTOP_STARTUP_ID")
     if token and platform == "xcb":

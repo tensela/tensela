@@ -34,6 +34,9 @@ static const wchar_t *arguments(void) {
 }
 
 static int run(void) {
+    /* Started by the person (a double click), this launcher may bring a window forward: it lets the Tensela it starts,
+       and the window already open that it hands a file to, do it (until the person's next input). */
+    AllowSetForegroundWindow(ASFW_ANY);
     wchar_t here[32768];
     DWORD length = GetModuleFileNameW(NULL, here, 32768);
     if (length == 0 || length >= 32768)
