@@ -15,6 +15,8 @@ toma uno más, **sin volver a calcular el grupo**.
 nombre del nodo que reemplaza. Para tomar uno más a mano, conecta la tarjeta del grupo a **grupo** y escribe en
 **da** el nombre del resultado que quieres.
 
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **grupo** | la tarjeta de un grupo con varios resultados |

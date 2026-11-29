@@ -19,6 +19,11 @@ file**: red lines to cut, blue to engrave.
 **What for.** To cut a shape into boards of a sheet's thickness, each one a closed outline ready to cut: a terrain
 model, a sliced landscape, a pavilion of ribs. Glued in order, the boards rebuild the shape.
 
+**How.** Connect the shape, write the **thickness** of the sheet and choose the **cuts**: *z* gives level boards,
+stacked, as in a terrain model.
+
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **shape** | a surface, a mesh or a body |
@@ -30,10 +35,19 @@ model, a sliced landscape, a pavilion of ribs. Glued in order, the boards rebuil
 | **depth** | how deep the band is, or how far the base goes under the lowest point |
 | **show** | the *outlines* to cut, or the *boards* with their thickness, to see them |
 
+**Tips.**
+- **A terrain model:** a terrain surface, *z* cuts, **piece** *to base*: each contour comes down to a common base.
+- Look at the result with **show** *boards* first; cut with *outlines*.
+
 ### Slots
 
 **What for.** Where two families of boards cross (a waffle, an egg-crate), a slot halfway in each: one slotted from
 above, the other from below. Slotted, the boards slide into one another and the structure holds itself.
+
+**How.** Connect the boards across x (a **Sections** with *x*) to **first** and those across y to **second**, and
+write the **thickness** of the sheet.
+
+**What it does.**
 
 | Input | What it means |
 |---|---|
@@ -42,6 +56,11 @@ above, the other from below. Slotted, the boards slide into one another and the 
 | **clearance** | added to the slot so the boards go in (a laser: 0.1 to 0.2 mm; a router: more) |
 | **slotted** | which family is slotted from above |
 | **show** | the *first* or *second* family with its slots, ready to lay flat, or all the *boards* |
+| **towards** | which way is «above»; empty: upwards (on a wall, its front) |
+
+**Tips.**
+- Cut a test pair first: the right **clearance** depends on the machine and the material.
+- The recipe [A waffle model ready to cut](/manual/recipes/waffle-model/) goes from the shape to the sheets.
 
 ### Plates
 
@@ -50,11 +69,19 @@ above, the other from below. Slotted, the boards slide into one another and the 
 **What for.** To turn each face of a shape into a plate of some thickness, trimmed back from each edge so the plates
 keep the same gap at any angle. For faceted pavilions of boards.
 
+**How.** Connect a shape with flat faces (a mesh, a box) and write the **thickness** of the board and the **gap**
+between plates.
+
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **shape** | a mesh, a box or a surface: each face, a plate |
 | **thickness**, **gap** | of the board, and between two plates that meet |
 | **show** | the *plates*, their *outlines* to lay flat, the *angles* of the edges, or the *setbacks* |
+
+**Tips.**
+- The *outlines* go to **Lay flat**; the *angles* say how to bevel or hinge each joint.
 
 ### Planarize
 
@@ -63,13 +90,19 @@ keep the same gap at any angle. For faceted pavilions of boards.
 **What for.** To make the panels of a curved surface flat, so they can be cut from boards or glass, while they keep
 meeting corner to corner.
 
+**How.** Connect the panels of a surface (a **Grid** on a surface, with **panels** *flat*).
+
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **panels** | the panels of a surface, sharing their corners (a Grid on a surface) |
+| **iterations** | how many rounds at most; it stops before when nothing moves |
 | **show** | the flat *panels*, their *flatness* now, or their *flatness before* |
 
 **Tips.**
 - Easy on a vault or a scroll; on a saddle, the panels bend inwards a little.
+- Compare *flatness before* and *flatness*: in metres, how much each panel had to move.
 
 ## To the machine
 
@@ -80,6 +113,11 @@ meeting corner to corner.
 **What for.** To lay flat pieces on sheets, ready to cut: fitted into one another, the small ones in the holes of the
 big ones, each with a number inside, the same number the 3D view gives it.
 
+**How.** Connect the flat outlines (from **Sections**, **Slots**, **Unroll**) to **pieces** and write the size of
+your sheet: **width** and **height**.
+
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **pieces** | flat closed curves: from Sections, Slots, Unroll… |
@@ -89,6 +127,7 @@ big ones, each with a number inside, the same number the 3D view gives it.
 | **number** | the height of the engraved numbers (`0`: none) |
 | **origin** | where the first sheet goes |
 | **more** | a second family on the same sheets: numbers then carry *A* and *B* |
+| **nesting** | *fit together* (in the holes of the others, less sheet) or *in rows* (quicker, tidier) |
 
 **Tips.**
 - The panel says how many sheets and how much of them is used.
@@ -99,16 +138,29 @@ big ones, each with a number inside, the same number the 3D view gives it.
 **What for.** The numbers of the pieces laid by a Lay flat, to engrave, or the outlines of its sheets. They always
 follow the pieces.
 
+**How.** Connect the **Lay flat** to **laid** and choose **show**: *numbers* or *sheets*.
+
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **laid** | the pieces of a Lay flat |
 | **show** | *numbers* or *sheets* |
 | **lettering**, **weight**, **reading**, **font** | how the numbers are drawn: single stroke, bold or outlined; along the sheet or turned |
 
+**Tips.**
+- Two of them, one with *numbers* and one with *sheets*, and the cutting file has everything: pieces, numbers and the
+  sheet outlines.
+
 ### Bevel
 
 **What for.** Boards with their edges eased, to see them, print them or mill them with a bevel bit. A laser always
 cuts straight.
+
+**How.** Connect the outlines or the boards of **Sections**, write the **thickness** and the **size** of the bevel,
+and choose the **profile**.
+
+**What it does.**
 
 | Input | What it means |
 |---|---|
@@ -116,7 +168,11 @@ cuts straight.
 | **thickness**, **size** | of the board, and how far the bevel goes |
 | **profile** | *rounded*, *chamfer*, *cove*, or *custom* (drawn with a **curve**) |
 | **segments** | facets of the rounded or the cove |
+| **curve** | for *custom*: the corner of the board seen from its side |
 | **faces** | *both faces*, *top face* or *bottom face* |
+
+**Tips.**
+- The outline in the middle of the board stays the piece's, so it still lays flat and cuts the same.
 
 ### Print check
 
@@ -124,6 +180,11 @@ cuts straight.
 
 **What for.** To know whether a piece can be 3D printed, and if not, why and where: closed, every edge between two
 faces, faces turned outwards, not crossing itself, fits the printer, no wall too thin.
+
+**How.** Connect the piece and write the size of your printer (**width**, **depth**, **height**). The panel gives the
+report.
+
+**What it does.**
 
 | Input | What it means |
 |---|---|
@@ -134,3 +195,5 @@ faces, faces turned outwards, not crossing itself, fits the printer, no wall too
 
 **Tips.**
 - A rectangle is not closed: it has no volume and cannot be printed. Give it thickness first.
+- **A model at scale:** **Scale** it down before the check, so the printer's volume and the walls are judged at the
+  size you will print.

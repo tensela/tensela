@@ -17,6 +17,8 @@ and shells. Turned upside down, the vault that works mainly in compression.
 **How.** Connect what hangs to **shape**: curves (cables) or a mesh (a membrane, from **Mesh surface**). It always
 gives the shape already at rest: change a support or a load and it hangs again.
 
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **shape** | curves or lines (cables) or a mesh (a membrane) |
@@ -28,8 +30,10 @@ gives the shape already at rest: change a support or a load and it hangs again.
 | **rest length** | how long each span wants to be: `1` elastic, less pre-tensioned, `0` a soap film |
 | **diagonals** | none, a cable net; one or both per square, a sheet that keeps its shape |
 | **bending** | `0` a cable or a cloth; `0.001` rubber; `0.01` or more, a shell |
+| **weft** | the stiffness up the mesh, times the one across: a fabric that stretches more one way |
 | **floor** | the height of a floor it rests on; with a floor it needs no supports |
-| **ties** | lines whose ends are pulled together, as stitches (a gather, a pleat) |
+| **imperfection** | how far its points are shaken before starting (`0.01`): a stable shape comes back, one that is not buckles |
+| **ties**, **tie strength** | lines whose ends are pulled together, as stitches (a gather, a pleat), and how hard |
 | **gravity** | where the weight goes; upwards gives the shape that works in compression |
 | **moment** | `1` at rest, `0` the start: the ▶ of the panel plays it |
 | **show** | the *shape*, the *spans*, their *elongation* or their *forces* |
@@ -37,6 +41,7 @@ gives the shape already at rest: change a support or a load and it hangs again.
 **Tips.**
 - Supports can be moved by hand in the 3D view with **Move supports**: the shape follows.
 - The forces are for finding the shape, not for sizing cables or membranes.
+- See it at work in the recipe [A vault that finds its own shape](/manual/recipes/hanging-vault/).
 
 ## Bar analysis
 
@@ -46,20 +51,30 @@ gives the shape already at rest: change a support or a load and it hangs again.
 gridshells. A first sizing: it does not check buckling nor the joints, and applies no safety factors or building
 codes: an approximation for design, to be checked by a structural engineer.
 
+**How.** Connect the bars to **shape** (lines, or a mesh: each edge a bar), the points held to **supports** and
+the points loaded to **loads**. Choose the **material** and write the **section**.
+
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **shape** | the bars: lines, curves or a mesh (each edge a bar) |
+| **spans** | in how many bars each curve is divided; `0`: the corners it has |
 | **diagonals** | of each square of a mesh: none (a frame) or braced like a truss |
 | **supports**, **support** | points held, and how: *clamped*, *pinned* or *roller* |
 | **loads**, **load**, **load per metre** | point loads, and a load spread along every bar (a slab, snow) |
 | **self weight** | add the weight of the bars |
 | **material** | steel, timber, glulam, concrete or aluminium |
-| **section** | `IPE 300`, `HEA 200`, `rect 200x400`, `tube 200x100x8`, `pipe 168x8`… in mm |
+| **section** | `IPE 300`, `HEA 200`, `rect 200x400`, `tube 200x100x8`, `pipe 168x8`… in mm; or a number, its place in the catalogue, for a slider |
+| **gravity** | where the weight goes |
+| **scale** | how many times the moves are drawn exaggerated; `0`: automatic |
 | **show** | the *deformed* shape, *displacements*, *axial forces*, *moments*, *utilization*, *reactions*, the *largest* of each, or the *total weight* |
 
 **Tips.**
 - **Utilization** above 1 (100 %) means the bar is too weak: a larger section, or more support. Below 1 is not a
   guarantee: it is a first check.
+- **To find the right section with a slider:** give **section** a number from a **Number** and drag it: it goes
+  through the catalogue, IPE 80 to HEB 600.
 
 ## Topology optimization
 
@@ -70,12 +85,25 @@ it. It starts full and thin, and turn after turn the material goes where it work
 arches and diagonals of a beam, the legs of a bridge. A form study: the result still has to be designed and checked
 as a structure.
 
+**How.** Connect the **region** (a rectangle for a beam), the **supports** and the **loads**, and write how much
+material stays (**density**).
+
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **region** | where the material can go: an outline (2D) or a body (3D) |
 | **voids**, **solid parts** | what must stay empty (a door) or full (a slab) |
 | **supports**, **rollers** | points or outlines held in every direction, or only along the weight |
 | **loads**, **load** | where a force is applied, and how much |
+| **self weight**, **material** | add the weight of the material; its stiffness and weight (the shape does not depend on it) |
+| **thickness** | of the plate, in metres (2D) |
 | **density** | how much of the region stays full: `0.3` leaves 30 % |
 | **resolution** | cells along the longer side: more, finer and slower |
+| **turns**, **smoothing** | at most so many turns; the thinnest bar it leaves is about twice the smoothing |
+| **gravity**, **moment** | where the weight goes; `1` the shape, `0` the start (the ▶ of the panel plays it) |
 | **show** | the *shape* (outlines to extrude or cut), the *plate*, the *cells*, the *density*, the *stress*… |
+
+**Tips.**
+- Start with a low **resolution** to try supports and loads, and raise it only for the final shape.
+- The *shape* gives outlines: **Extrude** them for a model, or **Lay flat** them to cut.

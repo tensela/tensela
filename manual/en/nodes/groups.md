@@ -15,6 +15,8 @@ result takes one more, **without computing the group again**.
 the name of the node it replaces. To take one more by hand, connect the group card to **group** and write in
 **gives** the name of the result you want.
 
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **group** | the card of a group with several results |

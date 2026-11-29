@@ -19,6 +19,11 @@ waffle), acuéstalas con **Acostar en planchas**, súmales sus números con **N�
 **Para qué.** Cortar una forma en tablas del espesor de una plancha, cada una un contorno cerrado listo para cortar:
 una maqueta de terreno, un paisaje rebanado, un pabellón de costillas. Pegadas en orden, las tablas rearman la forma.
 
+**Cómo.** Conecta la forma, escribe el **espesor** de la plancha y elige los **cortes**: *z* da tablas a nivel,
+apiladas, como en una maqueta de terreno.
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **forma** | una superficie, una malla o un cuerpo |
@@ -30,11 +35,21 @@ una maqueta de terreno, un paisaje rebanado, un pabellón de costillas. Pegadas 
 | **fondo** | qué tan honda es la franja, o cuánto baja la base bajo el punto más bajo |
 | **mostrar** | los *contornos* para cortar, o las *tablas* con su espesor, para verlas |
 
+**Trucos.**
+- **Una maqueta de terreno:** una superficie de terreno, cortes *z*, **trozo** *hasta la base*: cada curva de nivel
+  baja hasta una base común.
+- Mira el resultado primero con **mostrar** *tablas*; corta con *contornos*.
+
 ### Encastres
 
 **Para qué.** Donde se cruzan dos familias de tablas (un waffle, una caja de huevos), una ranura hasta la mitad en
 cada una: una ranurada desde arriba, la otra desde abajo. Ranuradas, las tablas entran una en otra y la estructura
 se sostiene sola.
+
+**Cómo.** Conecta las tablas en x (un **Secciones** con *x*) a **primero** y las de y a **segundo**, y escribe el
+**espesor** de la plancha.
+
+**Qué hace.**
 
 | Entrada | Qué quiere decir |
 |---|---|
@@ -43,6 +58,11 @@ se sostiene sola.
 | **holgura** | lo que se suma a la ranura para que las tablas entren (láser: 0,1 a 0,2 mm; fresadora: más) |
 | **ranurada** | qué familia va ranurada desde arriba |
 | **mostrar** | la familia *primera* o *segunda* con sus ranuras, lista para acostar, o todas las *tablas* |
+| **hacia** | hacia dónde es «arriba»; vacío: hacia arriba (en un muro, su frente) |
+
+**Trucos.**
+- Corta primero un par de prueba: la **holgura** justa depende de la máquina y del material.
+- La receta [Una maqueta waffle lista para cortar](/es/manual/recipes/waffle-model/) va de la forma a las planchas.
 
 ### Placas
 
@@ -51,11 +71,19 @@ se sostiene sola.
 **Para qué.** Convertir cada cara de una forma en una placa con espesor, recortada desde cada borde para que las
 placas mantengan la misma separación en cualquier ángulo. Para pabellones facetados de tableros.
 
+**Cómo.** Conecta una forma de caras planas (una malla, una caja) y escribe el **espesor** del tablero y la
+**separación** entre placas.
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **forma** | una malla, una caja o una superficie: cada cara, una placa |
 | **espesor**, **separación** | del tablero, y entre dos placas que se juntan |
 | **mostrar** | las *placas*, sus *contornos* para acostar, los *ángulos* de las aristas, o los *retiros* |
+
+**Trucos.**
+- Los *contornos* van a **Acostar en planchas**; los *ángulos* dicen cómo biselar o articular cada junta.
 
 ### Planarizar
 
@@ -64,13 +92,19 @@ placas mantengan la misma separación en cualquier ángulo. Para pabellones face
 **Para qué.** Dejar planos los paneles de una superficie curva, para cortarlos de tableros o vidrio, sin que dejen de
 juntarse esquina con esquina.
 
+**Cómo.** Conecta los paneles de una superficie (una **Retícula** sobre una superficie, con **paneles** *planos*).
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **paneles** | los paneles de una superficie, que comparten sus esquinas (una Retícula sobre una superficie) |
+| **vueltas** | cuántas vueltas como máximo; para antes si ya nada se mueve |
 | **mostrar** | los *paneles* planos, su *planitud* ahora, o su *planitud antes* |
 
 **Trucos.**
 - Es fácil en una bóveda o un rollo; en una silla de montar, los paneles se curvan un poco hacia adentro.
+- Compara *planitud antes* con *planitud*: en metros, cuánto tuvo que moverse cada panel.
 
 ## A la máquina
 
@@ -81,6 +115,11 @@ juntarse esquina con esquina.
 **Para qué.** Acostar piezas planas en planchas, listas para cortar: encajadas unas en otras, las pequeñas en los
 huecos de las grandes, cada una con un número adentro, el mismo que le da la vista 3D.
 
+**Cómo.** Conecta los contornos planos (de **Secciones**, **Encastres**, **Desarrollar**) a **trozos** y escribe la
+medida de tu plancha: **ancho** y **alto**.
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **trozos** | curvas cerradas planas: de Secciones, Encastres, Desarrollar… |
@@ -90,6 +129,7 @@ huecos de las grandes, cada una con un número adentro, el mismo que le da la vi
 | **número** | el alto de los números grabados (`0`: sin números) |
 | **origen** | dónde va la primera plancha |
 | **más** | una segunda familia en las mismas planchas: los números llevan *A* y *B* |
+| **acomodo** | *encajadas* (en los huecos de las otras, menos plancha) o *en filas* (más rápido, más ordenado) |
 
 **Trucos.**
 - El panel dice cuántas planchas son y cuánto se aprovechan.
@@ -100,16 +140,29 @@ huecos de las grandes, cada una con un número adentro, el mismo que le da la vi
 **Para qué.** Los números de las piezas acostadas por un Acostar en planchas, para grabar, o los contornos de sus
 planchas. Siempre siguen a las piezas.
 
+**Cómo.** Conecta el **Acostar en planchas** a **acostadas** y elige qué **mostrar**: *números* o *planchas*.
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **acostadas** | las piezas de un Acostar en planchas |
 | **mostrar** | *números* o *planchas* |
 | **letra**, **grosor**, **lectura**, **tipografía** | cómo se dibujan los números: un trazo, negrita o contorno; a lo largo de la plancha o girados |
 
+**Trucos.**
+- Con dos, uno con *números* y otro con *planchas*, el archivo de corte lleva todo: piezas, números y los contornos de
+  las planchas.
+
 ### Bisel
 
 **Para qué.** Tablas con sus bordes suavizados, para verlas, imprimirlas o fresarlas con una fresa de bisel. Un láser
 siempre corta recto.
+
+**Cómo.** Conecta los contornos o las tablas de **Secciones**, escribe el **espesor** y la **medida** del bisel, y
+elige el **perfil**.
+
+**Qué hace.**
 
 | Entrada | Qué quiere decir |
 |---|---|
@@ -117,7 +170,11 @@ siempre corta recto.
 | **espesor**, **medida** | de la tabla, y cuánto entra el bisel |
 | **perfil** | *redondeado*, *chaflán*, *media caña*, o *propio* (dibujado con una **curva**) |
 | **facetas** | del redondeado o la media caña |
+| **curva** | para *propio*: la esquina de la tabla vista de costado |
 | **caras** | *las dos caras*, *cara de arriba* o *cara de abajo* |
+
+**Trucos.**
+- El contorno del medio de la tabla sigue siendo el de la pieza, así que se acuesta y se corta igual.
 
 ### Revisar impresión
 
@@ -125,6 +182,11 @@ siempre corta recto.
 
 **Para qué.** Saber si una pieza se puede imprimir en 3D, y si no, por qué y dónde: cerrada, cada arista entre dos
 caras, las caras hacia afuera, sin cruzarse a sí misma, que quepa en la impresora, sin paredes demasiado delgadas.
+
+**Cómo.** Conecta la pieza y escribe la medida de tu impresora (**ancho**, **fondo**, **alto**). El panel da el
+informe.
+
+**Qué hace.**
 
 | Entrada | Qué quiere decir |
 |---|---|
@@ -135,3 +197,5 @@ caras, las caras hacia afuera, sin cruzarse a sí misma, que quepa en la impreso
 
 **Trucos.**
 - Un rectángulo no está cerrado: no tiene volumen y no se puede imprimir. Dale espesor primero.
+- **Una maqueta a escala:** **Escálala** antes de revisarla, así el volumen de la impresora y las paredes se juzgan a
+  la medida en que vas a imprimir.
