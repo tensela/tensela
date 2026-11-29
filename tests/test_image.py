@@ -53,3 +53,14 @@ def test_a_badly_written_size_gives_a_clear_error(tmp_path, capsys):
     assert main([str(EXAMPLES / "caso_01.json"), "--obj", str(tmp_path / "c.obj"),
                  "--png", str(tmp_path / "x.png"), "--size", "grande"]) == 1
     assert "se escribe ANCHOxALTO" in capsys.readouterr().err
+
+
+def test_an_image_alone_writes_no_obj_beside_the_project(tmp_path, capsys):
+    """«--png» alone writes the image, not also an OBJ next to the project (it left one beside the examples)."""
+    import shutil
+    project = tmp_path / "caso.json"
+    shutil.copy(EXAMPLES / "caso_01.json", project)
+    assert main([str(project), "--png", str(tmp_path / "caso.png"), "--size", "400x300"]) == 0
+    assert (tmp_path / "caso.png").exists() and not (tmp_path / "caso.obj").exists()
+    assert main([str(project)]) == 0                         # with nothing else asked, the OBJ, as always
+    assert (tmp_path / "caso.obj").exists()

@@ -21,8 +21,20 @@ puede hacer, su `.zip` y su huella.
    ```
 
    Copia lo que dice su ficha y calcula su huella. Léelo: es lo que muestra la página.
-4. **Un pull request** con ese archivo. Una revisión automática corre sola (el `.zip` es el que dice su huella, y su
-   ficha coincide con su archivo), y después lo revisa una persona.
+4. **Su imagen y su ícono**, en el mismo pull request. La imagen se hace con la misma Tensela, con el mismo comando
+   para todos, así todas las tarjetas se ven parejas:
+
+   ```bash
+   tensela ejemplo.tela --png images/facade-tools.png --size 1200x675
+   ```
+
+   Un proyecto que muestre lo que hace la extensión, de 1200 × 675 px. El ícono se dibuja con líneas en la grilla de
+   24, como los de la app: `icons/facade-tools.svg`, con `viewBox="0 0 24 24"` y sin colores (los pone la
+   página). Si la extensión ya tiene un ícono propio en Tensela, usa el mismo. Los dos son opcionales, pero una
+   tarjeta con imagen se encuentra mucho más fácil.
+5. **Un pull request** con esos archivos. Una revisión automática corre sola (el `.zip` es el que dice su huella, su
+   ficha coincide con su archivo, la imagen y el ícono tienen la medida justa y son solo un dibujo), y después lo
+   revisa una persona.
 
 ## Qué se revisa
 

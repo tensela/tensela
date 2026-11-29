@@ -94,16 +94,18 @@ def main(argv: list[str] | None = None) -> int:
             print("\n" + tr('(The file does not say what to export: add "export": ["node", …].)'))
             return 0
         output = Path(args.obj) if args.obj else Path(args.file).with_suffix(".obj")
+        # The OBJ, when it is asked for, or when nothing else is: «--png» alone writes only the image.
+        wants_obj = bool(args.obj) or not any((args.png, args.dxf, args.igz, args.blend, args.sketch))
         # An OBJ does not keep loose points: they are seen in the view, but they do not go to the file.
         with_shape = [n for n in export if graph.value(n).kind is not None and
-                     (graph.value(n).kind.faces is not None or graph.value(n).kind.curve)]
+                     (graph.value(n).kind.faces is not None or graph.value(n).kind.curve)] if wants_obj else []
         if with_shape:
             export_obj(output, *(graph.value(n) for n in with_shape),
                          unit=args.unit, by_element=args.by_element)
             print("\n" + tr("Written: {path} ({nodes}; in {unit})").format(
                 path=output, nodes=", ".join(with_shape), unit=args.unit))
         without_shape = [n for n in export if n not in with_shape]
-        if without_shape:
+        if without_shape and wants_obj:
             print(tr("(Not passed to the OBJ, which does not keep loose points: {nodes}.)").format(
                 nodes=", ".join(without_shape)))
         if args.blend:

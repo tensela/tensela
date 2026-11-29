@@ -21,8 +21,20 @@ So that anyone finds it on the [Extensions page](/extensions/) of tensela.com, w
    ```
 
    It copies what its card says and computes its fingerprint. Read it: it is what the page shows.
-4. **A pull request** with that file. A check runs by itself (the `.zip` is the one its fingerprint says, and its card
-   agrees with its file), and then a person reviews it.
+4. **Its picture and its icon**, in the same pull request. The picture is made with Tensela itself, the same
+   command for everyone, so all the cards look alike:
+
+   ```bash
+   tensela example.tela --png images/facade-tools.png --size 1200x675
+   ```
+
+   A project that shows what the extension does, 1200 × 675 px. The icon is drawn with lines on the 24 grid, like
+   those of the app: `icons/facade-tools.svg`, with `viewBox="0 0 24 24"` and no colours (the page gives them). If the
+   extension already has an icon of its own in Tensela, use the same one. Both are optional, but a card with a picture
+   is found much more easily.
+5. **A pull request** with those files. A check runs by itself (the `.zip` is the one its fingerprint says, its card
+   agrees with its file, the picture and the icon are the right size and only a drawing), and then a person reviews
+   it.
 
 ## What is reviewed
 
