@@ -13,13 +13,14 @@ Tensela (ui/fonts, OFL licence).
 from __future__ import annotations
 
 import json
-import os
 import tempfile
 from pathlib import Path
 from string import Template
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication, QPalette
+
+from .. import places
 
 THEMES = Path(__file__).resolve().parent / "themes"
 FONTS = Path(__file__).resolve().parent / "fonts"
@@ -301,8 +302,7 @@ def _own_folder() -> Path:
     """Where the theme's little images go: in the user's own cache, not in the shared temporary folder (there,
     another user of the computer could leave a link with the same name and make Tensela write over a file of
     yours)."""
-    cache = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
-    folder = Path(cache) / "tensela" / "theme"
+    folder = places.cache() / "theme"
     try:
         folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     except OSError:                                    # (a read-only home: a private folder of its own, each time)

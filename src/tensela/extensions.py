@@ -25,7 +25,7 @@ An extension is a folder (shared as a .zip) with its card, `extension.toml`, and
     [translations.es]                  # its texts (node names, inputs, menus) in other languages
     "Spiral" = "Espiral"
 
-Those of the person go in ~/.local/share/tensela/extensions/<id>/; those that come with Tensela, in
+Those of the person go in `extensions/<id>/` in Tensela's own data (`places.py`); those that come with Tensela, in
 `tensela/bundled_extensions/` (off until they are turned on). An extension is a program: Tensela shows what it asks for
 before installing it, but cannot shut it in, as with the add-ons of any program.
 
@@ -68,6 +68,7 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import places
 from .data import ShapeError
 from .language import tr
 
@@ -83,8 +84,7 @@ MAX_SIZE = 500 * 1024 ** 2
 
 def folder() -> Path:
     """Where the extensions of the person go."""
-    base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(base) / "tensela" / "extensions"
+    return places.data() / "extensions"
 
 
 @dataclass

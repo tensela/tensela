@@ -1,8 +1,8 @@
 """The library of groups (Delivery 6): your groups, to use them in any project.
 
-Each group is a JSON file in a folder (by default ``~/.local/share/tensela/groups``; ``TENSELA_LIBRARY``
-changes it) with its definition and those of the groups it uses inside. They can be copied, shared or deleted from
-the file manager.
+Each group is a JSON file in a folder (by default ``groups`` in Tensela's own data, `places.py`:
+``~/.local/share/tensela/groups`` on Linux; ``TENSELA_LIBRARY`` changes it) with its definition and those of the
+groups it uses inside. They can be copied, shared or deleted from the file manager.
 
     save(graph, "sun fin")                # from the project to the library
     kinds()                               # {name: NodeType} of what there is
@@ -17,6 +17,7 @@ import os
 import re
 from pathlib import Path
 
+from . import places
 from .data import ShapeError
 from .graph import Graph
 from .language import tr
@@ -26,7 +27,7 @@ def folder() -> Path:
     own = os.environ.get("TENSELA_LIBRARY") or os.environ.get("TENSELA_BIBLIOTECA")
     if own:
         return Path(own)
-    data_items = Path(os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")) / "tensela"
+    data_items = places.data()
     # The library of before the move to English («grupos»), while there is no new one.
     if not (data_items / "groups").exists() and (data_items / "grupos").is_dir():
         return data_items / "grupos"

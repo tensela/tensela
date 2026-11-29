@@ -66,8 +66,8 @@ def test_the_node_runs_in_the_helper_closed_in():
     assert g.value("c").values.shape == (5, 3) and g.value("c").kind is G.POINT
     h = helper()
     assert h.enclosed["watcher"]                                # the watcher of Python, always
-    if sys.platform.startswith("linux"):
-        assert h.enclosed["memory"]                             # the limits, where the system has them
+    if sys.platform.startswith("linux") or sys.platform == "win32":
+        assert h.enclosed["memory"]                             # the limits (on Windows, a job object)
     t = time.time()
     for k in range(20):                                          # and it stays for the next ones: quick
         g.change("n", "value", float(k + 1))
@@ -76,9 +76,11 @@ def test_the_node_runs_in_the_helper_closed_in():
 
 
 def test_too_much_memory_is_said_and_the_helper_goes_on():
-    if not sys.platform.startswith("linux"):
+    if not (sys.platform.startswith("linux") or sys.platform == "win32"):
         pytest.skip("the memory limit is the system's")
     h = helper()
+    with pytest.raises(ShapeError):
+        h.run("x = 'a' * (2 * 1024 ** 3)\nresult = 1", {})          # 2 GB: more than the helper may use
     with pytest.raises(ShapeError):
         h.run("result = [0] * 10 ** 10", {})
     with pytest.raises(ShapeError):

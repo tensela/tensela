@@ -63,7 +63,7 @@ def matcap(name: str, n: int = 256) -> np.ndarray:
 
 
 # --- The user's own matcaps ------------------------------------------------------------------------------------------
-# Images of a sphere put in a folder (by default ~/.local/share/tensela/matcaps; TENSELA_MATCAPS changes it):
+# Images of a sphere put in a folder (by default `matcaps` in Tensela's own data; TENSELA_MATCAPS changes it):
 # PNG, JPG, TIFF, WebP or EXR. Each appears in the menu of the Matcap with its picture, by its file name.
 
 #: What can be read as a matcap.
@@ -79,7 +79,8 @@ def folder():
     own = os.environ.get("TENSELA_MATCAPS")
     if own:
         return Path(own)
-    return Path(os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")) / "tensela" / "matcaps"
+    from .. import places
+    return places.data() / "matcaps"
 
 
 def own() -> dict:

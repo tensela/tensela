@@ -4988,7 +4988,8 @@ def move_from_parametrico(settings: QSettings | None = None, old: Path | None = 
             settings.setValue(key, value)
         settings.sync()
         moved = True
-    share = data or Path(os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share"))
+    from .. import places
+    share = data or places.data().parent
     if (share / "parametrico").is_dir() and not (share / "tensela").exists():
         import shutil
         shutil.copytree(share / "parametrico", share / "tensela")

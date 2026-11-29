@@ -5,13 +5,12 @@ with the picture of how it looked the last time it was saved, and «Start from a
 manual and its recipes, which travel inside Tensela (`tensela/templates/`) and open as a new project, without a name,
 so that the original stays as it is.
 
-The pictures of the recent projects are kept in the cache of Tensela (`~/.cache/tensela/previews/`), one per file;
+The pictures of the recent projects are kept in the cache of Tensela (`previews/`, `places.py`), one per file;
 without one, a woven mesh stands in its place.
 """
 from __future__ import annotations
 
 import hashlib
-import os
 import time
 from pathlib import Path
 
@@ -20,7 +19,7 @@ from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter, QPai
 from PySide6.QtWidgets import (QAbstractButton, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
                                QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
-from .. import __version__
+from .. import __version__, places
 from ..language import tr
 from . import help as help_module
 from . import theme
@@ -61,7 +60,7 @@ def template(stem: str) -> Path:
 # --- The pictures of the recent projects ---------------------------------------------------------------------------
 
 def previews_folder() -> Path:
-    return Path(os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")) / "tensela" / "previews"
+    return places.cache() / "previews"
 
 
 def preview_path(project: Path | str) -> Path:

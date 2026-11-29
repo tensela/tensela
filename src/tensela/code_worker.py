@@ -6,7 +6,8 @@ check, here it still cannot leave:
 - a **watcher of Python itself** (an audit hook) stops anything that is not computing: opening a file, a connection,
   starting a program, importing a module, reaching the inside of the interpreter;
 - **limits**: memory (a huge list fails there, not in Tensela), no files written, and time: if the helper does
-  not answer, it is closed and another one starts the next time;
+  not answer, it is closed and another one starts the next time. On Windows the memory limit and «no other
+  program» come from a job object of its own (`_windows_job`);
 - where the system allows it, the helper has **no network at all** (its own empty network).
 
 The window talks to the helper through its input and output, with data only (a header and the numbers; nothing that
@@ -169,6 +170,8 @@ def _enclose() -> dict:
         put["network"] = True
     except (AttributeError, OSError):
         pass
+    if sys.platform == "win32":
+        put["memory"] = _windows_job(MEMORY)
     try:
         import resource
         with open("/proc/self/statm") as f:
@@ -190,6 +193,65 @@ def _enclose() -> dict:
     sys.addaudithook(watcher)
     put["watcher"] = True
     return put
+
+
+_JOB: list = []                                       # the helper's job object, held while it lives
+
+
+def _windows_job(more: int) -> bool:
+    """On Windows, the helper puts itself into a job object of its own: it cannot commit more than `more` bytes beyond
+    what it has now (a huge list fails there with MemoryError), nor start another program, and if it breaks it ends
+    without the dialog of Windows. What `resource` does on Linux. Returns whether it could."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Basic(ctypes.Structure):
+        _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                    ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                    ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                    ("SchedulingClass", wintypes.DWORD)]
+
+    class Extended(ctypes.Structure):
+        _fields_ = [("BasicLimitInformation", Basic), ("IoInfo", ctypes.c_uint64 * 6),
+                    ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+    class Counters(ctypes.Structure):
+        _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
+            (name, ctypes.c_size_t) for name in ("PeakWorkingSetSize", "WorkingSetSize", "QuotaPeakPagedPoolUsage",
+                                                 "QuotaPagedPoolUsage", "QuotaPeakNonPagedPoolUsage",
+                                                 "QuotaNonPagedPoolUsage", "PagefileUsage", "PeakPagefileUsage")]
+
+    active_process, process_memory, die_on_unhandled_exception = 0x8, 0x100, 0x400
+    extended_limit_information = 9
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+        kernel32.CreateJobObjectW.argtypes = (ctypes.c_void_p, wintypes.LPCWSTR)
+        kernel32.SetInformationJobObject.argtypes = (wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)
+        kernel32.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
+        kernel32.K32GetProcessMemoryInfo.argtypes = (wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD)
+        me = kernel32.GetCurrentProcess()
+        counters = Counters(cb=ctypes.sizeof(Counters))
+        if not kernel32.K32GetProcessMemoryInfo(me, ctypes.byref(counters), counters.cb):
+            return False
+        job = kernel32.CreateJobObjectW(None, None)
+        if not job:
+            return False
+        limits = Extended()
+        limits.BasicLimitInformation.LimitFlags = active_process | process_memory | die_on_unhandled_exception
+        limits.BasicLimitInformation.ActiveProcessLimit = 1        # itself: no other program
+        limits.ProcessMemoryLimit = counters.PagefileUsage + more
+        if not (kernel32.SetInformationJobObject(job, extended_limit_information, ctypes.byref(limits),
+                                                 ctypes.sizeof(limits))
+                and kernel32.AssignProcessToJobObject(job, me)):
+            return False
+        _JOB.append(job)
+        return True
+    except (OSError, AttributeError, ValueError):
+        return False
 
 
 class _Outside(BaseException):

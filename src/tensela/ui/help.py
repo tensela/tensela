@@ -107,9 +107,9 @@ def open_url(url: QUrl | str) -> None:
 def jump_page(target: QUrl) -> Path:
     """A page that takes the browser to `target` (a local file with its heading), written in the cache of Tensela."""
     import html
-    import os
     import tempfile
-    cache = Path(os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")) / "tensela"
+    from .. import places
+    cache = places.cache()
     try:
         cache.mkdir(parents=True, exist_ok=True)
     except OSError:
