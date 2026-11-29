@@ -645,7 +645,7 @@ _register(NodeType(
              help='tangent: where the curve goes · normal: its perpendicular in the curve plane (to the left, '
                    'looking at the plane from above, from the front or from the right)'),
      Input('mode', 'fraction', single=True, options=geo.MODES_POINTS,
-             help='where, as in Curve points: equal parts · every so much distance · fraction · distance'),
+             help='where, as in Points on curve: equal parts · every so much distance · fraction · distance'),
      Input('count', 10, single=True, visible_if=lambda e: e.get('mode') == 'parts'),
      Input('distance', 1.0, single=True, help='one every so much distance', visible_if=lambda e: e.get('mode') == 'every'),
      Input('positions', 0.5, help='one or more, separated by “;”: 0.5 · 0.25; 0.75 · 2; -2',
@@ -655,7 +655,7 @@ _register(NodeType(
     lambda curve, what, mode, count, distance, positions, level, name: geo.tangent(
         curve, what, mode, count, distance, positions, level, name),
     'The direction of a curve at some points (a vector of length 1): where it goes, or its perpendicular. With '
-    'Curve points at the same positions, the point and its direction.',
+    'Points on curve at the same positions, the point and its direction.',
     ("Tangent", "Evaluate Curve", "Curve Frame", "Perpendicular Frame", "Normal", "Dirección de curva",
      "Tangencia", "Perpendicular a la curva"),
 ))
@@ -677,7 +677,7 @@ _register(NodeType(
     (Input('curve'),
      Input('mode', 'parts', single=True, options=geo.CUT_MODES,
              help='parts: N equal pieces · every: pieces of so much distance · fraction or distance: cut there '
-                   '(as in Curve points) · at points: where some points fall'),
+                   '(as in Points on curve) · at points: where some points fall'),
      Input('count', 4, single=True, help='how many pieces', visible_if=lambda e: e.get('mode', 'parts') == 'parts'),
      Input('distance', 1.0, single=True, help='the length of each piece (the last one, whatever is left)',
              visible_if=lambda e: e.get('mode') == 'every'),

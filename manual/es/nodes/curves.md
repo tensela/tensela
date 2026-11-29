@@ -17,6 +17,16 @@ desde el inicio, y negativa desde el final.
 
 **Cómo.** Conecta un punto a **desde** y otro a **hasta**. Si los puntos son listas, salen muchas líneas.
 
+**Qué hace.**
+
+| Entrada | Qué quiere decir |
+|---|---|
+| **desde**, **hasta** | los dos extremos: puntos, o listas de puntos (una línea por cada par) |
+
+**Trucos.**
+- **Columnas de una losa hasta el suelo:** las esquinas de la losa en **desde**, y las mismas esquinas bajadas (un
+  **Mover** con distancia negativa) en **hasta**.
+
 ## Línea por dirección
 
 ![Línea por dirección](/images/manual/nodes/line-by-direction.png)
@@ -25,11 +35,16 @@ desde el inicio, y negativa desde el final.
 
 **Cómo.** Conecta el punto a **desde**, y dale una **dirección** y un **largo**.
 
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **desde** | dónde empieza |
 | **dirección** | hacia dónde va; hacia arriba de fábrica (`0 0 1`) |
 | **largo** | cuánto mide; negativo, hacia el otro lado |
+
+**Trucos.**
+- **Columnas de distintas alturas:** el **largo** sale de un **Atractor** o de una **Serie**, uno por punto.
 
 ## Arco
 
@@ -39,14 +54,19 @@ desde el inicio, y negativa desde el final.
 
 **Cómo.** Elige el **modo** y dale lo que pide.
 
+**Qué hace.**
+
 | Modo | Lo que das |
 |---|---|
 | *tres puntos* | el **inicio**, un punto **medio** por donde pasa, y el **fin** |
 | *centro y ángulos* | el **centro**, el **radio**, y los ángulos **desde** y **hasta** (grados; 0° hacia +X, contra reloj) |
 | *inicio, dirección y fin* | el **inicio**, la **dirección** en que sale, y el **fin**: continúa una curva sin quiebre |
 
+El **plano** lo acuesta en *planta*, *alzado* o *lateral*.
+
 **Trucos.**
 - Para continuar una curva suave, conecta la **Tangente** de su final a **dirección**.
+- **El perfil de una bóveda de cañón:** *tres puntos* en *alzado*, con el punto medio a la altura de la clave.
 
 ## Catenaria
 
@@ -57,6 +77,8 @@ trabaja sobre todo a compresión, como hacía Gaudí con sus maquetas colgantes.
 
 **Cómo.** Dale el **inicio**, el **fin** y el **largo** del cable.
 
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **inicio**, **fin** | de dónde cuelga el cable |
@@ -66,6 +88,8 @@ trabaja sobre todo a compresión, como hacía Gaudí con sus maquetas colgantes.
 
 **Trucos.**
 - Sus puntos quedan repartidos parejo a lo largo, listos para **Puntos de curva** o para colgantes.
+- **Un arco que trabaja a compresión:** **gravedad** `0 0 1`. La misma idea en una superficie es la receta
+  [Una bóveda que encuentra su forma](/es/manual/recipes/hanging-vault/).
 
 ## Círculo
 
@@ -73,7 +97,10 @@ trabaja sobre todo a compresión, como hacía Gaudí con sus maquetas colgantes.
 
 **Para qué.** La sección de una columna, una ventana redonda, una elipse, un círculo que toca una curva.
 
-**Cómo.** *Centro y radio*, o *tangente a una curva*.
+**Cómo.** Escribe el **radio**; queda centrado en el origen, salvo que conectes un **centro**. Para muchos círculos,
+conecta muchos centros.
+
+**Qué hace.**
 
 | Entrada | Qué quiere decir |
 |---|---|
@@ -84,6 +111,10 @@ trabaja sobre todo a compresión, como hacía Gaudí con sus maquetas colgantes.
 | **plano** | *planta*, *alzado* o *lateral* |
 | **normal** | hacia dónde mira; las normales de una superficie lo acuestan sobre ella |
 
+**Trucos.**
+- **Aberturas redondas que crecen hacia un punto:** los centros de una **Retícula**, y el **radio** según un
+  **Atractor**.
+
 ## Curva por puntos
 
 ![Curva por puntos](/images/manual/nodes/curve-through-points.png)
@@ -91,6 +122,8 @@ trabaja sobre todo a compresión, como hacía Gaudí con sus maquetas colgantes.
 **Para qué.** Para unir puntos en una curva: un perfil, un recorrido, el borde de una cubierta.
 
 **Cómo.** Conecta los **puntos**. Se unen a lo largo de un nivel, el último si dejas **sobre** vacío.
+
+**Qué hace.**
 
 | Entrada | Qué quiere decir |
 |---|---|
@@ -108,11 +141,19 @@ trabaja sobre todo a compresión, como hacía Gaudí con sus maquetas colgantes.
 
 **Para qué.** Para unir el final de una curva con el inicio de otra, suave, sin quiebres.
 
+**Cómo.** Conecta la curva de donde sale a **a** y la curva a la que llega a **b**.
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **a**, **b** | la curva de donde sale y a la que llega |
 | **abombado** | `0,1`: casi recta · `1`: muy ancha |
 | **unir** | sí: da *a + transición + b* como una sola curva |
+
+**Trucos.**
+- **Un sendero que une dos caminos rectos:** dos **Líneas** y una Curva de transición; con **unir**, una sola curva
+  para **Desplazar** o para un **Barrido**.
 
 ## Curva dibujada
 
@@ -122,11 +163,18 @@ trabaja sobre todo a compresión, como hacía Gaudí con sus maquetas colgantes.
 
 **Cómo.** Haz clic en la vista para marcar sus puntos, y después arrástralos.
 
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
+| **puntos** | los puntos dibujados en la vista 3D |
 | **modo** | *por los puntos*: la curva pasa por ellos · *de control*: la tiran como imanes |
 | **grado** | `1`: una polilínea · `3`: suave · hasta `5`: más tensa |
 | **cerrada** | sí: una curva cerrada |
+
+**Trucos.**
+- Mantén **Mayús** mientras dibujas para alinear el punto con los demás.
+- **Una planta libre:** una Curva dibujada cerrada en un **Extruir** con tapas.
 
 ## Curva NURBS
 
@@ -137,13 +185,21 @@ trabaja sobre todo a compresión, como hacía Gaudí con sus maquetas colgantes.
 **Cómo.** Conecta unos **puntos**, o dibújalos con **Editar curva**. En modo *pluma*, marca anclas por donde pasa,
 con manijas que le dan forma.
 
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **modo** | *puntos de control* o *pluma* |
+| **puntos**, **trazo** | los puntos de control, o las anclas y manijas de la pluma (dibujados con **Editar curva**) |
+| **sobre** | el nivel de los puntos de una curva; vacío: el último |
 | **grado** | `1`: la polilínea de los puntos · `2`: arcos · `3`: suave · hasta `7`: más tensa |
 | **pesos** | cuánto tira cada punto: `1` es lo normal, más acerca la curva |
-| **nudos** | cómo se reparte la curva entre los puntos: parejo, por distancia, a medias, o a mano |
+| **nudos**, **lista** | cómo se reparte la curva entre los puntos: parejo, por distancia, a medias, o a mano (la **lista**) |
 | **cerrada** | sí: una curva cerrada |
+
+**Trucos.**
+- Una curva que viene de otro programa trae sus nudos: pégalos en **lista** con **nudos** *a mano*.
+- Cuando solo quieres dibujar, **Curva dibujada** es más rápida.
 
 ## Puntos de curva
 
@@ -153,12 +209,16 @@ con manijas que le dan forma.
 
 **Cómo.** Conecta la **curva** y elige el **modo**.
 
+**Qué hace.**
+
 | Modo | Lo que da |
 |---|---|
 | *partes* | **cantidad** puntos, repartidos parejo a lo largo de la curva |
 | *cada* | un punto cada **distancia** metros |
 | *fracción* | las **posiciones** como fracciones: `0,5` · `0,25; 0,75` |
 | *distancia* | las **posiciones** en metros: `2; -2` (a 2 m de cada extremo) |
+
+El **nivel** le da nombre a la lista nueva (*punto* de fábrica).
 
 **Trucos.**
 - Ponle nombre al **nivel** (*poste*, *costilla*), para que los puntos se combinen bien después.
@@ -172,13 +232,37 @@ lo largo de un recorrido, o para continuar una curva.
 
 **Cómo.** Conecta la **curva**, elige **qué** (*tangente* o *normal*) y dónde, como en Puntos de curva.
 
+**Qué hace.**
+
+| Entrada | Qué quiere decir |
+|---|---|
+| **curva** | la curva |
+| **qué** | *tangente*: hacia dónde va · *normal*: su perpendicular en el plano de la curva (hacia la izquierda) |
+| **modo**, **cantidad**, **distancia**, **posiciones** | dónde, como en Puntos de curva |
+| **nivel** | el nombre de la lista nueva (*punto* de fábrica) |
+
 **Trucos.**
 - Con **Puntos de curva** en las mismas posiciones, tienes cada punto y su dirección.
+- **Piezas a lo largo de un recorrido:** los puntos en **hasta** y las tangentes en **dirección hasta** de un
+  **Orientar**.
 
 ## Invertir curva
 
 **Para qué.** Para invertir las curvas, que empiecen donde terminaban. Con una **dirección**, todas quedan yendo
 hacia el mismo lado: antes de una **Superficie por secciones**, para que no salga torcida.
+
+**Cómo.** Conecta las curvas. Sin dirección las invierte todas; con una, solo las que van en contra.
+
+**Qué hace.**
+
+| Entrada | Qué quiere decir |
+|---|---|
+| **curva** | las curvas |
+| **dirección** | vacía: las invierte todas · un vector: solo las que van en contra (las cerradas: según hacia dónde giran) |
+
+**Trucos.**
+- **Secciones de una cubierta dibujadas en cualquier sentido:** un Invertir curva con **dirección** `1 0 0` antes de
+  la **Superficie por secciones**.
 
 ## Cortar curva
 
@@ -186,11 +270,19 @@ hacia el mismo lado: antes de una **Superficie por secciones**, para que no salg
 
 **Para qué.** Para cortar cada curva en pedazos y trabajarlos uno por uno.
 
+**Cómo.** Conecta la curva y elige cómo: *partes* `4` da cuatro pedazos iguales.
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
+| **curva** | las curvas |
 | **modo** | *partes*, *cada*, *fracción*, *distancia*, o *en puntos* (donde caen unos puntos) |
-| **cantidad**, **distancia**, **posiciones**, **puntos** | los valores de cada modo |
+| **cantidad**, **distancia**, **posiciones**, **puntos** | los valores de cada modo (con *cada*, el último pedazo es lo que sobra) |
 | **nivel** | el nombre de la lista de pedazos (*tramo* de fábrica) |
+
+**Trucos.**
+- **Un muro cortado en sus vanos:** *en puntos*, con los puntos de los vanos sobre su eje.
 
 ## Rectángulo redondeado
 
@@ -198,11 +290,18 @@ hacia el mismo lado: antes de una **Superficie por secciones**, para que no salg
 
 **Para qué.** El contorno de un rectángulo con las esquinas redondeadas, en planta: una mesa, una piscina, un terreno.
 
+**Cómo.** Escribe el **ancho**, el **alto** y el **radio** de las esquinas.
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **ancho**, **alto** | su tamaño |
 | **radio** | de las esquinas |
 | **origen** | la esquina inferior izquierda |
+
+**Trucos.**
+- **Una losa con las esquinas redondeadas:** el contorno en una **Tapa**, y después **Engrosar**.
 
 ## Parte de curva
 
@@ -212,6 +311,16 @@ hacia el mismo lado: antes de una **Superficie por secciones**, para que no salg
 
 **Cómo.** Dale **desde** y **hasta**, de `0` (el inicio) a `1` (el final). En una curva cerrada puede dar la vuelta.
 
+**Qué hace.**
+
+| Entrada | Qué quiere decir |
+|---|---|
+| **curva** | la curva |
+| **desde**, **hasta** | de `0` (el inicio) a `1` (el final); en una curva cerrada puede dar la vuelta |
+
+**Trucos.**
+- **Un semicírculo:** un **Círculo** con **desde** `0` y **hasta** `0,5`.
+
 ## Flecha
 
 ![Flecha](/images/manual/nodes/arrow.png)
@@ -219,11 +328,19 @@ hacia el mismo lado: antes de una **Superficie por secciones**, para que no salg
 **Para qué.** Para ver un vector, una dirección o una fuerza, como una flecha en un punto. También funciona como
 línea.
 
+**Cómo.** Conecta el vector, y el punto donde empieza a **desde**.
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **desde** | dónde empieza la flecha |
 | **vector** | la dirección y el tamaño |
 | **escala** | para verla más larga o más corta |
+
+**Trucos.**
+- **Para revisar hacia dónde miran los paneles:** las **Normales** de los paneles como **vector** y sus **Centros**
+  como **desde**.
 
 ## Unir cercanos
 
@@ -233,6 +350,18 @@ línea.
 
 **Cómo.** Conecta los **puntos** y di con cuántos vecinos (**cantidad**) se une cada uno.
 
+**Qué hace.**
+
+| Entrada | Qué quiere decir |
+|---|---|
+| **puntos** | los puntos |
+| **cantidad** | con cuántos vecinos se une cada punto |
+| **nivel** | el nombre de la lista nueva (*vecino* de fábrica) |
+
+**Trucos.**
+- **Una estructura espacial a partir de puntos sueltos:** **Puntos al azar** en una caja, Unir cercanos `4`, y un
+  **Tubo**.
+
 ## Desplazar curva
 
 ![Desplazar curva](/images/manual/nodes/offset-curve.png)
@@ -240,11 +369,18 @@ línea.
 **Para qué.** El contorno de un muro a partir de su eje, un borde alrededor de una planta, el segundo lado de una
 pieza para cortar.
 
+**Cómo.** Conecta una curva plana y escribe la **distancia**.
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **curva** | una o más curvas planas |
 | **distancia** | curva cerrada: hacia afuera (negativa: hacia adentro) · curva abierta: a su izquierda, vista desde arriba (negativa: a su derecha) |
 | **esquinas** | en curvas cerradas: *redonda* o *viva* |
+
+**Trucos.**
+- **Un muro de 30 cm a partir de su eje:** dos Desplazar, `0,15` y `-0,15`.
 
 ## Texto
 
@@ -255,8 +391,11 @@ pieza para cortar.
 
 **Cómo.** Conecta **en** (puntos, o los paneles, cuerpos o curvas que quieres rotular) y escribe el **texto**.
 
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
+| **en** | dónde van los rótulos: puntos, o los elementos que se rotulan (cada uno en su centro) |
 | **texto** | `{n}`: el número de cada elemento · `{floor}`, `{row}`…: su número en ese nivel · `{value}`: el número que da **valor** · `A; B; C`: un texto por elemento · `\|`: una línea nueva |
 | **valor**, **decimales** | los números que se escriben con `{value}`, y cuántos decimales |
 | **alto** | de las letras mayúsculas |
@@ -274,6 +413,11 @@ pieza para cortar.
 **Para qué.** Corta una superficie o un volumen con planos paralelos cada cierta distancia: las curvas de nivel de
 un terreno, las losas de una torre, anillos.
 
+**Cómo.** Conecta la geometría y escribe cada cuánto se corta (**distancia**). Los cortes son horizontales, salvo que
+des otra **dirección**.
+
+**Qué hace.**
+
 | Entrada | Qué quiere decir |
 |---|---|
 | **geometría** | una superficie, un volumen o una malla |
@@ -281,3 +425,7 @@ un terreno, las losas de una torre, anillos.
 | **dirección** | hacia dónde avanzan los cortes; hacia arriba: cortes horizontales |
 | **inicio** | la altura del primer corte; vacío: el punto más bajo |
 | **nivel** | el nombre de la lista de cortes (*corte* de fábrica) |
+
+**Trucos.**
+- **Las losas de una torre libre:** Curvas de nivel cada `3,5` m, y después una **Tapa** en cada corte.
+- **Las curvas de nivel de un terreno**, a partir de una **Superficie por puntos** en modo *nube*.
