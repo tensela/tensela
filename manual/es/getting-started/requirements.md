@@ -3,18 +3,13 @@ title: Qué necesitas
 description: La computadora, el sistema, la memoria y los gráficos que necesita Tensela, medidos en una máquina real.
 ---
 
-:::note
-La primera versión de Tensela está en camino. Las cifras de esta página se midieron con la versión en desarrollo; el
-tamaño exacto del archivo estará en la página de [Descarga](/es/download/).
-:::
-
 ## En resumen
 
 ![Lo que necesita Tensela, de un vistazo](/images/manual/sketches/specs-es.svg)
 
 | | Alcanza | Mejor |
 |---|---|---|
-| **Sistema** | Linux, de 64 bits, en una PC (x86-64): Ubuntu 22.04, Debian 12, Fedora 35, Linux Mint 21 o más nuevo | la última versión de tu distribución |
+| **Sistema** | Linux, de 64 bits, en una PC (x86-64): Ubuntu 22.04, Debian 12, Fedora 35, Linux Mint 21 o más nuevo; o Windows 10 u 11, de 64 bits | la última versión de tu sistema |
 | **Procesador** | 2 núcleos | 4 núcleos o más |
 | **Memoria (RAM)** | 4 GB | 8 GB o más |
 | **Gráficos** | OpenGL 3.2: alcanzan los gráficos integrados en el procesador | cualquier tarjeta gráfica |
@@ -52,8 +47,11 @@ otros programas abiertos al lado.
 - **Wayland y X11** funcionan los dos. En GNOME con Wayland, Tensela pasa por X11, para que sus paneles se puedan
   sacar de la ventana; las bibliotecas pequeñas que necesita para eso vienen dentro de Tensela.
 - **En una máquina virtual**, activa su aceleración 3D.
-- **Windows y macOS: todavía no.** Tensela nació para Linux; las versiones para Windows y macOS vendrán cuando haya
-  recursos para hacerlas bien ([quién hace Tensela](/es/manual/getting-started/who-makes-tensela/)).
+- **Windows 10 u 11, de 64 bits**, con instalador o carpeta portátil
+  ([Instalar](/es/manual/getting-started/install/#windows)). Sin OpenGL 3.2 (una máquina virtual, un escritorio
+  remoto), Tensela dibuja la vista 3D con el procesador: más lenta, pero abre.
+- **macOS: todavía no.** Vendrá cuando haya recursos para hacerlo bien
+  ([quién hace Tensela](/es/manual/getting-started/who-makes-tensela/)).
 
 ## Los gráficos
 

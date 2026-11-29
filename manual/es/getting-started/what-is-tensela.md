@@ -78,7 +78,7 @@ diseño. Más en [Cómo piensa Tensela](/es/manual/theory/how-tensela-thinks/).
 
 ## Dónde funciona y cuánto cuesta
 
-- **Linux**, en una PC de 64 bits; alcanza una computadora modesta. Windows y macOS todavía no están disponibles.
+- **Linux y Windows**, en una PC de 64 bits; alcanza una computadora modesta. macOS todavía no está disponible.
   [Qué necesitas](/es/manual/getting-started/requirements/).
 - **Gratis:** no cuesta nada y es software libre. Lo que haces con ella es tuyo.
 - **Sin internet:** funciona sin conexión, sin cuenta, y Tensela nunca envía tus archivos a ningún lado.

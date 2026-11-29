@@ -60,8 +60,8 @@ Cada tropiezo en el camino se convirtió en un cambio en el programa o en un tru
 Son muchas madrugadas, noches y fines de semana, fuera de mi trabajo de oficina y del tiempo con mi familia. Se
 invirtió tiempo y dinero propios, sin grandes recursos.
 
-Tensela nació para Linux porque eso era lo que faltaba. Más adelante quiero llevarla a Windows y a macOS, cuando
-haya recursos para hacerlo bien.
+Tensela nació para Linux porque eso era lo que faltaba. Desde la versión 0.9.6 funciona también en Windows; macOS
+vendrá cuando haya recursos para hacerlo bien.
 
 ## Pequeña a propósito
 

@@ -59,8 +59,8 @@ step. Every stumble along the way became a change in the program or a tip in thi
 It is many early mornings, nights and weekends, outside my office job and my time with my family. My own time and
 money went into it, without big resources.
 
-Tensela was born for Linux because that is what was missing. Later I want to bring it to Windows and macOS, when
-there are resources to do it well.
+Tensela was born for Linux because that is what was missing. Since version 0.9.6 it runs on Windows too; macOS will
+come when there are resources to do it well.
 
 ## Small on purpose
 

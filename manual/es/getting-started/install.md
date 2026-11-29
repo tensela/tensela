@@ -1,15 +1,12 @@
 ---
 title: Instalar
-description: Cómo descargar y abrir Tensela en Linux.
+description: Cómo descargar y abrir Tensela en Linux y en Windows.
 ---
 
-:::note
-La primera versión de Tensela está en camino. Estos son los pasos que tendrá.
-:::
-
-Tensela viene en un solo archivo, una **AppImage**: por lo general, nada que instalar y nada que configurar.
+En Linux, Tensela viene en un solo archivo, una **AppImage**: por lo general, nada que instalar y nada que configurar.
 También hay una [carpeta portátil](#la-carpeta-portátil). Antes de empezar, mira
-[Qué necesitas](/es/manual/getting-started/requirements/): alcanza una PC con Linux de 64 bits y 4 GB de memoria.
+[Qué necesitas](/es/manual/getting-started/requirements/): alcanza una PC de 64 bits con 4 GB de memoria. En
+Windows, mira [Windows](#windows).
 
 1. **Descarga** el archivo `Tensela-….AppImage` desde la página [Descargar](/es/download/).
 2. **Permite que se ejecute:** clic derecho sobre el archivo, abre **Propiedades** y activa **Permitir ejecutar el
@@ -26,6 +23,27 @@ Para quien no puede usar una AppImage, o la quiere en `/opt`: la misma Tensela c
 1. **Descomprímela** donde quieras (clic derecho → Extraer aquí, o `tar -xzf Tensela-*.tar.gz`).
 2. **Ábrela** con `./tensela`, dentro de la carpeta.
 3. Para tenerla en el menú: **Preferencias → General → Menú de aplicaciones**.
+
+## Windows
+
+Windows 10 u 11, de 64 bits. La página [Descargar](/es/download/) ofrece dos archivos:
+
+1. **El instalador**, `Tensela-…-windows-x64-setup.exe`: doble clic. Se instala solo para ti, sin pedir administrador
+   (también ofrece instalarlo para todos los usuarios). Tensela queda en el **menú Inicio**, y los `.tela` se abren
+   con doble clic.
+2. **La carpeta portátil**, `Tensela-…-windows-x64.zip`: descomprímela donde quieras (clic derecho → Extraer todo…)
+   y abre `Tensela.exe`. No se instala nada: para quitarla, borra la carpeta.
+
+**Tensela todavía no está firmada**, así que la primera vez Windows dice que **protegió tu PC**: elige **Más
+información → Ejecutar de todas formas**. Para estar seguro de que el archivo es el que se publicó, compara su huella
+con la página Descargar, en PowerShell, en la carpeta del archivo:
+
+```powershell
+Get-FileHash Tensela-*-windows-x64-setup.exe
+```
+
+Para desinstalarla: **Configuración → Aplicaciones → Aplicaciones instaladas → Tensela → Desinstalar**. Tus proyectos
+y tus preferencias quedan.
 
 ## Comprobar la descarga
 

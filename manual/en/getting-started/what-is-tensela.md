@@ -77,7 +77,7 @@ crossing is a piece of your design. More in [How Tensela thinks](/manual/theory/
 
 ## Where it runs, and what it costs
 
-- **Linux**, on a 64-bit PC; a modest computer is enough. Windows and macOS are not available yet.
+- **Linux and Windows**, on a 64-bit PC; a modest computer is enough. macOS is not available yet.
   [What you need](/manual/getting-started/requirements/).
 - **Free:** it costs nothing and it is free software. What you make with it is yours.
 - **Offline:** it works without internet, with no account, and Tensela never sends your files anywhere.
