@@ -1,6 +1,6 @@
 ---
 title: Fabrication
-description: From the model to the machine. Sections and waffles, slots, pieces laid flat on sheets with their numbers, plates, flat panels, bevels and a check before 3D printing.
+description: From the model to the machine. Sections and waffles, slots, nets to fold, pieces laid flat on sheets with their numbers, plates, flat panels, bevels and a check before 3D printing.
 ---
 
 Fabrication takes a design to the machine: a laser cutter, a router, a 3D printer. These nodes are olive on the
@@ -103,6 +103,39 @@ meeting corner to corner.
 **Tips.**
 - Easy on a vault or a scroll; on a saddle, the panels bend inwards a little.
 - Compare *flatness before* and *flatness*: in metres, how much each panel had to move.
+
+## Fold
+
+### Fold net
+
+![Fold net](/images/manual/nodes/fold-net.png)
+
+**What for.** To cut a body with flat faces out of one sheet and fold it: a box, a stand, a paper model. Each fold
+says whether it is a mountain or a valley and how many degrees it turns, and the net folds back into the body, to
+check that it closes before cutting it.
+
+**How.** Connect a closed body with flat faces (a **Box**, an **Extrude** with caps, a pyramid) to **body**. With
+**what** *outline* you get the cut; with *mountain* and *valley*, the two kinds of fold, each in a node of its own. To
+watch it fold, choose *folded* and press the ▶ of the panel.
+
+**What it does.**
+
+| Input | What it means |
+|---|---|
+| **body** | a closed body with flat faces, or a list of them |
+| **what** | *net* (its faces, flat), *outline* (the cut), *folds* (every fold), *mountain* or *valley* (only those), *angles* (how many degrees each fold turns: + mountain, − valley, in the order of *folds*) or *folded* |
+| **seen from** | *outside* (the face that will be seen, the printed one) or *inside* (turned over: the mountains become valleys) |
+| **moment** | with *folded*: `0` flat, `1` the body again, in between on its way |
+| **place**, **spacing** | *in a row* or *in place*, as in Unroll |
+
+**Tips.**
+- Seen from *outside*, the folds of a box are all mountains: the paper makes a ridge towards you. Turned over, they
+  are all valleys. A concave body (an L in plan) has both.
+- *angles* is 90 on every fold of a box, more on a steep pyramid: thick boards will need it, since the groove of
+  each fold depends on how far it turns.
+- *folded* rises from the largest face, as when you fold the net on a table with the outside face down.
+- If the net would land on itself, it comes in several pieces, side by side; each one folds on its own.
+- For curved surfaces (a dome, its gores), **Unroll**.
 
 ## To the machine
 

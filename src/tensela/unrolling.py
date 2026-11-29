@@ -459,6 +459,7 @@ def _net(v: np.ndarray, tri: np.ndarray, flat: np.ndarray | None = None):
             laid = triangles_of(first, set_[first])
             edge = rim_of(first, set_[first])
             folds, failed = [], set()                 # what landed on the others still does (they only grow)
+            hung = {}                                 # each face: the face it hangs from, and its hinge
             entry = {first: None}                     # the hinge each face was hung from (its direction)
             grew = True
             while grew:
@@ -483,13 +484,14 @@ def _net(v: np.ndarray, tri: np.ndarray, flat: np.ndarray | None = None):
                         laid = np.concatenate([laid, mine])
                         edge = np.concatenate([edge, rim_of(h, placed)])
                         folds.append(fold)
+                        hung[h] = (g, fold, edges)
                         left.discard(h)
                         grew = True
                         if chain:
                             break
                     if grew and chain:
                         break                             # on from the one just laid
-            pieces.append([set_, folds])
+            pieces.append([set_, folds, hung])
         return pieces
 
     # From the largest face, breadth first; if the net lands on itself, other orders and other first faces, and the
@@ -502,7 +504,7 @@ def _net(v: np.ndarray, tri: np.ndarray, flat: np.ndarray | None = None):
     def holes(pieces) -> int:
         """How many gaps a net encloses (they can be cut, but a net without them is cleaner to cut and fold)."""
         count = 0
-        for points, _ in pieces:
+        for points, *_ in pieces:
             rings = [_only_corners(np.array([points[g][int(i)] for i in loop]))
                      for g in points for loop in _outlines(whole[g])]
             count += max(len(_polygons_outline(rings, size_)) - 1, 0)
@@ -520,9 +522,9 @@ def _net(v: np.ndarray, tri: np.ndarray, flat: np.ndarray | None = None):
         if score == (1, 0):
             break
     # The pieces side by side, a little apart (each one ready to cut on its own).
-    set_, folds = {}, []
+    set_, folds, hinges, roots = {}, [], {}, []
     right = None
-    for points, piece_folds in best:
+    for points, piece_folds, hung in best:
         everything = np.array([p for face in points.values() for p in face.values()])
         shift = np.zeros(2)
         if right is not None:
@@ -531,17 +533,66 @@ def _net(v: np.ndarray, tri: np.ndarray, flat: np.ndarray | None = None):
         for g, face in points.items():
             set_[g] = {q: p + shift for q, p in face.items()}
         folds += [f + shift for f in piece_folds]
+        roots.append(next(iter(points)))
+        hinges.update({h: (g, fold + shift, edges) for h, (g, fold, edges) in hung.items()})
     if len(set_) != len(faces):
         return None
     corners = np.array([[set_[int(group[t])][int(q)] for q in tri[t]] for t in range(n_t)]).reshape(-1, 2)
     # The edge of each face, only with its true corners (without the intermediate points of a straight side): so
     # a hinge is a single segment on both faces and the outline of the net comes out clean.
-    polygons = []
+    polygons, face_of = [], []
     for g, ts in faces.items():
         for loop in _outlines(whole[g]):
             q = np.array([set_[g][int(i)] for i in loop])
             polygons.append(_only_corners(q))
-    return corners, folds, polygons
+            face_of.append(int(g))
+    # How each hinge folds: how many degrees it turns, + where the body is convex (a ridge seen from outside, a
+    # mountain fold), - where it is concave (a valley). The outside of each face, by a ray: from a point of the face,
+    # going out it crosses the body an even number of times (the triangles may turn either way).
+    a_, b_, c_ = v[tri[:, 0]], v[tri[:, 1]], v[tri[:, 2]]
+    tilt = np.array([0.0123, -0.0217, 0.0071])        # off any edge or corner a symmetric body puts in the way
+    outward = {}
+    for g, ts in faces.items():
+        t = ts[np.argmax(area[ts])]
+        n = normal[t]
+        start = v[tri[t]].mean(axis=0)
+        ray = n + tilt
+        e1, e2 = b_ - a_, c_ - a_
+        h = np.cross(ray, e2)
+        det = np.einsum("ij,ij->i", e1, h)
+        ok = np.abs(det) > 1e-14 * size_ ** 2
+        inv = np.where(ok, 1.0 / np.where(ok, det, 1.0), 0.0)
+        sv = start - a_
+        u = np.einsum("ij,ij->i", sv, h) * inv
+        qv = np.cross(sv, e1)
+        w = (qv @ ray) * inv
+        d = np.einsum("ij,ij->i", e2, qv) * inv
+        hits = ok & (u >= 0) & (w >= 0) & (u + w <= 1) & (d > 1e-9 * size_)
+        hits[ts] = False
+        outward[int(g)] = n if hits.sum() % 2 == 0 else -n
+    turns = {}
+    for h, (g, fold, edges) in hinges.items():
+        x, y = edges[0]
+        t_h = next(t for t in sides[(min(x, y), max(x, y))] if group[t] == h)
+        n_g, n_h = outward[int(g)], outward[int(h)]
+        turn = float(np.arccos(np.clip(n_g @ n_h, -1.0, 1.0)))
+        convex = float((v[tri[t_h]].mean(axis=0) - v[x]) @ n_g) < 0
+        turns[h] = (int(g), fold, turn if convex else -turn)
+    # Each piece is seen from the side its first face was laid on (its own frame): from outside, or from inside.
+    piece_of, outside = {}, {}
+    for r in roots:
+        ts = faces[r]
+        outside[int(r)] = bool(normal[ts[np.argmax(area[ts])]] @ outward[int(r)] > 0)
+        piece_of[int(r)] = int(r)
+    pending = True
+    while pending:
+        pending = False
+        for h, (g, _, _) in turns.items():
+            if int(h) not in piece_of and int(g) in piece_of:
+                piece_of[int(h)] = piece_of[int(g)]
+                pending = True
+    info = dict(face_of=face_of, hinges=turns, roots=[int(r) for r in roots], outside=outside, piece_of=piece_of)
+    return corners, folds, polygons, info
 
 
 def _only_corners(q: np.ndarray) -> np.ndarray:
@@ -689,11 +740,11 @@ def _flatten(geometry: Data, elements: np.ndarray) -> list:
                 raise ShapeError(tr('A piece is a closed, curved body: it cannot be flattened without cutting '
                                       'it (split it first, with Split surface or Sub surface). A body with flat '
                                       'faces (a box, a prism, a pyramid) gives its net.'))
-            corners, folds, polygons = net
+            corners, folds, polygons, info = net
             # The triangles of the net: those of each triangle of the body (also the zero-area ones, which are not seen:
             # so the mesh has the same faces as the body).
             pieces.append(dict(v=v, net=True, pos=corners, folds=folds, polygons=polygons, size=size_,
-                               n_tri=len(tri)))
+                               n_tri=len(tri), fold_info=info))
             continue
         grid = getattr(geometry.kind, "grid", None)
         to_view = grid is not None and _gauss_image(_fine_grid(v, *grid))[()] > \
@@ -723,6 +774,21 @@ def _flatten(geometry: Data, elements: np.ndarray) -> list:
         for x, a, b in zip(relax, from_[:-1], from_[1:]):
             x["pos"] = together[a:b]
     return pieces
+
+
+def _placed(pos: np.ndarray, used: np.ndarray, centre: np.ndarray, place: str, free_x: float,
+            spacing: float) -> tuple[np.ndarray, float]:
+    """A flat piece where it goes: **in place** (its centre on `centre`, the centre of what was flattened, in plan) or
+    **in a row** (standing, the long way along y, from `free_x` on). Only turned, never mirrored. Returns its points
+    and where the next one starts."""
+    if place == 'in place':
+        return pos - pos[used].mean(axis=0) + centre[:2], free_x
+    q = pos[used] - pos[used].mean(axis=0)
+    _, _, axes = np.linalg.svd(q, full_matrices=False)
+    rotation = axes.T if np.linalg.det(axes) > 0 else axes.T @ np.diag([1.0, -1.0])
+    pos = (pos - pos[used].mean(axis=0)) @ rotation @ np.array([[0.0, 1.0], [-1.0, 0.0]])
+    minimum, maximum = pos[used].min(axis=0), pos[used].max(axis=0)
+    return pos - minimum + np.array([free_x, 0.0]), free_x + float(maximum[0] - minimum[0]) + spacing
 
 
 def unroll(geometry: Data, what: str = 'unrolled', place: str = 'in a row', spacing=1.0,
@@ -770,17 +836,8 @@ def unroll(geometry: Data, what: str = 'unrolled', place: str = 'in a row', spac
             if missing.any():
                 pos[missing] = np.nanmean(pos[np.unique(weld[x["faces"]][x["good"]])], axis=0)
         before = pos.copy()
-        if place == 'in place':                     # flattened where it falls: its centre, that of the piece in plan
-            centre = v.mean(axis=0) if x.get("net") else v[used].mean(axis=0)   # a net: «used» counts its polygons
-            pos = pos - pos[used].mean(axis=0) + centre[:2]
-        else:                                            # standing (the long way, along y), and in a row
-            q = pos[used] - pos[used].mean(axis=0)
-            _, _, axes = np.linalg.svd(q, full_matrices=False)
-            rotation = axes.T if np.linalg.det(axes) > 0 else axes.T @ np.diag([1.0, -1.0])
-            pos = (pos - pos[used].mean(axis=0)) @ rotation @ np.array([[0.0, 1.0], [-1.0, 0.0]])
-            minimum, maximum = pos[used].min(axis=0), pos[used].max(axis=0)
-            pos = pos - minimum + np.array([free_x, 0.0])
-            free_x += float(maximum[0] - minimum[0]) + spacing
+        centre = v.mean(axis=0) if x.get("net") else v[used].mean(axis=0)   # a net: «used» counts its polygons
+        pos, free_x = _placed(pos, used, centre, place, free_x, spacing)
         if x.get("net"):
             from_ = np.cumsum([n_pos] + [len(c) for c in outline])
             loops_of.append([list(range(a_, b_)) for a_, b_ in zip(from_[:-1], from_[1:])])

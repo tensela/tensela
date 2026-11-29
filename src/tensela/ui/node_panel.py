@@ -227,6 +227,8 @@ class PanelNode(Panel):
             layer.addWidget(tiles([self._button_move_supports(node), self._button_play_moment(node)]))
         if node.kind.name == 'Topology optimization':   # seeing how it takes shape, turn after turn
             layer.addWidget(tiles([self._button_play_moment(node)]))
+        if node.kind.name == 'Fold net' and node.inputs.get('what', 'net') == 'folded':   # watching it fold
+            layer.addWidget(tiles([self._button_play_moment(node)]))
         if node.kind.name == 'Edit mesh':          # the main thing of this node: moving its vertices in the view
             layer.addWidget(tiles([self._button_edit_mesh(node)]))
         if node.kind.name == 'Graph':            # the curve, to draw it by moving its points
@@ -720,7 +722,11 @@ class PanelNode(Panel):
         what, state = self.playing if self.playing else (None, None)
         state = state if what == ("input", node.name, "moment") else None
         wired = isinstance(node.inputs.get("moment"), Node)
-        if node.kind.name == 'Topology optimization':
+        if node.kind.name == 'Fold net':
+            title, going, still = ('Watch it fold', tr('Folding…'), tr('From flat to the body, in {s} s').format(s=4))
+            help_ = ('From the flat net to the body, in a few seconds (its «moment» from 0 to 1): each face turns '
+                     'about its fold.')
+        elif node.kind.name == 'Topology optimization':
             title, going, still = ('Watch it take shape', tr('Taking shape…'),
                                    tr('From the region full to the shape, in {s} s').format(s=4))
             help_ = ('From the region full and thin to the shape, in a few seconds (its «moment» from 0 to 1). The '

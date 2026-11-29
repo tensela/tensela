@@ -380,6 +380,82 @@
      ]
     },
     {
+     "en": "Calculator",
+     "es": "Calculadora",
+     "slug": "calculator",
+     "help_en": "A calculation of a and b chosen from a list, without writing a formula",
+     "help_es": "Una cuenta de a y b elegida de una lista, sin escribir una fórmula",
+     "about_en": "A calculation of a and b chosen from a list, without writing a formula: add, subtract, multiply, divide, a power, the smaller or the larger, the average, round to a multiple, the remainder. For anything more, a Formula.",
+     "about_es": "Una cuenta de a y b elegida de una lista, sin escribir una fórmula: sumar, restar, multiplicar, dividir, una potencia, el menor o el mayor, el promedio, redondear a un múltiplo, el resto. Para algo más, una Fórmula.",
+     "image": false,
+     "output_en": "result",
+     "output_es": "resultado",
+     "inputs": [
+      {
+       "en": "a",
+       "es": "a",
+       "value_en": "0",
+       "value_es": "0",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "",
+       "help_es": "",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "operation",
+       "es": "operación",
+       "value_en": "add",
+       "value_es": "sumar",
+       "required": false,
+       "options_en": [
+        "add",
+        "subtract",
+        "multiply",
+        "divide",
+        "power",
+        "minimum",
+        "maximum",
+        "average",
+        "round to a multiple",
+        "remainder"
+       ],
+       "options_es": [
+        "sumar",
+        "restar",
+        "multiplicar",
+        "dividir",
+        "potencia",
+        "mínimo",
+        "máximo",
+        "promedio",
+        "redondear a un múltiplo",
+        "resto"
+       ],
+       "help_en": "add · subtract (a − b) · multiply · divide (a ÷ b) · power (a to the b) · minimum or maximum of the two · average · round to a multiple (a to the nearest multiple of b: a module) · remainder (what is left of a after the whole b that fit)",
+       "help_es": "sumar · restar (a − b) · multiplicar · dividir (a ÷ b) · potencia (a elevado a b) · mínimo o máximo de los dos · promedio · redondear a un múltiplo (a al múltiplo de b más cercano: un módulo) · resto (lo que sobra de a después de las b enteras que entran)",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "b",
+       "es": "b",
+       "value_en": "1",
+       "value_es": "1",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "",
+       "help_es": "",
+       "advanced": false,
+       "from": []
+      }
+     ],
+     "goes": []
+    },
+    {
      "en": "Code",
      "es": "Código",
      "slug": "code",
@@ -4283,7 +4359,7 @@
      "slug": "tangent",
      "help_en": "The direction of a curve at some points (a vector of length 1)",
      "help_es": "La dirección de una curva en unos puntos (un vector de largo 1)",
-     "about_en": "The direction of a curve at some points (a vector of length 1): where it goes, or its perpendicular. With Curve points at the same positions, the point and its direction.",
+     "about_en": "The direction of a curve at some points (a vector of length 1): where it goes, or its perpendicular. With Points on curve at the same positions, the point and its direction.",
      "about_es": "La dirección de una curva en unos puntos (un vector de largo 1): hacia donde va, o su perpendicular. Con Puntos de curva en las mismas posiciones, el punto y su dirección.",
      "image": true,
      "output_en": "vector",
@@ -4360,7 +4436,7 @@
         "fracción",
         "distancia"
        ],
-       "help_en": "where, as in Curve points: equal parts · every so much distance · fraction · distance",
+       "help_en": "where, as in Points on curve: equal parts · every so much distance · fraction · distance",
        "help_es": "dónde, como en Puntos de curva: partes iguales · cada tanta distancia · fracción · distancia",
        "advanced": false,
        "from": []
@@ -4562,7 +4638,7 @@
         "distancia",
         "en puntos"
        ],
-       "help_en": "parts: N equal pieces · every: pieces of so much distance · fraction or distance: cut there (as in Curve points) · at points: where some points fall",
+       "help_en": "parts: N equal pieces · every: pieces of so much distance · fraction or distance: cut there (as in Points on curve) · at points: where some points fall",
        "help_es": "partes: N trozos iguales · cada: trozos de tanta distancia · fracción o distancia: cortada ahí (como en Puntos de curva) · en puntos: donde caen unos puntos",
        "advanced": false,
        "from": []
@@ -4649,8 +4725,8 @@
      "slug": "rounded-rectangle",
      "help_en": "The outline of a rectangle with rounded corners (in plan)",
      "help_es": "El contorno de un rectángulo con las esquinas redondeadas (en planta)",
-     "about_en": "The outline of a rectangle with rounded corners (in plan).",
-     "about_es": "El contorno de un rectángulo con las esquinas redondeadas (en planta).",
+     "about_en": "The outline of a rectangle with rounded corners (in plan): round, or with a continuous curve.",
+     "about_es": "El contorno de un rectángulo con las esquinas redondeadas (en planta): redondas, o con una curva continua.",
      "image": true,
      "output_en": "outline",
      "output_es": "contorno",
@@ -4704,6 +4780,25 @@
        "options_es": [],
        "help_en": "the bottom left corner",
        "help_es": "la esquina de abajo a la izquierda",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "corner",
+       "es": "esquina",
+       "value_en": "round",
+       "value_es": "redonda",
+       "required": false,
+       "options_en": [
+        "round",
+        "continuous curve"
+       ],
+       "options_es": [
+        "redonda",
+        "curva continua"
+       ],
+       "help_en": "round: an arc, which meets the side with a slight kink in the curvature · continuous curve: the curvature grows little by little from the side, without that kink (the corners of a phone icon, a «squircle»); it starts a little further along the side",
+       "help_es": "redonda: un arco, que se junta con el lado con un pequeño quiebre en la curvatura · curva continua: la curvatura crece de a poco desde el lado, sin ese quiebre (las esquinas de un ícono del teléfono, un «squircle»); empieza un poco más adentro del lado",
        "advanced": false,
        "from": []
       }
@@ -16193,6 +16288,127 @@
        "count": 2
       }
      ]
+    },
+    {
+     "en": "Fold net",
+     "es": "Red para plegar",
+     "slug": "fold-net",
+     "help_en": "The net of a body with flat faces, ready to cut and fold",
+     "help_es": "La red de un cuerpo de caras planas, lista para cortar y plegar",
+     "about_en": "The net of a body with flat faces, ready to cut and fold: each fold says whether it is a mountain or a valley and how many degrees it turns, and the net folds back into the body with a slider, to check that it closes and to watch it being put together.",
+     "about_es": "La red de un cuerpo de caras planas, lista para cortar y plegar: cada pliegue dice si es monte o valle y cuántos grados gira, y la red se vuelve a plegar en el cuerpo con un deslizador, para comprobar que cierra y ver cómo se arma.",
+     "image": true,
+     "output_en": "plane",
+     "output_es": "plano",
+     "inputs": [
+      {
+       "en": "body",
+       "es": "cuerpo",
+       "value_en": "",
+       "value_es": "",
+       "required": true,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "a closed body with flat faces: a box, a prism, a pyramid, a polyhedron (or a list)",
+       "help_es": "un cuerpo cerrado de caras planas: una caja, un prisma, una pirámide, un poliedro (o una lista)",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "what",
+       "es": "qué",
+       "value_en": "net",
+       "value_es": "red",
+       "required": false,
+       "options_en": [
+        "net",
+        "outline",
+        "folds",
+        "mountain",
+        "valley",
+        "angles",
+        "folded"
+       ],
+       "options_es": [
+        "red",
+        "contorno",
+        "pliegues",
+        "monte",
+        "valle",
+        "ángulos",
+        "plegada"
+       ],
+       "help_en": "net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ mountain, − valley), in the order of folds · folded: the net folded, up to its moment",
+       "help_es": "red: sus caras, planas · contorno: el corte · pliegues: todos los pliegues · monte, valle: solo los pliegues que hacen una cresta, o un surco, vista desde este lado · ángulos: cuántos grados gira cada pliegue (+ monte, − valle), en el orden de pliegues · plegada: la red plegada, hasta su instante",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "seen from",
+       "es": "vista desde",
+       "value_en": "outside",
+       "value_es": "afuera",
+       "required": false,
+       "options_en": [
+        "outside",
+        "inside"
+       ],
+       "options_es": [
+        "afuera",
+        "adentro"
+       ],
+       "help_en": "outside: the net seen from the face that will be seen (the printed one) · inside: turned over, the mountains become valleys",
+       "help_es": "afuera: la red vista desde la cara que se verá (la impresa) · adentro: dada vuelta, los montes pasan a ser valles",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "moment",
+       "es": "instante",
+       "value_en": "1",
+       "value_es": "1",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "0: flat · 1: folded, the body again · in between, on its way (the ▶ of the panel plays it from 0 to 1)",
+       "help_es": "0: plana · 1: plegada, el cuerpo otra vez · en medio, a mitad de camino (el ▶ del panel lo recorre de 0 a 1)",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "place",
+       "es": "colocar",
+       "value_en": "in a row",
+       "value_es": "en fila",
+       "required": false,
+       "options_en": [
+        "in a row",
+        "in place"
+       ],
+       "options_es": [
+        "en fila",
+        "en su lugar"
+       ],
+       "help_en": "in a row: one beside the other, each standing up (lengthwise along y) · in place: flattened where it lies",
+       "help_es": "en fila: una al lado de la otra, cada una de pie (lo largo, a lo largo de y) · en su lugar: aplanada donde cae",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "spacing",
+       "es": "separación",
+       "value_en": "1",
+       "value_es": "1",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "between one net and the next",
+       "help_es": "entre una red y la siguiente",
+       "advanced": false,
+       "from": []
+      }
+     ],
+     "goes": []
     },
     {
      "en": "Lay flat",

@@ -3577,4 +3577,50 @@ TEXTS = {
         'Está en el menú, pero para otra copia de Tensela: {path}',
     'Put this one in the menu':
         'Poner esta en el menú',
+    'Fold net':
+        'Red para plegar',
+    'Folding…':
+        'Plegándose…',
+    'Watch it fold':
+        'Verla plegarse',
+    'From flat to the body, in {s} s':
+        'De plana al cuerpo, en {s} s',
+    'From the flat net to the body, in a few seconds (its «moment» from 0 to 1): each face turns about its fold.':
+        'De la red plana al cuerpo, en unos segundos (su «instante» de 0 a 1): cada cara gira sobre su pliegue.',
+    '0: flat · 1: folded, the body again · in between, on its way (the ▶ of the panel plays it from 0 to 1)':
+        '0: plana · 1: plegada, el cuerpo otra vez · en medio, a mitad de camino (el ▶ del panel lo recorre de 0 a 1)',
+    'It can be seen from: {options}.':
+        'Se puede ver desde: {options}.',
+    'The net of a body with flat faces, ready to cut and fold: each fold says whether it is a mountain or a valley and how many degrees it turns, and the net folds back into the body with a slider, to check that it closes and to watch it being put together.':
+        'La red de un cuerpo de caras planas, lista para cortar y plegar: cada pliegue dice si es monte o valle y cuántos grados gira, y la red se vuelve a plegar en el cuerpo con un deslizador, para comprobar que cierra y ver cómo se arma.',
+    'There are no folds: the body is a single face.':
+        'No hay pliegues: el cuerpo es una sola cara.',
+    'There are no mountain folds seen from the {side}: try seen from the {other}.':
+        'No hay pliegues en monte vista desde {side}: prueba vista desde {other}.',
+    'There are no valley folds seen from the {side}: a body convex everywhere has none (seen from the {other}, all its folds are valleys).':
+        'No hay pliegues en valle vista desde {side}: un cuerpo convexo en todas partes no tiene (vista desde {other}, todos sus pliegues son valles).',
+    'a closed body with flat faces: a box, a prism, a pyramid, a polyhedron (or a list)':
+        'un cuerpo cerrado de caras planas: una caja, un prisma, una pirámide, un poliedro (o una lista)',
+    'between one net and the next':
+        'entre una red y la siguiente',
+    'folded':
+        'plegada',
+    'inside':
+        'adentro',
+    'mountain':
+        'monte',
+    'outside':
+        'afuera',
+    'valley':
+        'valle',
+    'seen from':
+        'vista desde',
+    'net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ mountain, − valley), in the order of folds · folded: the net folded, up to its moment':
+        'red: sus caras, planas · contorno: el corte · pliegues: todos los pliegues · monte, valle: solo los pliegues que hacen una cresta, o un surco, vista desde este lado · ángulos: cuántos grados gira cada pliegue (+ monte, − valle), en el orden de pliegues · plegada: la red plegada, hasta su instante',
+    'outside: the net seen from the face that will be seen (the printed one) · inside: turned over, the mountains become valleys':
+        'afuera: la red vista desde la cara que se verá (la impresa) · adentro: dada vuelta, los montes pasan a ser valles',
+    '«{name}» is not a closed body with flat faces: a Fold net needs one (a box, a prism, a pyramid). To flatten a surface, Unroll.':
+        '«{name}» no es un cuerpo cerrado de caras planas: una Red para plegar necesita uno (una caja, un prisma, una pirámide). Para aplanar una superficie, Desarrollar.',
+    '«{name}» should be a body with flat faces (a box, a prism, a pyramid).':
+        '«{name}» debería ser un cuerpo de caras planas (una caja, un prisma, una pirámide).',
 }

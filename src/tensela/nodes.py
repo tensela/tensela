@@ -41,6 +41,7 @@ from . import plates as pla
 from . import mesh_tools
 from . import polygons as pol
 from . import unrolling as des
+from . import folding as fol
 from . import structures as est
 from . import surfaces as sup
 from .data import (COMBINATIONS, COMPARISONS, MODES_FILTER, SPLIT_MODES, MODES_REORDER, Data, ShapeError, on_random,
@@ -1778,6 +1779,37 @@ _register(NodeType(
     'one another and the structure holds itself.',
     ("Waffle", "Waffling", "Encastres", "Encastre", "Ranuras", "Half lap", "Media madera", "Egg crate",
      "Costillas cruzadas", "Retícula de costillas", "Intersecciones", "Notch", "Slot"),
+))
+
+_register(NodeType(
+    'Fold net', 'Fabrication',
+    (Input('body', help='a closed body with flat faces: a box, a prism, a pyramid, a polyhedron (or a list)'),
+     Input('what', 'net', single=True, options=fol.WHAT_FOLD,
+           help='net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that '
+                'make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ '
+                'mountain, − valley), in the order of folds · folded: the net folded, up to its moment'),
+     Input('seen_from', 'outside', single=True, options=fol.SEEN_FROM,
+           help='outside: the net seen from the face that will be seen (the printed one) · inside: turned over, '
+                'the mountains become valleys'),
+     Input('moment', 1.0, single=True,
+           help='0: flat · 1: folded, the body again · in between, on its way (the ▶ of the panel plays it from 0 '
+                'to 1)',
+           visible_if=lambda e: e.get('what', 'net') == 'folded'),
+     Input('place', 'in a row', single=True, options=des.PLACE,
+           help='in a row: one beside the other, each standing up (lengthwise along y) · in place: flattened where '
+                'it lies',
+           visible_if=lambda e: e.get('what', 'net') != 'angles'),
+     Input('spacing', 1.0, single=True, help='between one net and the next',
+           visible_if=lambda e: e.get('what', 'net') != 'angles' and e.get('place', 'in a row') == 'in a row')),
+    'plane',
+    lambda body, what, seen_from, moment, place, spacing, name: fol.fold_net(body, what, seen_from, moment, place,
+                                                                             spacing, name),
+    'The net of a body with flat faces, ready to cut and fold: each fold says whether it is a mountain or a valley '
+    'and how many degrees it turns, and the net folds back into the body with a slider, to check that it closes '
+    'and to watch it being put together.',
+    ("Fold net", "Folding net", "Net", "Red para plegar", "Plegado", "Plegar", "Monte y valle", "Mountain fold",
+     "Valley fold", "Pliegue", "Packaging", "Caja", "Box net", "Troquel", "Dieline", "Maqueta de papel",
+     "Papercraft", "Origami", "Armar"),
 ))
 
 _register(NodeType(

@@ -1,6 +1,6 @@
 ---
 title: Fabricación
-description: Del modelo a la máquina. Secciones y waffles, encastres, piezas acostadas en planchas con su número, placas, paneles planos, biseles y una revisión antes de imprimir en 3D.
+description: Del modelo a la máquina. Secciones y waffles, encastres, redes para plegar, piezas acostadas en planchas con su número, placas, paneles planos, biseles y una revisión antes de imprimir en 3D.
 ---
 
 Fabricación lleva un diseño a la máquina: una cortadora láser, una fresadora, una impresora 3D. Estos nodos son
@@ -105,6 +105,40 @@ juntarse esquina con esquina.
 **Trucos.**
 - Es fácil en una bóveda o un rollo; en una silla de montar, los paneles se curvan un poco hacia adentro.
 - Compara *planitud antes* con *planitud*: en metros, cuánto tuvo que moverse cada panel.
+
+## Plegar
+
+### Red para plegar
+
+![Red para plegar](/images/manual/nodes/fold-net.png)
+
+**Para qué.** Cortar un cuerpo de caras planas de una sola plancha y plegarlo: una caja, un stand, una maqueta de
+papel. Cada pliegue dice si es monte o valle y cuántos grados gira, y la red se vuelve a plegar en el cuerpo, para
+comprobar que cierra antes de cortarla.
+
+**Cómo.** Conecta un cuerpo cerrado de caras planas (una **Caja**, un **Extruir** con tapas, una pirámide) a
+**cuerpo**. Con **qué** *contorno* sale el corte; con *monte* y *valle*, los dos tipos de pliegue, cada uno en su
+propio nodo. Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
+
+**Qué hace.**
+
+| Entrada | Qué quiere decir |
+|---|---|
+| **cuerpo** | un cuerpo cerrado de caras planas, o una lista de ellos |
+| **qué** | *red* (sus caras, planas), *contorno* (el corte), *pliegues* (todos), *monte* o *valle* (solo esos), *ángulos* (cuántos grados gira cada pliegue: + monte, − valle, en el orden de *pliegues*) o *plegada* |
+| **vista desde** | *afuera* (la cara que se verá, la impresa) o *adentro* (dada vuelta: los montes pasan a ser valles) |
+| **instante** | con *plegada*: `0` plana, `1` el cuerpo otra vez, en medio a mitad de camino |
+| **colocar**, **separación** | *en fila* o *en su lugar*, como en Desarrollar |
+
+**Trucos.**
+- Vista desde *afuera*, los pliegues de una caja son todos montes: el papel hace una cresta hacia ti. Dada vuelta,
+  son todos valles. Un cuerpo cóncavo (una L en planta) tiene de los dos.
+- *ángulos* da 90 en cada pliegue de una caja, más en una pirámide empinada: los tableros gruesos lo van a
+  necesitar, porque la ranura de cada pliegue depende de cuánto gira.
+- *plegada* se levanta desde la cara más grande, como cuando pliegas la red sobre una mesa con la cara de afuera
+  abajo.
+- Si la red se pisaría a sí misma, sale en varias piezas, una al lado de la otra; cada una se pliega por su cuenta.
+- Para superficies curvas (una cúpula, sus gajos), **Desarrollar**.
 
 ## A la máquina
 
