@@ -1,0 +1,47 @@
+---
+title: "A paper house"
+description: "A gable house at 1:100 in paper: its net with glue tabs and numbered edges on an A3 sheet, ready to cut, fold and glue."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![A paper house](/images/manual/recipes/paper-house.png)
+
+A gable house of 8 × 12 m, its eaves at 5 m and its ridge at 8 m, at 1:100 in card: one net with glue tabs and the same number on the two edges that go together, laid on an A3 sheet, and the file for the cutter. And the net folding into the house, to check it before cutting. All measures in metres (8 cm is `0.08`).
+
+**10 nodes** · [Download `paper-house.tela`](/examples/recipes/paper-house.tela)
+
+## Step by step
+
+<Steps>
+
+1. **The gable.** Add a **NURBS Curve** with **degree** `1`, **closed** on, and five points on the elevation: `0 0 0`, `0.08 0 0`, `0.08 0 0.05`, `0.04 0 0.08` and `0 0 0.05`. Draw them with **Edit curve**, or connect five **Point** nodes.
+
+2. **The house.** Add an **Extrude** with the gable as **curve**, **vector** `0 0.12 0` and **caps** on: a closed body with flat faces.
+
+3. **The cut.** Add a **Fold net** with the house as **body**, **what** *outline*, **tabs** *one per joint* and **tab width** `0.008`: the net in one piece, its seven joints with a tab each.
+
+4. **The folds and the numbers.** Two more **Fold net** with the same house: one with **what** *folds*, the other with *numbers* and **number** `0.004` (4 mm).
+
+5. **On the sheet.** Add **Lay flat**: the cut as **pieces**, **width** `0.42`, **height** `0.297` (A3), **number** `0` (one piece needs no number) and **origin** `0.3 0 0`, beside the house.
+
+6. **The marks with the net.** Add two **Marks on pieces**, both with the Lay flat as **laid**: one with the folds as **marks**, the other with the numbers. They lie on the net wherever Lay flat puts it.
+
+7. **The edge of the sheet.** A **Numbers and sheets** with the Lay flat and **show** *sheets*, to see the A3.
+
+8. **Watch it fold.** One more **Fold net** with **what** *folded*, and press **Watch it fold** in its panel: the net rises from the floor and closes into the house.
+
+9. **The file.** Turn off the eye of the folding net, and **File → Export → Cutting file**: the outline cut (red), the folds scored (green), the numbers engraved (blue).
+
+</Steps>
+
+## Play with it
+
+- Change the gable: a steeper roof, a lean-to (four points), a wider house. The net, the tabs and the numbers follow.
+- **seen from** *inside* in the three nets if your cutter scores from the back.
+- In the panel of the laid folds, **Cutting file** *valley fold*: dashed, as in origami, to fold by hand.
+- To put it together: score the folds, cut it out, fold, and glue each tab under the edge with its same number.
+
+## Download the project
+
+[Download `paper-house.tela`](/examples/recipes/paper-house.tela) · Open it in Tensela: **File → Open**.

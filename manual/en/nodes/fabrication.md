@@ -151,6 +151,7 @@ a paper model, **tabs** *one per joint* on the outline, and a second node with *
 - To lay the net on a sheet, **Lay flat** with the *outline*, and a **Marks on pieces** for the folds and another for
   the numbers: they go with the net wherever it lies.
 - For curved surfaces (a dome, its gores), **Unroll**.
+- The recipe [A paper house](/manual/recipes/paper-house/) goes from the body to the cutting file.
 
 ## To the machine
 

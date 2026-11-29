@@ -1,0 +1,47 @@
+---
+title: "Una casita de papel"
+description: "Una casa a dos aguas a 1:100 en papel: su red con pestañas de pegado y aristas numeradas en una hoja A3, lista para cortar, plegar y pegar."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![Una casita de papel](/images/manual/recipes/paper-house.png)
+
+Una casa a dos aguas de 8 × 12 m, con el alero a 5 m y la cumbrera a 8 m, a 1:100 en cartulina: una red con pestañas de pegado y el mismo número en las dos aristas que van juntas, acostada en una hoja A3, y el archivo para la cortadora. Y la red plegándose en la casa, para comprobarla antes de cortar. Todas las medidas en metros (8 cm es `0,08`).
+
+**10 nodos** · [Descargar `paper-house.tela`](/examples/recipes/paper-house.tela)
+
+## Paso a paso
+
+<Steps>
+
+1. **El hastial.** Agrega una **Curva NURBS** con **grado** `1`, **cerrada** sí, y cinco puntos en alzado: `0 0 0`, `0,08 0 0`, `0,08 0 0,05`, `0,04 0 0,08` y `0 0 0,05`. Dibújalos con **Editar curva**, o conecta cinco nodos **Punto**.
+
+2. **La casa.** Agrega un **Extruir** con el hastial como **curva**, **vector** `0 0,12 0` y **tapas** sí: un cuerpo cerrado de caras planas.
+
+3. **El corte.** Agrega una **Red para plegar** con la casa como **cuerpo**, **qué** *contorno*, **pestañas** *una por unión* y **ancho de pestaña** `0,008`: la red en una pieza, sus siete uniones con una pestaña cada una.
+
+4. **Los pliegues y los números.** Dos **Red para plegar** más con la misma casa: una con **qué** *pliegues*, la otra con *números* y **número** `0,004` (4 mm).
+
+5. **En la hoja.** Agrega **Acostar en planchas**: el corte como **trozos**, **ancho** `0,42`, **alto** `0,297` (A3), **número** `0` (una sola pieza no necesita número) y **origen** `0,3 0 0`, al lado de la casa.
+
+6. **Las marcas con la red.** Agrega dos **Marcas en las piezas**, las dos con el Acostar en planchas como **acostadas**: una con los pliegues como **marcas**, la otra con los números. Quedan sobre la red, donde Acostar en planchas la ponga.
+
+7. **El borde de la hoja.** Un **Números y planchas** con el Acostar en planchas y **mostrar** *planchas*, para ver la A3.
+
+8. **Verla plegarse.** Una **Red para plegar** más con **qué** *plegada*, y aprieta **Verla plegarse** en su panel: la red se levanta desde el piso y se cierra en la casa.
+
+9. **El archivo.** Apaga el ojo de la red plegada, y **Archivo → Exportar → Archivo de corte**: el contorno se corta (rojo), los pliegues se marcan (verde), los números se graban (azul).
+
+</Steps>
+
+## Juega con ella
+
+- Cambia el hastial: un techo más empinado, a un agua (cuatro puntos), una casa más ancha. La red, las pestañas y los números lo siguen.
+- **vista desde** *adentro* en las tres redes si tu cortadora marca por detrás.
+- En el panel de los pliegues acostados, **Archivo de corte** *pliegue en valle*: de trazos, como en origami, para plegar a mano.
+- Para armarla: marca los pliegues, recórtala, pliega, y pega cada pestaña debajo de la arista con su mismo número.
+
+## Descarga el proyecto
+
+[Descargar `paper-house.tela`](/examples/recipes/paper-house.tela) · Ábrelo en Tensela: **Archivo → Abrir**.

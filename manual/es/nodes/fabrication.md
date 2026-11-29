@@ -156,6 +156,7 @@ Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
 - Para acostar la red en una plancha, **Acostar en planchas** con el *contorno*, y una **Marcas en las piezas** para
   los pliegues y otra para los números: van con la red adonde quede.
 - Para superficies curvas (una cúpula, sus gajos), **Desarrollar**.
+- La receta [Una casita de papel](/es/manual/recipes/paper-house/) va del cuerpo al archivo de corte.
 
 ## A la máquina
 
