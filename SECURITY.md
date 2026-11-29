@@ -6,7 +6,12 @@ that gets more than it asked for.
 
 ## Reporting a problem
 
-If you find one, please do not publish it in an issue or a discussion. Write to **contact@tensela.com** with:
+If you find one, please do not publish it in an issue or a discussion. Report it privately, in one of two ways:
+
+- on GitHub: the **Security** tab of this repository → **Report a vulnerability** (only the maintainers see it);
+- by email, to **contact@tensela.com**.
+
+Please include:
 
 - what the problem is and what someone could do with it;
 - how to see it happen (a project file, the steps, the version of Tensela);
