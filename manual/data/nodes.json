@@ -16327,6 +16327,7 @@
         "mountain",
         "valley",
         "angles",
+        "grooves",
         "tabs",
         "numbers",
         "folded"
@@ -16338,12 +16339,13 @@
         "monte",
         "valle",
         "ángulos",
+        "ranuras",
         "pestañas",
         "números",
         "plegada"
        ],
-       "help_en": "net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ mountain, − valley), in the order of folds · tabs: the glue tabs · numbers: the same number on the two sides of each edge the net opens, to engrave (which goes with which) · folded: the net folded, up to its moment",
-       "help_es": "red: sus caras, planas · contorno: el corte · pliegues: todos los pliegues · monte, valle: solo los pliegues que hacen una cresta, o un surco, vista desde este lado · ángulos: cuántos grados gira cada pliegue (+ monte, − valle), en el orden de pliegues · pestañas: las pestañas de pegado · números: el mismo número en los dos lados de cada arista que la red abre, para grabar (qué va con qué) · plegada: la red plegada, hasta su instante",
+       "help_en": "net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ mountain, − valley), in the order of folds · grooves: the V-grooves of the valley folds, for a thick board (its two edges) · tabs: the glue tabs · numbers: the same number on the two sides of each edge the net opens, to engrave (which goes with which) · folded: the net folded, up to its moment",
+       "help_es": "red: sus caras, planas · contorno: el corte · pliegues: todos los pliegues · monte, valle: solo los pliegues que hacen una cresta, o un surco, vista desde este lado · ángulos: cuántos grados gira cada pliegue (+ monte, − valle), en el orden de pliegues · ranuras: las ranuras en V de los pliegues en valle, para un tablero grueso (sus dos bordes) · pestañas: las pestañas de pegado · números: el mismo número en los dos lados de cada arista que la red abre, para grabar (qué va con qué) · plegada: la red plegada, hasta su instante",
        "advanced": false,
        "from": []
       },
@@ -16467,6 +16469,32 @@
        "help_en": "the height of the numbers (5 mm); on a short edge, smaller so they fit",
        "help_es": "el alto de los números (5 mm); en una arista corta, más chicos para que quepan",
        "advanced": false,
+       "from": []
+      },
+      {
+       "en": "thickness",
+       "es": "espesor",
+       "value_en": "0.005",
+       "value_es": "0,005",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "of the board (foam board: 3, 5 or 10 mm; a composite panel: 3 or 4 mm)",
+       "help_es": "del tablero (cartón pluma: 3, 5 o 10 mm; un panel de aluminio compuesto: 3 o 4 mm)",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "skin",
+       "es": "piel",
+       "value_en": "0",
+       "value_es": "0",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "what the groove leaves uncut at the bottom (the paper of a foam board, the outer sheet of a composite panel: 0.3 to 0.5 mm)",
+       "help_es": "lo que la ranura deja sin cortar en el fondo (el papel del cartón pluma, la chapa de afuera de un panel de aluminio compuesto: de 0,3 a 0,5 mm)",
+       "advanced": true,
        "from": []
       }
      ],

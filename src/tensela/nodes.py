@@ -1787,7 +1787,8 @@ _register(NodeType(
      Input('what', 'net', single=True, options=fol.WHAT_FOLD,
            help='net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that '
                 'make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ '
-                'mountain, − valley), in the order of folds · tabs: the glue tabs · numbers: the same number on the '
+                'mountain, − valley), in the order of folds · grooves: the V-grooves of the valley folds, for a '
+                'thick board (its two edges) · tabs: the glue tabs · numbers: the same number on the '
                 'two sides of each edge the net opens, to engrave (which goes with which) · folded: the net folded, '
                 'up to its moment'),
      Input('seen_from', 'outside', single=True, options=fol.SEEN_FROM,
@@ -1815,10 +1816,18 @@ _register(NodeType(
            visible_if=lambda e: e.get('what', 'net') in ('outline', 'tabs') and e.get('tabs', 'no tabs') != 'no tabs'),
      Input('number', 0.005, single=True,
            help='the height of the numbers (5 mm); on a short edge, smaller so they fit',
-           visible_if=lambda e: e.get('what', 'net') == 'numbers')),
+           visible_if=lambda e: e.get('what', 'net') == 'numbers'),
+     Input('thickness', 0.005, single=True,
+           help='of the board (foam board: 3, 5 or 10 mm; a composite panel: 3 or 4 mm)',
+           visible_if=lambda e: e.get('what', 'net') == 'grooves'),
+     Input('skin', 0.0, single=True, advanced=True,
+           help='what the groove leaves uncut at the bottom (the paper of a foam board, the outer sheet of a '
+                'composite panel: 0.3 to 0.5 mm)',
+           visible_if=lambda e: e.get('what', 'net') == 'grooves')),
     'plane',
-    lambda body, what, seen_from, moment, place, spacing, tabs, tab_width, tab_angle, number, name: fol.fold_net(
-        body, what, seen_from, moment, place, spacing, name, tabs, tab_width, tab_angle, number),
+    lambda body, what, seen_from, moment, place, spacing, tabs, tab_width, tab_angle, number, thickness, skin, name:
+    fol.fold_net(body, what, seen_from, moment, place, spacing, name, tabs, tab_width, tab_angle, number, thickness,
+                 skin),
     'The net of a body with flat faces, ready to cut and fold: each fold says whether it is a mountain or a valley '
     'and how many degrees it turns, and the net folds back into the body with a slider, to check that it closes '
     'and to watch it being put together.',

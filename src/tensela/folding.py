@@ -15,7 +15,7 @@ from .language import tr
 from .meshes import _elements, kind_mesh
 from .unrolling import PLACE, _pieces_flattened, _placed, _polygons_outline
 
-WHAT_FOLD = ('net', 'outline', 'folds', 'mountain', 'valley', 'angles', 'tabs', 'numbers', 'folded')
+WHAT_FOLD = ('net', 'outline', 'folds', 'mountain', 'valley', 'angles', 'grooves', 'tabs', 'numbers', 'folded')
 SEEN_FROM = ('outside', 'inside')
 TABS = ('no tabs', 'one per joint')
 #: The numbers of the edges: how far from the edge (times their height), and how much of the edge they may take.
@@ -205,13 +205,37 @@ def _folded(net: dict, moment: float, seen_from: str) -> list[np.ndarray]:
     return out
 
 
+def _grooves(nets: list[dict], depth: float, seen_from: str, name: str | None) -> Data:
+    """The V-groove of each valley fold (seen from here: the side where the fold closes, the one the machine cuts):
+    its two edges, `2 · depth · tan(turn / 2)` apart, so that its walls close on each other when folded."""
+    lines, mountains = [], 0
+    for net in nets:
+        for _, (_, seg, angle) in sorted(net["hinges"].items()):
+            if angle >= 0:
+                mountains += 1
+                continue
+            half = depth * np.tan(abs(angle) / 2)
+            d = seg[1] - seg[0]
+            across = np.array([-d[1], d[0]]) / max(float(np.linalg.norm(d)), 1e-300)
+            lines += [seg + across * half, seg - across * half]
+    if not lines:
+        raise ShapeError(tr('There are no V-grooves seen from the {side}: a groove is cut where the fold closes, on '
+                            'its valleys. Try seen from the {other}.').format(
+            side=tr(seen_from), other=tr(SEEN_FROM[seen_from == 'outside'])))
+    result = Data(np.stack([np.column_stack([q, np.zeros(2)]) for q in lines]), ("groove edge",), name, kind=CURVE)
+    result.operation = 'v-groove'
+    result.mountains = mountains                     # the folds whose groove goes on the other side
+    return result
+
+
 def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', moment=1.0, place: str = 'in a row',
              spacing=1.0, name: str | None = None, tabs: str = 'no tabs', tab_width=0.01, tab_angle=45.0,
-             number=0.005) -> Data:
+             number=0.005, thickness=0.005, skin=0.0) -> Data:
     """The net of each body with flat faces, to cut and fold: **net** (its faces, flat), **outline** (the cut, closed),
     **folds** (each hinge, a line), **mountain** and **valley** (only those that fold each way, seen from
     `seen_from`), **angles** (how many degrees each fold turns, in the order of «folds»: + mountain, − valley),
-    **tabs** (the glue tabs, closed), **numbers** (the number of each joint on its two sides, to engrave) or
+    **grooves** (the V-grooves of the valley folds, for a board `thickness` thick that keeps a `skin` uncut: the
+    two edges of each groove, as wide as the fold turns), **tabs** (the glue tabs, closed), **numbers** (the number of each joint on its two sides, to engrave) or
     **folded** (the net folded `moment` of the way: 0 flat, 1 the body). `seen_from`: **outside** (the face that will
     be seen, the printed one) or **inside**. `place`: **in a row** or **in place**, as in Unroll. `tabs`: **no tabs** or
     **one per joint** (`tab_width` wide, its ends leaning in at `tab_angle` degrees): the outline goes round them.
@@ -231,6 +255,9 @@ def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', mome
     def one(value) -> float:
         return float(np.asarray(getattr(value, "values", value), float).ravel()[0])
     spacing, tab_width, tab_angle, number = one(spacing), one(tab_width), one(tab_angle), one(number)
+    thickness, skin = one(thickness), one(skin)
+    if what == 'grooves' and not (thickness > 0 and 0 <= skin < thickness):
+        raise ShapeError(tr('A V-groove needs a thickness above 0 and a skin from 0 up to less than the thickness.'))
     if tabs != 'no tabs' and (tab_width <= 0 or not 0 < tab_angle <= 90):
         raise ShapeError(tr('A tab needs a width above 0 and an angle above 0, up to 90 degrees.'))
     if what == 'numbers' and number <= 0:
@@ -246,6 +273,8 @@ def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', mome
     for x in pieces:
         net, free_x = _a_net(x, seen_from, place, free_x, spacing)
         nets.append(net)
+    if what == 'grooves':
+        return _grooves(nets, thickness - skin, seen_from, name)
     if what in ('folds', 'mountain', 'valley', 'angles'):
         hinges = [hinge for net in nets for _, hinge in sorted(net["hinges"].items())]
         if not hinges:

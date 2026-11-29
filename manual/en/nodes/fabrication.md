@@ -124,13 +124,14 @@ a paper model, **tabs** *one per joint* on the outline, and a second node with *
 | Input | What it means |
 |---|---|
 | **body** | a closed body with flat faces, or a list of them |
-| **what** | *net* (its faces, flat), *outline* (the cut), *folds* (every fold), *mountain* or *valley* (only those), *angles* (how many degrees each fold turns: + mountain, − valley, in the order of *folds*), *tabs*, *numbers* (the same number on the two sides of each edge the net opens) or *folded* |
+| **what** | *net* (its faces, flat), *outline* (the cut), *folds* (every fold), *mountain* or *valley* (only those), *angles* (how many degrees each fold turns: + mountain, − valley, in the order of *folds*), *grooves* (V-grooves, for a thick board), *tabs*, *numbers* (the same number on the two sides of each edge the net opens) or *folded* |
 | **seen from** | *outside* (the face that will be seen, the printed one) or *inside* (turned over: the mountains become valleys) |
 | **moment** | with *folded*: `0` flat, `1` the body again, in between on its way |
 | **place**, **spacing** | *in a row* or *in place*, as in Unroll |
 | **tabs** | *no tabs* or *one per joint*: a glue tab on one of the two sides of each edge the net opens, where it lands on nothing else; the outline goes round them |
 | **tab width**, **tab angle** | how far each tab sticks out (paper: 5 to 10 mm), and how much its ends lean in (45°; 90°, square) |
 | **number** | with *numbers*: their height (5 mm); smaller on a short edge, so they fit |
+| **thickness**, **skin** | with *grooves*: of the board, and what the groove leaves uncut at the bottom (the paper of a foam board) |
 
 **Tips.**
 - Seen from *outside*, the folds of a box are all mountains: the paper makes a ridge towards you. Turned over, they
@@ -143,6 +144,10 @@ a paper model, **tabs** *one per joint* on the outline, and a second node with *
   is read from any side.
 - In the cutting file, the outline is cut (red), the *folds* scored (green), *mountain* and *valley* go on layers of
   their own (dash-dot and dashed greens) and the *numbers* are engraved (blue): a fold is marked, never cut through.
+- For foam board or a composite panel, *grooves*, seen from *inside*: a V-groove is cut where the fold closes, and
+  it is as wide as the fold turns (`2 × depth × tan(angle / 2)`: twice the depth at 90°), so its walls meet when
+  folded. It gives the two edges of each groove, on the *V-groove* layer (magenta), for a cutting table with a V
+  blade or a router with a V bit (a laser does not cut them).
 - To lay the net on a sheet, **Lay flat** with the *outline*, and a **Marks on pieces** for the folds and another for
   the numbers: they go with the net wherever it lies.
 - For curved surfaces (a dome, its gores), **Unroll**.

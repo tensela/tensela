@@ -224,6 +224,39 @@ def test_the_operation_chosen_is_kept_in_the_project(tmp_path):
     assert project_file.open_(tmp_path / "p.tela").view["folds"]["operation"] == "v-groove"
 
 
+# V-grooves, for a thick board (what was kept of package 4).
+
+def groove_widths(g):
+    q = g.values
+    return [float(np.linalg.norm(np.cross(q[2 * i + 1, 0] - q[2 * i, 0], q[2 * i, 1] - q[2 * i, 0]))
+                  / np.linalg.norm(q[2 * i, 1] - q[2 * i, 0])) for i in range(len(q) // 2)]
+
+
+def test_a_v_groove_is_as_wide_as_its_fold_turns():
+    box = bodies().value("caja")
+    grooves = fold_net(box, 'grooves', 'inside', thickness=0.005)
+    assert grooves.shape == "borde de ranura 10" and grooves.operation == "v-groove"     # two edges, five folds
+    assert groove_widths(grooves) == pytest.approx([0.01] * 5)              # 90°: twice the depth
+    skin = fold_net(box, 'grooves', 'inside', thickness=0.005, skin=0.001)
+    assert groove_widths(skin) == pytest.approx([0.008] * 5)                # the skin is not cut
+    hexagon = fold_net(bodies().value("prisma"), 'grooves', 'inside', thickness=0.005)
+    assert sorted(groove_widths(hexagon)) == pytest.approx(sorted([2 * 0.005 * np.tan(np.radians(30))]
+                                                                  + [0.01] * 6))   # 60° between walls
+    folds = fold_net(box, 'folds', 'inside').values
+    middle = (grooves.values[0::2] + grooves.values[1::2]) / 2
+    assert np.allclose(np.sort(middle.reshape(-1, 3), axis=0), np.sort(folds.reshape(-1, 3), axis=0))   # centred
+
+
+def test_the_grooves_go_where_the_fold_closes():
+    box = bodies().value("caja")
+    with pytest.raises(ShapeError, match="adentro"):                       # seen from outside, all mountains
+        fold_net(box, 'grooves', 'outside')
+    ell = body(PLANS["L"], 1.0)
+    assert fold_net(ell, 'grooves', 'outside', thickness=0.01).mountains == 6   # the inner corner, from here
+    with pytest.raises(ShapeError, match="espesor"):
+        fold_net(box, 'grooves', 'inside', thickness=0.005, skin=0.005)
+
+
 def test_without_tabs_it_says_how_to_have_them():
     with pytest.raises(ShapeError, match="una por unión"):
         fold_net(bodies().value("caja"), 'tabs')

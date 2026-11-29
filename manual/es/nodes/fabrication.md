@@ -126,13 +126,14 @@ Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
 | Entrada | Qué quiere decir |
 |---|---|
 | **cuerpo** | un cuerpo cerrado de caras planas, o una lista de ellos |
-| **qué** | *red* (sus caras, planas), *contorno* (el corte), *pliegues* (todos), *monte* o *valle* (solo esos), *ángulos* (cuántos grados gira cada pliegue: + monte, − valle, en el orden de *pliegues*), *pestañas*, *números* (el mismo número en los dos lados de cada arista que la red abre) o *plegada* |
+| **qué** | *red* (sus caras, planas), *contorno* (el corte), *pliegues* (todos), *monte* o *valle* (solo esos), *ángulos* (cuántos grados gira cada pliegue: + monte, − valle, en el orden de *pliegues*), *ranuras* (ranuras en V, para un tablero grueso), *pestañas*, *números* (el mismo número en los dos lados de cada arista que la red abre) o *plegada* |
 | **vista desde** | *afuera* (la cara que se verá, la impresa) o *adentro* (dada vuelta: los montes pasan a ser valles) |
 | **instante** | con *plegada*: `0` plana, `1` el cuerpo otra vez, en medio a mitad de camino |
 | **colocar**, **separación** | *en fila* o *en su lugar*, como en Desarrollar |
 | **pestañas** | *sin pestañas* o *una por unión*: una pestaña de pegado en uno de los dos lados de cada arista que la red abre, donde no pisa nada; el contorno las rodea |
 | **ancho de pestaña**, **ángulo de pestaña** | cuánto sobresale cada pestaña (papel: de 5 a 10 mm), y cuánto se inclinan sus extremos (45°; 90°, rectos) |
 | **número** | con *números*: su alto (5 mm); más chicos en una arista corta, para que quepan |
+| **espesor**, **piel** | con *ranuras*: del tablero, y lo que la ranura deja sin cortar en el fondo (el papel del cartón pluma) |
 
 **Trucos.**
 - Vista desde *afuera*, los pliegues de una caja son todos montes: el papel hace una cresta hacia ti. Dada vuelta,
@@ -147,6 +148,11 @@ Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
 - En el archivo de corte, el contorno se corta (rojo), los *pliegues* se marcan (verde), *monte* y *valle* van en
   sus propias capas (verdes de trazo y punto y de trazos) y los *números* se graban (azul): un pliegue queda marcado,
   nunca cortado.
+- Para cartón pluma o un panel de aluminio compuesto, *ranuras*, vista desde *adentro*: la ranura en V se corta
+  donde el pliegue se cierra, y es tan ancha como gira el pliegue (`2 × profundidad × tan(ángulo / 2)`: el doble de
+  la profundidad a 90°), para que sus paredes se junten al plegar. Da los dos bordes de cada ranura, en la capa
+  *ranura en V* (magenta), para una mesa de corte con cuchilla en V o una fresadora con fresa en V (un láser no las
+  hace).
 - Para acostar la red en una plancha, **Acostar en planchas** con el *contorno*, y una **Marcas en las piezas** para
   los pliegues y otra para los números: van con la red adonde quede.
 - Para superficies curvas (una cúpula, sus gajos), **Desarrollar**.

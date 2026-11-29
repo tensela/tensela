@@ -3639,8 +3639,6 @@ TEXTS = {
         'cuánto sobresale cada pestaña (papel: de 5 a 10 mm)',
     'how much the ends of each tab lean in, in degrees (90: square; less: more slanted, they fit in the corners)':
         'cuánto se inclinan hacia adentro los extremos de cada pestaña, en grados (90: rectos; menos: más inclinados, caben en las esquinas)',
-    'net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ mountain, − valley), in the order of folds · tabs: the glue tabs · numbers: the same number on the two sides of each edge the net opens, to engrave (which goes with which) · folded: the net folded, up to its moment':
-        'red: sus caras, planas · contorno: el corte · pliegues: todos los pliegues · monte, valle: solo los pliegues que hacen una cresta, o un surco, vista desde este lado · ángulos: cuántos grados gira cada pliegue (+ monte, − valle), en el orden de pliegues · pestañas: las pestañas de pegado · números: el mismo número en los dos lados de cada arista que la red abre, para grabar (qué va con qué) · plegada: la red plegada, hasta su instante',
     'no tabs · one per joint: a glue tab on one of the two sides of each edge the net opens (where it lands on nothing else); the outline goes round them':
         'sin pestañas · una por unión: una pestaña de pegado en uno de los dos lados de cada arista que la red abre (donde no pisa nada); el contorno las rodea',
     'no tabs':
@@ -3687,4 +3685,20 @@ TEXTS = {
         'pliegue en valle',
     'sheet (not cut)':
         'plancha (no se corta)',
+    'A V-groove needs a thickness above 0 and a skin from 0 up to less than the thickness.':
+        'Una ranura en V necesita un espesor mayor que 0 y una piel desde 0 hasta menos que el espesor.',
+    'There are no V-grooves seen from the {side}: a groove is cut where the fold closes, on its valleys. Try seen from the {other}.':
+        'No hay ranuras en V vista desde {side}: una ranura se corta donde el pliegue se cierra, en sus valles. Prueba vista desde {other}.',
+    'grooves':
+        'ranuras',
+    'groove edge':
+        'borde de ranura',
+    'net: its faces, flat · outline: the cut · folds: every fold · mountain, valley: only the folds that make a ridge, or a groove, seen from this side · angles: how many degrees each fold turns (+ mountain, − valley), in the order of folds · grooves: the V-grooves of the valley folds, for a thick board (its two edges) · tabs: the glue tabs · numbers: the same number on the two sides of each edge the net opens, to engrave (which goes with which) · folded: the net folded, up to its moment':
+        'red: sus caras, planas · contorno: el corte · pliegues: todos los pliegues · monte, valle: solo los pliegues que hacen una cresta, o un surco, vista desde este lado · ángulos: cuántos grados gira cada pliegue (+ monte, − valle), en el orden de pliegues · ranuras: las ranuras en V de los pliegues en valle, para un tablero grueso (sus dos bordes) · pestañas: las pestañas de pegado · números: el mismo número en los dos lados de cada arista que la red abre, para grabar (qué va con qué) · plegada: la red plegada, hasta su instante',
+    'of the board (foam board: 3, 5 or 10 mm; a composite panel: 3 or 4 mm)':
+        'del tablero (cartón pluma: 3, 5 o 10 mm; un panel de aluminio compuesto: 3 o 4 mm)',
+    'skin':
+        'piel',
+    'what the groove leaves uncut at the bottom (the paper of a foam board, the outer sheet of a composite panel: 0.3 to 0.5 mm)':
+        'lo que la ranura deja sin cortar en el fondo (el papel del cartón pluma, la chapa de afuera de un panel de aluminio compuesto: de 0,3 a 0,5 mm)',
 }
