@@ -7,14 +7,19 @@ Things that confused people while Tensela was being tested, so you do not have t
 
 ## Installing and opening
 
-- **It does not open with a double-click.** First check that it may run (step 2 of
-  [Install](/manual/getting-started/install/)). Then open it from a terminal, `./Tensela-*.AppImage`, to read what it
-  says. If it speaks of **FUSE**, your system lacks a library that AppImages use: install it (on Ubuntu 24.04 and
-  newer `sudo apt install libfuse2t64`, before that `libfuse2`), or open Tensela without it with
-  `./Tensela-*.AppImage --appimage-extract-and-run`.
+- **On Linux, it does not open with a double-click.** First check that it may run (step 2 of
+  [Install](/manual/getting-started/install/#linux)). Then open it from a terminal, `./Tensela-*.AppImage`, to read what
+  it says. If it speaks of **FUSE**, your system lacks a library that AppImages use: install it (on Ubuntu 24.04 and
+  newer `sudo apt install libfuse2t64`, before that `libfuse2`), or open Tensela without it with `./Tensela-*.AppImage
+  --appimage-extract-and-run`.
 - **The 3D view stays black, or the window closes as it opens.** It is the graphics: Tensela needs OpenGL 3.2 or newer
   (see [What you need](/manual/getting-started/requirements/#the-graphics)). Update your system; in a virtual
   machine, turn on its 3D acceleration.
+- **On Windows, «Windows protected your PC».** Tensela is not signed yet: choose **More info → Run anyway**. The first
+  time, Microsoft Defender may also check the file in the cloud for a few seconds; it is not a warning about Tensela.
+  On a computer of work, if its security does not let it run, ask whoever looks after it.
+- **On Windows, it takes a while to open.** The first time, up to half a minute. On a computer without a graphics card
+  (a virtual machine, a remote desktop) the 3D view is drawn by the processor: it opens, slower.
 - **The program is in another language.** **Preferences → General → Language**; it applies the next time you open
   Tensela.
 

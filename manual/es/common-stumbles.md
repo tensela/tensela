@@ -7,14 +7,20 @@ Cosas que confundieron a quienes probaron Tensela mientras se hacía, para que n
 
 ## Al instalar y abrir
 
-- **No abre con doble clic.** Primero revisa que se pueda ejecutar (el paso 2 de
-  [Instalar](/es/manual/getting-started/install/)). Después ábrela desde una terminal, `./Tensela-*.AppImage`, para
-  leer qué dice. Si habla de **FUSE**, a tu sistema le falta una biblioteca que usan las AppImage: instálala (en
+- **En Linux, no abre con doble clic.** Primero revisa que se pueda ejecutar (el paso 2 de
+  [Instalar](/es/manual/getting-started/install/#linux)). Después ábrela desde una terminal, `./Tensela-*.AppImage`,
+  para leer qué dice. Si habla de **FUSE**, a tu sistema le falta una biblioteca que usan las AppImage: instálala (en
   Ubuntu 24.04 o más nuevo `sudo apt install libfuse2t64`, antes `libfuse2`), o abre Tensela sin ella con
   `./Tensela-*.AppImage --appimage-extract-and-run`.
 - **La vista 3D queda negra, o la ventana se cierra al abrir.** Son los gráficos: Tensela necesita OpenGL 3.2 o más
   nuevo (mira [Qué necesitas](/es/manual/getting-started/requirements/#los-gráficos)). Actualiza tu sistema; en una
   máquina virtual, activa su aceleración 3D.
+- **En Windows, «Windows protegió su PC».** Tensela todavía no está firmada: elige **Más información → Ejecutar de
+  todas formas**. La primera vez, Microsoft Defender también puede revisar el archivo en la nube unos segundos: no es
+  un aviso sobre Tensela. En una computadora del trabajo, si su seguridad no la deja abrir, pregúntale a quien la
+  administra.
+- **En Windows, tarda en abrir.** La primera vez, hasta medio minuto. En una computadora sin tarjeta gráfica (una
+  máquina virtual, un escritorio remoto) la vista 3D la dibuja el procesador: abre, más lenta.
 - **El programa está en otro idioma.** **Preferencias → General → Idioma**; se aplica la próxima vez que abras
   Tensela.
 
