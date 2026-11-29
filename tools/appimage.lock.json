@@ -191,6 +191,16 @@
       },
       "published": "2026-10-30",
       "checked": "2026-11-27: the SHA-256 GitHub gives for the asset (uploaded by pal1000 on 2026-10-30) matches the download; the project does not sign its packages"
+    },
+    "inno_setup_windows": {
+      "what": "Inno Setup 7.1.1 (jrsoftware, free for any use, its own licence): builds the installer of Tensela for Windows from the portable folder, on the machine of GitHub only (nothing of it goes into Tensela)",
+      "url": "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe",
+      "tag": "is-7_1_1",
+      "repo": "jrsoftware/issrc",
+      "signer": "Pyrsys B.V.",
+      "sha256": "",
+      "published": "2026-10-28",
+      "checked": ""
     }
   },
   "libraries": {

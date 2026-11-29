@@ -1,5 +1,6 @@
-# The folder of Tensela for Windows (stage 4 of the plan for Windows): built from the lock, opened as a person would
-# (Tensela.exe and tensela-cli.exe, from another folder), and kept as an artifact to try it. By hand.
+# The folder of Tensela for Windows (stage 4 of the plan for Windows) and its installer (stage 5): built from the
+# lock, opened as a person would (Tensela.exe and tensela-cli.exe, from another folder), the installer installed and
+# uninstalled, and both kept as an artifact to try them. By hand.
 
 name: Folder for Windows
 
@@ -20,7 +21,31 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Build it (every download checked against the lock)
+      - name: Inno Setup, checked before it is used (GitHub's attestation, its signature, the SHA-256 of the lock)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $item = (Get-Content tools/appimage.lock.json -Raw | ConvertFrom-Json).downloads.inno_setup_windows
+          $file = Join-Path $env:RUNNER_TEMP ([IO.Path]::GetFileName($item.url))
+          Invoke-WebRequest $item.url -OutFile $file
+          gh release verify-asset $item.tag $file --repo $item.repo
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup: not the asset of its release" }
+          $signature = Get-AuthenticodeSignature $file
+          "Signature: $($signature.Status), $($signature.SignerCertificate.Subject)"
+          $signer = [regex]::Escape($item.signer)
+          if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch $signer) {
+            throw "Inno Setup: not signed by $($item.signer)"
+          }
+          $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+          "SHA-256 $hash"
+          if ($hash -ne $item.sha256) { throw "Inno Setup: not the file of the lock ($hash)" }
+          $inno = Join-Path $env:RUNNER_TEMP "inno"
+          $quiet = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"
+          Start-Process $file -Wait -ArgumentList ($quiet + "/DIR=`"$inno`"")
+          "INNO_SETUP=$inno\ISCC.exe" >> $env:GITHUB_ENV
+
+      - name: Build it (every download checked against the lock), and its installer
         shell: bash
         run: python tools/build_windows.py
 
@@ -70,10 +95,43 @@ jobs:
           "$folder/Tensela.exe" "$templates/hypar-roof.tela" --seconds 5
           ls -l "$XDG_CONFIG_HOME/Tensela/Tensela.ini"
 
+      - name: Install it as a person would (for this person), open it from the menu's place, uninstall it
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $setup = (Get-ChildItem build/windows/Tensela-*-windows-x64-setup.exe).FullName
+          Start-Process $setup -Wait -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"
+          $app = Join-Path $env:LOCALAPPDATA "Programs\Tensela"
+          $expected = "Tensela.exe", "tensela-cli.exe", "tensela-file.ico", "python\pythonw.exe", "unins000.exe"
+          foreach ($name in $expected) {
+            if (-not (Test-Path (Join-Path $app $name))) { throw "not installed: $name" }
+          }
+          if (Test-Path (Join-Path $app "README.txt")) { throw "the README of the portable folder came along" }
+          $menu = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Tensela.lnk"
+          if (-not (Test-Path $menu)) { throw "no entry in the menu" }
+          $open = (Get-ItemProperty "HKCU:\Software\Classes\Tensela.Project\shell\open\command")."(default)"
+          "Open .tela with: $open"
+          if ((Get-ItemProperty "HKCU:\Software\Classes\.tela")."(default)" -ne "Tensela.Project") { throw "no .tela" }
+          if ($open -notmatch [regex]::Escape("$app\Tensela.exe")) { throw "the .tela do not open with it" }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\installed" | Out-Null
+          Set-Location "$env:RUNNER_TEMP\installed"
+          & "$app\tensela-cli.exe" "$env:GITHUB_WORKSPACE\src\tensela\templates\twisting-tower.tela" --obj tower.obj
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path tower.obj)) { throw "the installed terminal did not export" }
+          $quiet = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+          Start-Process (Join-Path $app "unins000.exe") -Wait -ArgumentList $quiet
+          # (the uninstaller copies itself to the temporary folder and goes on from there: wait for it)
+          for ($i = 0; $i -lt 60 -and (Test-Path (Join-Path $app "Tensela.exe")); $i++) { Start-Sleep -Seconds 1 }
+          if (Test-Path (Join-Path $app "Tensela.exe")) { throw "the uninstaller left Tensela" }
+          if (Test-Path $menu) { throw "the uninstaller left the menu entry" }
+          if (Test-Path "HKCU:\Software\Classes\Tensela.Project") { throw "the uninstaller left the .tela" }
+          "Installed, used and uninstalled"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: tensela-windows-folder
           path: |
             build/windows/Tensela-*-windows-x64.zip
+            build/windows/Tensela-*-windows-x64-setup.exe
             ${{ runner.temp }}/try/tower.png

@@ -20,7 +20,12 @@ The folder:
 The two .exe are our launcher (packaging/windows/launcher.c, compiled here with the icon of Tensela): each starts
 python/pythonw.exe (or python.exe) beside itself, in isolated mode, so the folder works wherever it is unpacked.
 
+With Inno Setup at hand (INNO_SETUP, the path of its ISCC.exe), also the installer, made from the same folder
+(packaging/windows/tensela.iss): for this person by default, without asking for an administrator; the menu entry, the
+.tela files with a double click, and the uninstaller in Settings.
+
     python tools/build_windows.py            # → build/windows/Tensela-<version>-windows-x64.zip
+    INNO_SETUP=…/ISCC.exe python tools/build_windows.py        # and Tensela-<version>-windows-x64-setup.exe
 """
 from __future__ import annotations
 
@@ -150,11 +155,7 @@ def launchers(folder: Path, home: Path, version: str) -> None:
     work.mkdir(parents=True)
     for name in ("launcher.c", "launcher.rc"):
         shutil.copy2(ROOT / "packaging" / "windows" / name, work / name)
-    subprocess.run([str(home / "python.exe"), "-I", "-c",
-                    "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2], "
-                    "sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])",
-                    str(ROOT / "src" / "tensela" / "ui" / "brand" / "tensela-512.png"), str(work / "tensela.ico")],
-                   check=True)
+    icon(ROOT / "src" / "tensela" / "ui" / "brand" / "tensela-512.png", work / "tensela.ico", home)
     numbers = ",".join((re.findall(r"\d+", version) + ["0"] * 4)[:4])
     (work / "version.h").write_text(f'#define VERSION_NUMBERS {numbers}\n#define VERSION_TEXT "{version}"\n',
                                     encoding="ascii")
@@ -188,6 +189,33 @@ def trim(site: Path) -> None:
     say(f"{removed} parts of Qt and pip left out")
 
 
+def icon(png: Path, ico: Path, home: Path) -> None:
+    """An .ico of every size Windows asks for, from a PNG (with the Pillow of the folder's Python)."""
+    subprocess.run([str(home / "python.exe"), "-I", "-c",
+                    "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2], "
+                    "sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])",
+                    str(png), str(ico)], check=True)
+
+
+def installer(folder: Path, version: str, iscc: Path) -> Path:
+    """Tensela-<version>-windows-x64-setup.exe, from the folder, with Inno Setup (packaging/windows/tensela.iss)."""
+    work = BUILD / "installer"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    brand = ROOT / "src" / "tensela" / "ui" / "brand"
+    home = folder / "python"
+    icon(brand / "tensela-512.png", work / "tensela.ico", home)
+    icon(brand / "application-x-tensela-256.png", work / "tensela-file.ico", home)
+    numbers = ".".join((re.findall(r"\d+", version) + ["0"] * 4)[:4])
+    subprocess.run([str(iscc), "/Qp", f"/DVersion={version}", f"/DVersionNumbers={numbers}", f"/DSource={folder}",
+                    f"/DOutput={BUILD}", f"/DIconApp={work / 'tensela.ico'}",
+                    f"/DIconFile={work / 'tensela-file.ico'}", str(ROOT / "packaging" / "windows" / "tensela.iss")],
+                   check=True)
+    target = BUILD / f"Tensela-{version}-windows-x64-setup.exe"
+    say(f"{target} ({target.stat().st_size / 1e6:.0f} MB), SHA-256 {sha256(target)}")
+    return target
+
+
 def size(path: Path) -> float:
     return sum(p.stat().st_size for p in path.rglob("*") if p.is_file()) / 1e6
 
@@ -219,6 +247,8 @@ def main() -> int:
             if path.is_file():
                 z.write(path, path.relative_to(BUILD))
     say(f"{target} ({target.stat().st_size / 1e6:.0f} MB), SHA-256 {sha256(target)}")
+    if os.environ.get("INNO_SETUP"):
+        installer(folder, version, Path(os.environ["INNO_SETUP"]))
     return 0
 
 
