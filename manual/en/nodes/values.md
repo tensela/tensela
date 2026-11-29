@@ -13,14 +13,17 @@ by hand: floors of different heights, bays of different widths.
 
 **How.** Write the **value**. In the window it becomes a slider you can drag.
 
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **value** | one number, or several separated by `;`: `3.5; 3; 3; 4` |
-| **level** | the name of the list when there are several values: *floor*, *bay*, *axis* |
+| **level** | the name of the list when there are several values (*value* by default): *floor*, *bay*, *axis* |
 
 **Tips.**
 - With several values, give the list a name, so it pairs or crosses well with others.
   [Lists with names](/manual/key-ideas/named-lists/)
+- A Number with a slider is the quickest way to try sizes: connect it to a width or a count and drag.
 
 ## Series
 
@@ -29,6 +32,8 @@ by hand: floors of different heights, bays of different widths.
 **How.** Write how many (**count**) and how they advance: **with step** (from the start, so much each time) or
 **between two** (spread evenly from the start to the end).
 
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **count** | how many numbers |
@@ -36,7 +41,7 @@ by hand: floors of different heights, bays of different widths.
 | **start** | the first number |
 | **step** | how much each one adds (with step) |
 | **to** | the last number, included (between two) |
-| **level** | the name of the new list: *floor*, *step*, *axis* |
+| **level** | the name of the new list (*element* by default): *floor*, *step*, *axis* |
 
 **Tips.**
 - A Series is the usual way to start a list. Name its level from the start.
@@ -48,6 +53,8 @@ by hand: floors of different heights, bays of different widths.
 
 **How.** Write the **formula** with the letters **a** to **h**, and connect a value to each letter you use. The
 letters **e** to **h** appear when you write them.
+
+**What it does.**
 
 | Input | What it means |
 |---|---|
@@ -68,6 +75,8 @@ wave or a roof a swell without writing a formula.
 
 **How.** Choose the **shape**, connect where it is calculated (**x**, and **y** for the shapes of two variables),
 and set its **amplitude** and **width**.
+
+**What it does.**
 
 | Input | What it means |
 |---|---|
@@ -90,19 +99,22 @@ heights.
 
 **How.** **Per element:** one random number for each element of some data. **Count:** a loose amount of numbers.
 
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **mode** | *per element* or *count* |
 | **data** | the elements that get a number each (per element) |
 | **along** | one number for each… cell, row; empty: the first level |
 | **count** | how many numbers (count) |
-| **level** | the name of the new list; the same name as another list, to pair them |
+| **level** | the name of the new list (*element* by default); the same name as another list, to pair them |
 | **minimum**, **maximum** | the range |
 | **integers** | yes: whole numbers, from minimum to maximum, both included |
 | **seed** | the same seed always gives the same numbers; another seed, others |
 
 **Tips.**
 - Random here is repeatable: the design does not change every time you open it, only when you change the seed.
+- **Fins with a little variety:** Random *per element* between `-5` and `5`, added to the angle in a **Formula**.
 
 ## Point
 
@@ -111,6 +123,12 @@ heights.
 **What for.** A point in space: an attractor, a corner, the centre of something.
 
 **How.** Write its **x**, **y** and **z**.
+
+**What it does.**
+
+| Input | What it means |
+|---|---|
+| **x**, **y**, **z** | its coordinates in metres; a list in any of them gives many points |
 
 **Tips.**
 - If a coordinate is a list, you get many points. Two lists with different names give a grid of points.
@@ -123,6 +141,16 @@ heights.
 
 **How.** Connect it to the **condition** of a **Choose**, which then gives one variant or the other.
 
+**What it does.**
+
+| Input | What it means |
+|---|---|
+| **value** | *yes* or *no*: a switch on the card |
+
+**Tips.**
+- **A flat roof or a pitched one:** each roof to **yes** and **no** of a **Choose**, and the switch decides which
+  one is seen and exported.
+
 ## Info
 
 **What for.** To read what a cable carries: numbers, a list, points. It passes it on unchanged, so you can put it in
@@ -130,11 +158,22 @@ the middle of a chain.
 
 **How.** Connect anything to its **value** and read it on the card.
 
+**What it does.**
+
+| Input | What it means |
+|---|---|
+| **value** | what you want to read; it comes out as it went in |
+
+**Tips.**
+- **Before a long chain fails**, an Info in the middle shows whether the numbers are what you expected.
+
 ## Repeat
 
 **What for.** To make a short list go with a long one: a pattern of three bay widths repeated along a facade of 20.
 
 **How.** Connect the **data**, choose the **level** and write the final **length**.
+
+**What it does.**
 
 | Input | What it means |
 |---|---|
@@ -152,16 +191,28 @@ with a surface; the start, the middle and the end of each line, for a curve thro
 
 **How.** Connect **a** and **b**; connect the last one and another input appears, up to **h**.
 
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **a … h** | what you merge |
 | **level** | the name of the new level (*part* by default) |
+
+**Tips.**
+- **A roof between two edges:** the two edge curves into Merge, then a **Loft** along *part*.
 
 ## Merge lists
 
 **What for.** To put lists **one after the other** in a single list: the edges of a box and some extra bars.
 
 **How.** Connect **a** and **b**; another input appears each time, up to **h**.
+
+**What it does.**
+
+| Input | What it means |
+|---|---|
+| **a … h** | the lists that go one after the other |
+| **level** | the name of the joined list (*element* by default) |
 
 **Tips.**
 - **Merge** puts things side by side and adds a level; **Merge lists** puts them in a row in one list.
@@ -174,6 +225,8 @@ designs never need it.
 **How.** Write a short piece of **Python**. What you connect to **a … h** reaches the code under those letters, and
 what the code leaves in `result` comes out of the node.
 
+**What it does.**
+
 | Input | What it means |
 |---|---|
 | **code** | up to 200 lines of Python that leave their answer in `result` |
@@ -183,3 +236,4 @@ what the code leaves in `result` comes out of the node.
 **Tips.**
 - The code runs **apart from the app and with limits**: it works with numbers, lists, points, lines and meshes, and
   it is made not to open files, use the network or run other programs.
+- A new Code node already brings a small example: a wave of points to start from.
