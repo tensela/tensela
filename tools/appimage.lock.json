@@ -198,9 +198,9 @@
       "tag": "is-7_1_1",
       "repo": "jrsoftware/issrc",
       "signer": "Pyrsys B.V.",
-      "sha256": "",
+      "sha256": "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0",
       "published": "2026-10-28",
-      "checked": ""
+      "checked": "2026-11-29: GitHub's release attestation (gh release verify-asset, is-7_1_1 of jrsoftware/issrc) and the Authenticode signature, valid, of Pyrsys B.V. (NL), on the machine of GitHub; this SHA-256 is the one the attestation calculated"
     }
   },
   "libraries": {
