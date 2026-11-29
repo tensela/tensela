@@ -143,3 +143,34 @@ def test_the_panel_goes_to_a_normal_window_and_back():
     a.move_a(Qt.DockWidgetArea.LeftDockWidgetArea)
     assert window.dockWidgetArea(a) == Qt.DockWidgetArea.LeftDockWidgetArea
     window.close()
+
+
+
+def test_a_checked_icon_button_follows_the_theme():
+    """A checked icon button (on the accent colour) keeps its icon readable after the theme goes from dark to light:
+    before, it kept the dark icon of the dark mode on the purple of the light one (Victor, on Linux)."""
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QWidget
+    from tensela.ui import theme
+    from tensela.ui.widgets import button_icon, repaint_icons
+
+    def ink(b):
+        image = b.icon().pixmap(16, 16).toImage()
+        seen = [QColor.fromRgba(image.pixel(x, y)) for x in range(image.width()) for y in range(image.height())]
+        return max(c.lightness() for c in seen if c.alpha() > 200)
+
+    holder = QWidget()
+    try:
+        theme.apply(_app, "sober", "dark")
+        b = button_icon("grid", "Snap to grid", checkable=True, parent=holder)
+        b.setChecked(True)
+        assert ink(b) < 60                                  # dark, on the light purple of the dark mode
+        theme.apply(_app, "sober", "light")
+        repaint_icons(holder)
+        assert ink(b) > 200                                 # white, on the deep purple of the light mode
+        b.setChecked(False)
+        b.setChecked(True)
+        assert ink(b) > 200                                 # and so when it is checked again
+    finally:
+        theme.apply(_app, "sober", "dark")
+        holder.deleteLater()

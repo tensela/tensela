@@ -172,24 +172,41 @@ def button_icon(icon: str, help: str, checkable: bool = False, parent=None) -> Q
     """An icon-only button; what it does is read in the tooltip (on hovering)."""
     b = QToolButton(parent)
     b.setObjectName("icon_button")
-    b.setIcon(icons.icon(icon, _c("text_2", "#9ca1b0"), 16, _c("disabled", "#5b6070")))
+    b.setProperty("icon_name", icon)
     b.setIconSize(QSize(16, 16))
     b.setToolTip(tr(help))
     b.setCheckable(checkable)
-    # Active: the icon, in the colour readable on the accent (the button's background becomes the accent).
-    normal = icons.icon(icon, _c("text_2", "#9ca1b0"), 16, _c("disabled", "#5b6070"))
-    active = icons.icon(icon, _c("on_accent", "#0e0f13"), 16)
-    b.toggled.connect(lambda yes: b.setIcon(active if yes else normal))
+    _paint_icon(b)
+    b.toggled.connect(lambda _yes: _paint_icon(b))
     b.setCursor(Qt.CursorShape.PointingHandCursor)
     return b
 
 
+def _paint_icon(b: QToolButton) -> None:
+    """The icon of a button of button_icon, in the colours of the theme of now. Checked or active: in the colour
+    readable on the accent (the button's background becomes the accent)."""
+    icon = b.property("icon_name")
+    if bool(b.property("active")) or (b.isCheckable() and b.isChecked()):
+        b.setIcon(icons.icon(icon, _c("on_accent", "#0e0f13"), 16))
+    else:
+        b.setIcon(icons.icon(icon, _c("text_2", "#9ca1b0"), 16, _c("disabled", "#5b6070")))
+
+
+def repaint_icons(root: QWidget) -> None:
+    """The icons of every button of button_icon under `root`, again: after a change of theme (light, dark), drawn in
+    the colours of the new one (else a checked button kept the dark icon of the dark mode on the accent)."""
+    for b in root.findChildren(QToolButton, "icon_button"):
+        if b.property("icon_name"):
+            _paint_icon(b)
+
+
 def set_icon(b: QToolButton, icon: str, active: bool = False) -> None:
     """Another icon for a button of button_icon; `active`, on the accent colour (something going on: playing)."""
-    b.setIcon(icons.icon(icon, _c("on_accent", "#0e0f13"), 16) if active
-              else icons.icon(icon, _c("text_2", "#9ca1b0"), 16, _c("disabled", "#5b6070")))
-    if bool(b.property("active")) != active:
-        b.setProperty("active", active)
+    b.setProperty("icon_name", icon)
+    changed = bool(b.property("active")) != active
+    b.setProperty("active", active)
+    _paint_icon(b)
+    if changed:
         b.style().unpolish(b)
         b.style().polish(b)
 

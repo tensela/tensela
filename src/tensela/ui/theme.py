@@ -412,6 +412,9 @@ def _without_underlined(app) -> None:
     """Without the underlined letter of the menus and buttons (the Alt one): it clutters reading.
 
     Alt + letter still works; it is only not drawn. (Qt, on Linux, always showed it.)
+
+    On Windows, on top of Fusion, as on Linux: Windows's own style of Qt mixes its own colours with those of the theme
+    (the tabs of About were dark on dark, or light on light).
     """
     from PySide6.QtWidgets import QProxyStyle, QStyle
 
@@ -423,7 +426,8 @@ def _without_underlined(app) -> None:
 
     if not app.property("no_underlines"):
         app.setProperty("no_underlines", True)
-        app.setStyle(WithoutUnderlined(app.style().name()))
+        import sys
+        app.setStyle(WithoutUnderlined("Fusion" if sys.platform == "win32" else app.style().name()))
 
 
 #: Where the text of a number box starts, as in a text field (the stylesheet's padding does not reach inside it).

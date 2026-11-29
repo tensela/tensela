@@ -1600,6 +1600,9 @@ class Window(QMainWindow):
         settings.setValue("theme/name", name)
         settings.setValue("theme/mode", mode)
         tk = theme.apply(QApplication.instance(), name, None if mode == "system" else mode)
+        from .widgets import repaint_icons
+        for top in QApplication.topLevelWidgets():          # (also the panels taken out of the window)
+            repaint_icons(top)
         self.editor.apply_theme()
         self.viewer.put_background(theme.color_view(tk))
 
