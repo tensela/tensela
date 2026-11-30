@@ -113,7 +113,17 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
-    <release version="0.9.6" date="2026-11-30">
+    <release version="0.9.7" date="2026-11-29">
+      <description>
+        <p>Nets to cut and fold: the Fold net node gives the net of a body with flat faces, each fold a mountain or
+          a valley with its angle, glue tabs, the same number on the two edges that go together, V-grooves for thick
+          board, and the net folding back into the body. The cutting file has a layer for each operation (cut,
+          engrave, score, V-groove, mountain, valley), chosen in the panel of each node, and Marks on pieces takes
+          the folds and numbers onto the sheets. Also a Calculator node, continuous corners for the Rounded
+          rectangle, a recipe for a paper house and every node of the manual written in the same order.</p>
+      </description>
+    </release>
+    <release version="0.9.6" date="2026-11-29">
       <description>
         <p>The first version for Windows, with an installer and a portable folder. On Linux: a minimized window comes
           back maximized when a project is opened with a double click.</p>
