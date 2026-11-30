@@ -4,6 +4,8 @@ PackageIdentifier: Tensela.Tensela
 PackageVersion: 0.9.7
 InstallerType: inno
 Scope: user
+InstallerSwitches:
+  Custom: /CURRENTUSER
 UpgradeBehavior: install
 FileExtensions:
 - tela

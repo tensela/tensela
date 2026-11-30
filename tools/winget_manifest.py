@@ -44,6 +44,10 @@ def manifests(version: str, sha256: str, released: str) -> dict[str, str]:
         f"{IDENTIFIER}.installer.yaml": head.format(kind="installer") + ident + (
             "InstallerType: inno\n"
             "Scope: user\n"
+            # The installer asks «for me or for everyone» (PrivilegesRequiredOverridesAllowed=dialog); silently, it
+            # is told: for this person, as the check of the Windows folder installs it.
+            "InstallerSwitches:\n"
+            "  Custom: /CURRENTUSER\n"
             "UpgradeBehavior: install\n"
             "FileExtensions:\n- tela\n"
             f"ProductCode: '{PRODUCT_CODE}'\n"

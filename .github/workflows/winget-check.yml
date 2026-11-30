@@ -33,6 +33,7 @@ jobs:
 
       - name: Install from them, as a person would
         shell: pwsh
+        timeout-minutes: 10
         run: |
           winget settings --enable LocalManifestFiles
           winget install --manifest "packaging\winget\${{ inputs.version }}" --silent --disable-interactivity `
@@ -44,6 +45,7 @@ jobs:
 
       - name: Winget sees it installed, and uninstalls it
         shell: pwsh
+        timeout-minutes: 10
         run: |
           winget list --id Tensela.Tensela --exact --disable-interactivity --accept-source-agreements
           winget uninstall --manifest "packaging\winget\${{ inputs.version }}" --silent --disable-interactivity
