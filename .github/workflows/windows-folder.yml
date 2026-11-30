@@ -45,8 +45,10 @@ jobs:
           Start-Process $file -Wait -ArgumentList ($quiet + "/DIR=`"$inno`"")
           "INNO_SETUP=$inno\ISCC.exe" >> $env:GITHUB_ENV
 
-      - name: Build it (every download checked against the lock), and its installer
+      - name: Build it (every download checked against the lock), its installer and its package for the Store
         shell: bash
+        env:
+          MSIX: "1"
         run: python tools/build_windows.py
 
       - name: The portable Python, also by the provenance of its release (Sigstore)
@@ -127,6 +129,50 @@ jobs:
           if (Test-Path "HKCU:\Software\Classes\Tensela.Project") { throw "the uninstaller left the .tela" }
           "Installed, used and uninstalled"
 
+      - name: The package for the Store (MSIX), signed with a test certificate, installed, used and uninstalled
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $msix = (Get-ChildItem build/windows/Tensela-*-windows-x64.msix).FullName
+          # The Store signs the real one; here, a certificate made for the test, with the publisher of the manifest.
+          $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=Tensela Test" -KeyUsage DigitalSignature `
+            -FriendlyName "Tensela test" -CertStoreLocation "Cert:\CurrentUser\My" `
+            -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          $pfx = Join-Path $env:RUNNER_TEMP "test.pfx"
+          $password = ConvertTo-SecureString -String "test" -Force -AsPlainText
+          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $password | Out-Null
+          $cer = Export-Certificate -Cert $cert -FilePath (Join-Path $env:RUNNER_TEMP "test.cer")
+          Import-Certificate -FilePath $cer.FullName -CertStoreLocation "Cert:\LocalMachine\TrustedPeople" | Out-Null
+          $kits = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\bin"
+          $signtool = (Get-ChildItem "$kits\10.*\x64\signtool.exe" | Sort-Object FullName | Select-Object -Last 1).FullName
+          $signed = Join-Path $env:RUNNER_TEMP "test.msix"
+          Copy-Item $msix $signed
+          & $signtool sign /fd SHA256 /f $pfx /p test $signed
+          if ($LASTEXITCODE -ne 0) { throw "signtool could not sign the test package" }
+          Add-AppxPackage $signed
+          $package = Get-AppxPackage -Name "Tensela.Test"
+          if (-not $package) { throw "the package did not install" }
+          "Installed: $($package.PackageFullName)"
+          foreach ($name in "Tensela.exe", "tensela-cli.exe", "python\pythonw.exe", "Assets\FileLogo.png") {
+            if (-not (Test-Path (Join-Path $package.InstallLocation $name))) { throw "not in the package: $name" }
+          }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\msix" | Out-Null
+          Set-Location "$env:RUNNER_TEMP\msix"
+          $tower = "$env:GITHUB_WORKSPACE\src\tensela\templates\twisting-tower.tela"
+          # «tensela» in a terminal, as a person would type it (the alias of the package); if this machine cannot
+          # start it that way, the program inside the package, to know the package itself works.
+          $alias = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\tensela.exe"
+          try { & $alias $tower --obj alias.obj } catch { "the alias did not start here: $_" }
+          if (Test-Path alias.obj) { "«tensela» (the alias) exported" } else {
+            & (Join-Path $package.InstallLocation "tensela-cli.exe") $tower --obj inside.obj
+            if (-not (Test-Path inside.obj)) { throw "the packaged terminal did not export" }
+            "the terminal inside the package exported (the alias cannot start on this machine)"
+          }
+          Remove-AppxPackage $package.PackageFullName
+          if (Get-AppxPackage -Name "Tensela.Test") { throw "the package is still installed" }
+          "Installed, used and uninstalled"
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -134,4 +180,5 @@ jobs:
           path: |
             build/windows/Tensela-*-windows-x64.zip
             build/windows/Tensela-*-windows-x64-setup.exe
+            build/windows/Tensela-*-windows-x64.msix
             ${{ runner.temp }}/try/tower.png

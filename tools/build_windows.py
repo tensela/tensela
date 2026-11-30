@@ -26,6 +26,7 @@ With Inno Setup at hand (INNO_SETUP, the path of its ISCC.exe), also the install
 
     python tools/build_windows.py            # → build/windows/Tensela-<version>-windows-x64.zip
     INNO_SETUP=…/ISCC.exe python tools/build_windows.py        # and Tensela-<version>-windows-x64-setup.exe
+    MSIX=1 python tools/build_windows.py                       # and Tensela-<version>-windows-x64.msix (the Store)
 """
 from __future__ import annotations
 
@@ -217,6 +218,60 @@ def installer(folder: Path, version: str, iscc: Path) -> Path:
     return target
 
 
+#: The identity of a test package; the Store's (its reserved name, its publisher) come by MSIX_NAME, MSIX_PUBLISHER
+#: and MSIX_PUBLISHER_NAME.
+MSIX_TEST = {"name": "Tensela.Test", "publisher": "CN=Tensela Test", "publisher_name": "Tensela"}
+#: The pictures Windows asks of a package: (file, width, height, picture), the logo centred on a clear background.
+MSIX_ASSETS = [("Square44x44Logo.png", 44, 44, "tensela"), ("Square150x150Logo.png", 150, 150, "tensela"),
+               ("Wide310x150Logo.png", 310, 150, "tensela"), ("StoreLogo.png", 50, 50, "tensela"),
+               ("Square44x44Logo.targetsize-256_altform-unplated.png", 256, 256, "tensela"),
+               ("Square44x44Logo.targetsize-48_altform-unplated.png", 48, 48, "tensela"),
+               ("FileLogo.png", 256, 256, "application-x-tensela")]
+
+
+def windows_kit_tool(name: str) -> Path:
+    """A program of the Windows SDK (makeappx, signtool), the newest one on the machine."""
+    kits = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Windows Kits" / "10" / "bin"
+    found = sorted(kits.glob(f"10.*/x64/{name}"), key=lambda p: [int(x) for x in p.parent.parent.name.split(".")])
+    if not found:
+        raise SystemExit(f"{name} is not on this machine (the Windows SDK)")
+    return found[-1]
+
+
+def msix(folder: Path, version: str) -> Path:
+    """Tensela-<version>-windows-x64.msix, from the folder: the same files, its manifest
+    (packaging/windows/AppxManifest.xml) and its pictures. Unsigned: the Store signs it; for a test, signtool."""
+    layout = BUILD / "msix"
+    shutil.rmtree(layout, ignore_errors=True)
+    shutil.copytree(folder, layout)
+    (layout / "README.txt").unlink(missing_ok=True)
+    assets = layout / "Assets"
+    assets.mkdir()
+    brand = ROOT / "src" / "tensela" / "ui" / "brand"
+    plan = ";".join(f"{name},{w},{h},{brand / (picture + '-512.png' if picture == 'tensela' else picture + '-256.png')}"
+                    for name, w, h, picture in MSIX_ASSETS)
+    subprocess.run([str(folder / "python" / "python.exe"), "-I", "-c",
+                    "import sys; from pathlib import Path; from PIL import Image\n"
+                    "for item in sys.argv[2].split(';'):\n"
+                    "    name, w, h, source = item.split(',', 3); w, h = int(w), int(h)\n"
+                    "    logo = Image.open(source).convert('RGBA'); side = round(min(w, h) * 0.8)\n"
+                    "    logo = logo.resize((side, side), Image.LANCZOS)\n"
+                    "    canvas = Image.new('RGBA', (w, h), (0, 0, 0, 0))\n"
+                    "    canvas.paste(logo, ((w - side) // 2, (h - side) // 2), logo)\n"
+                    "    canvas.save(Path(sys.argv[1]) / name)",
+                    str(assets), plan], check=True)
+    identity = {key: os.environ.get(f"MSIX_{key.upper()}", value) for key, value in MSIX_TEST.items()}
+    numbers = ".".join((re.findall(r"\d+", version) + ["0"] * 4)[:4])
+    manifest = (ROOT / "packaging" / "windows" / "AppxManifest.xml").read_text(encoding="utf-8")
+    (layout / "AppxManifest.xml").write_text(manifest.format(version=numbers, **identity), encoding="utf-8")
+    target = BUILD / f"Tensela-{version}-windows-x64.msix"
+    target.unlink(missing_ok=True)
+    subprocess.run([str(windows_kit_tool("makeappx.exe")), "pack", "/o", "/h", "SHA256", "/d", str(layout),
+                    "/p", str(target)], check=True, stdout=subprocess.DEVNULL)
+    say(f"{target} ({target.stat().st_size / 1e6:.0f} MB, as {identity['name']}), SHA-256 {sha256(target)}")
+    return target
+
+
 def size(path: Path) -> float:
     return sum(p.stat().st_size for p in path.rglob("*") if p.is_file()) / 1e6
 
@@ -250,6 +305,8 @@ def main() -> int:
     say(f"{target} ({target.stat().st_size / 1e6:.0f} MB), SHA-256 {sha256(target)}")
     if os.environ.get("INNO_SETUP"):
         installer(folder, version, Path(os.environ["INNO_SETUP"]))
+    if os.environ.get("MSIX"):
+        msix(folder, version)
     return 0
 
 
