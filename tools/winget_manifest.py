@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 IDENTIFIER = "Tensela.Tensela"
-SCHEMA = "1.28.0"
+SCHEMA = "1.10.0"
 #: The AppId of the installer (packaging/windows/tensela.iss): how Windows knows a new version is the same Tensela.
 PRODUCT_CODE = "{F5B9BFFA-2D37-45A9-81B6-2DD22F65263A}_is1"
 RELEASES = "https://github.com/tensela/tensela/releases"

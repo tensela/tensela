@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
 
 PackageIdentifier: Tensela.Tensela
 PackageVersion: 0.9.7
@@ -19,4 +19,4 @@ Installers:
   InstallerUrl: https://github.com/tensela/tensela/releases/download/v0.9.7/Tensela-0.9.7-windows-x64-setup.exe
   InstallerSha256: 4F7AF327867C8E684C79BD923FA7C25B63A8850BD1742436861C1F7DA2D37465
 ManifestType: installer
-ManifestVersion: 1.28.0
+ManifestVersion: 1.10.0
