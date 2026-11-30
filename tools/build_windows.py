@@ -263,7 +263,9 @@ def msix(folder: Path, version: str) -> Path:
     identity = {key: os.environ.get(f"MSIX_{key.upper()}", value) for key, value in MSIX_TEST.items()}
     numbers = ".".join((re.findall(r"\d+", version) + ["0"] * 4)[:4])
     manifest = (ROOT / "packaging" / "windows" / "AppxManifest.xml").read_text(encoding="utf-8")
-    (layout / "AppxManifest.xml").write_text(manifest.format(version=numbers, **identity), encoding="utf-8")
+    for key, value in {**identity, "version": numbers}.items():      # only these four (the comments have braces too)
+        manifest = manifest.replace("{" + key + "}", value)
+    (layout / "AppxManifest.xml").write_text(manifest, encoding="utf-8")
     target = BUILD / f"Tensela-{version}-windows-x64.msix"
     target.unlink(missing_ok=True)
     subprocess.run([str(windows_kit_tool("makeappx.exe")), "pack", "/o", "/h", "SHA256", "/d", str(layout),
