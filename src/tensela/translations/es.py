@@ -3639,8 +3639,6 @@ TEXTS = {
         'cuánto sobresale cada pestaña (papel: de 5 a 10 mm)',
     'how much the ends of each tab lean in, in degrees (90: square; less: more slanted, they fit in the corners)':
         'cuánto se inclinan hacia adentro los extremos de cada pestaña, en grados (90: rectos; menos: más inclinados, caben en las esquinas)',
-    'no tabs · one per joint: a glue tab on one of the two sides of each edge the net opens (where it lands on nothing else); the outline goes round them':
-        'sin pestañas · una por unión: una pestaña de pegado en uno de los dos lados de cada arista que la red abre (donde no pisa nada); el contorno las rodea',
     'no tabs':
         'sin pestañas',
     'one per joint':
@@ -3701,4 +3699,6 @@ TEXTS = {
         'piel',
     'what the groove leaves uncut at the bottom (the paper of a foam board, the outer sheet of a composite panel: 0.3 to 0.5 mm)':
         'lo que la ranura deja sin cortar en el fondo (el papel del cartón pluma, la chapa de afuera de un panel de aluminio compuesto: de 0,3 a 0,5 mm)',
+    'no tabs · one per joint: a glue tab on one of the two sides of each edge the net opens (where it lands on nothing else); the outline goes round them, and the folds mark where they fold (give the outline and the folds the same tabs)':
+        'sin pestañas · una por unión: una pestaña de pegado en uno de los dos lados de cada arista que la red abre (donde no pisa nada); el contorno las rodea, y los pliegues marcan dónde se doblan (pon las mismas pestañas en el contorno y en los pliegues)',
 }

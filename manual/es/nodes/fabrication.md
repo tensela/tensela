@@ -130,7 +130,7 @@ Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
 | **vista desde** | *afuera* (la cara que se verá, la impresa) o *adentro* (dada vuelta: los montes pasan a ser valles) |
 | **instante** | con *plegada*: `0` plana, `1` el cuerpo otra vez, en medio a mitad de camino |
 | **colocar**, **separación** | *en fila* o *en su lugar*, como en Desarrollar |
-| **pestañas** | *sin pestañas* o *una por unión*: una pestaña de pegado en uno de los dos lados de cada arista que la red abre, donde no pisa nada; el contorno las rodea |
+| **pestañas** | *sin pestañas* o *una por unión*: una pestaña de pegado en uno de los dos lados de cada arista que la red abre, donde no pisa nada; el contorno las rodea, y los pliegues marcan dónde se dobla cada pestaña |
 | **ancho de pestaña**, **ángulo de pestaña** | cuánto sobresale cada pestaña (papel: de 5 a 10 mm), y cuánto se inclinan sus extremos (45°; 90°, rectos) |
 | **número** | con *números*: su alto (5 mm); más chicos en una arista corta, para que quepan |
 | **espesor**, **piel** | con *ranuras*: del tablero, y lo que la ranura deja sin cortar en el fondo (el papel del cartón pluma) |
@@ -143,6 +143,8 @@ Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
 - *plegada* se levanta desde la cara más grande, como cuando pliegas la red sobre una mesa con la cara de afuera
   abajo.
 - Si la red se pisaría a sí misma, sale en varias piezas, una al lado de la otra; cada una se pliega por su cuenta.
+- Pon en los *pliegues* las mismas pestañas que en el *contorno*: así también marcan la línea donde se dobla cada
+  pestaña, como en cualquier caja troquelada (sin marcar, una pestaña se dobla torcida o se rompe).
 - Para armarla, pega cada pestaña debajo del lado que tiene su mismo número. El 6 y el 9 salen subrayados, porque una
   red se lee desde cualquier lado.
 - En el archivo de corte, el contorno se corta (rojo), los *pliegues* se marcan (verde), *monte* y *valle* van en
@@ -150,9 +152,9 @@ Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
   nunca cortado.
 - Para cartón pluma o un panel de aluminio compuesto, *ranuras*, vista desde *adentro*: la ranura en V se corta
   donde el pliegue se cierra, y es tan ancha como gira el pliegue (`2 × profundidad × tan(ángulo / 2)`: el doble de
-  la profundidad a 90°), para que sus paredes se junten al plegar. Da los dos bordes de cada ranura, en la capa
+  la profundidad a 90°), para que sus paredes se junten al plegar. Da los bordes de cada ranura, en la capa
   *ranura en V* (magenta), para una mesa de corte con cuchilla en V o una fresadora con fresa en V (un láser no las
-  hace).
+  hace). Donde dos ranuras se encuentran, en la esquina de una caja, sus bordes se cortan uno en el otro.
 - Para acostar la red en una plancha, **Acostar en planchas** con el *contorno*, y una **Marcas en las piezas** para
   los pliegues y otra para los números: van con la red adonde quede.
 - Para superficies curvas (una cúpula, sus gajos), **Desarrollar**.

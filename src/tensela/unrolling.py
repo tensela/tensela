@@ -597,7 +597,7 @@ def _net(v: np.ndarray, tri: np.ndarray, flat: np.ndarray | None = None):
     for g in faces:
         for a, b in rims[g]:
             by_side.setdefault((min(a, b), max(a, b)), []).append((int(g), np.array([set_[g][a], set_[g][b]])))
-    cuts = []
+    cuts, cut_turns = [], []
     for key in sorted(by_side):
         if len(by_side[key]) != 2:
             continue
@@ -605,8 +605,14 @@ def _net(v: np.ndarray, tri: np.ndarray, flat: np.ndarray | None = None):
         if min(np.abs(s1 - s2).max(), np.abs(s1 - s2[::-1]).max()) < 1e-7 * size_:
             continue
         cuts.append((g1, s1, g2, s2))
+        # How the body turns at that edge (as a fold: + convex, − concave): a tab on it folds the same way.
+        a, b = key
+        n1, n2 = outward[g1], outward[g2]
+        near = next((t for t in faces[g2] if a in tri[t] or b in tri[t]), faces[g2][0])
+        turn = float(np.arccos(np.clip(n1 @ n2, -1.0, 1.0)))
+        cut_turns.append(turn if float((v[tri[near]].mean(axis=0) - v[a]) @ n1) < 0 else -turn)
     info = dict(face_of=face_of, hinges=turns, roots=[int(r) for r in roots], outside=outside, piece_of=piece_of,
-                cuts=cuts)
+                cuts=cuts, cut_turns=cut_turns)
     return corners, folds, polygons, info
 
 

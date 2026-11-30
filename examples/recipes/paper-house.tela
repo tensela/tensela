@@ -60,7 +60,9 @@
    "body": {
     "node": "house"
    },
-   "what": "folds"
+   "what": "folds",
+   "tabs": "one per joint",
+   "tab_width": 0.008
   },
   "numbers": {
    "type": "Fold net",

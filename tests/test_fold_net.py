@@ -243,8 +243,41 @@ def test_a_v_groove_is_as_wide_as_its_fold_turns():
     assert sorted(groove_widths(hexagon)) == pytest.approx(sorted([2 * 0.005 * np.tan(np.radians(30))]
                                                                   + [0.01] * 6))   # 60° between walls
     folds = fold_net(box, 'folds', 'inside').values
-    middle = (grooves.values[0::2] + grooves.values[1::2]) / 2
-    assert np.allclose(np.sort(middle.reshape(-1, 3), axis=0), np.sort(folds.reshape(-1, 3), axis=0))   # centred
+    for k, fold in enumerate(folds):                                      # each fold between its two edges
+        d = fold[1] - fold[0]
+        n = np.cross([0, 0, 1], d / np.linalg.norm(d))
+        sides = [float((grooves.values[2 * k + e, 0] - fold[0]) @ n) for e in (0, 1)]
+        assert sorted(sides) == pytest.approx([-0.005, 0.005])
+
+
+def test_where_two_grooves_meet_their_edges_stop_at_each_other():
+    from tensela.folding import _outside_strips
+    box = bodies().value("caja")
+    grooves = fold_net(box, 'grooves', 'inside', thickness=0.1).values[:, :, :2]
+    strips = []
+    for k in range(len(grooves) // 2):
+        a, b = grooves[2 * k], grooves[2 * k + 1]
+        strips.append(np.array([a[0], a[1], b[1], b[0]]))
+    for k, edge in enumerate(grooves):                                     # no edge goes into another groove
+        others = [q for m, q in enumerate(strips) if m != k // 2]
+        assert len(_outside_strips(edge, others, 1e-9)) == 1
+        kept = _outside_strips(edge, others, 1e-9)[0]
+        assert np.allclose(kept, edge)
+    cut = _outside_strips(np.array([[0.0, 0.5], [3.0, 0.5]]), [np.array([[1.0, 0], [2, 0], [2, 1], [1, 1]])], 1e-9)
+    assert [np.round(q[:, 0], 6).tolist() for q in cut] == [[0, 1], [2, 3]]   # split in two by a groove across
+
+
+def test_with_tabs_the_folds_mark_where_each_tab_folds():
+    box = bodies().value("caja")
+    assert fold_net(box, 'folds', tabs='one per joint').shape == "pliegue 12"   # 5 of the net, 7 of the tabs
+    assert np.allclose(fold_net(box, 'angles', tabs='one per joint').values, 90)
+    tabs = fold_net(box, 'tabs', tabs='one per joint').values
+    bases = fold_net(box, 'folds', tabs='one per joint').values[5:]
+    for base, tab in zip(bases, tabs):                                     # each one along the side of its tab
+        assert min(np.linalg.norm(tab - p, axis=1).min() for p in base) < 1e-9
+    ell = body(PLANS["L"], 1.0)
+    angles = fold_net(ell, 'angles', tabs='one per joint').values
+    assert len(angles) == 18 and (angles < 0).sum() == 1
 
 
 def test_the_grooves_go_where_the_fold_closes():

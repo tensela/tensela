@@ -1806,14 +1806,15 @@ _register(NodeType(
            visible_if=lambda e: e.get('what', 'net') != 'angles' and e.get('place', 'in a row') == 'in a row'),
      Input('tabs', 'no tabs', single=True, options=fol.TABS,
            help='no tabs · one per joint: a glue tab on one of the two sides of each edge the net opens (where it '
-                'lands on nothing else); the outline goes round them',
-           visible_if=lambda e: e.get('what', 'net') in ('outline', 'tabs')),
+                'lands on nothing else); the outline goes round them, and the folds mark where they fold (give the '
+                'outline and the folds the same tabs)',
+           visible_if=lambda e: e.get('what', 'net') in fol.WITH_TABS),
      Input('tab_width', 0.01, single=True, help='how far each tab sticks out (paper: 5 to 10 mm)',
-           visible_if=lambda e: e.get('what', 'net') in ('outline', 'tabs') and e.get('tabs', 'no tabs') != 'no tabs'),
+           visible_if=lambda e: e.get('what', 'net') in fol.WITH_TABS and e.get('tabs', 'no tabs') != 'no tabs'),
      Input('tab_angle', 45.0, single=True, advanced=True,
            help='how much the ends of each tab lean in, in degrees (90: square; less: more slanted, they fit in the '
                 'corners)',
-           visible_if=lambda e: e.get('what', 'net') in ('outline', 'tabs') and e.get('tabs', 'no tabs') != 'no tabs'),
+           visible_if=lambda e: e.get('what', 'net') in fol.WITH_TABS and e.get('tabs', 'no tabs') != 'no tabs'),
      Input('number', 0.005, single=True,
            help='the height of the numbers (5 mm); on a short edge, smaller so they fit',
            visible_if=lambda e: e.get('what', 'net') == 'numbers'),

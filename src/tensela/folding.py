@@ -18,6 +18,8 @@ from .unrolling import PLACE, _pieces_flattened, _placed, _polygons_outline
 WHAT_FOLD = ('net', 'outline', 'folds', 'mountain', 'valley', 'angles', 'grooves', 'tabs', 'numbers', 'folded')
 SEEN_FROM = ('outside', 'inside')
 TABS = ('no tabs', 'one per joint')
+#: What the tabs change: the outline goes round them, and the folds mark where they fold.
+WITH_TABS = ('outline', 'tabs', 'folds', 'mountain', 'valley', 'angles')
 #: The numbers of the edges: how far from the edge (times their height), and how much of the edge they may take.
 NUMBER_GAP = 0.4
 NUMBER_ROOM = 0.7
@@ -66,7 +68,8 @@ def _a_net(x: dict, seen_from: str, place: str, free_x: float, spacing: float):
             for g1, s1, g2, s2 in cuts]
     parts = np.split(pos, np.cumsum([len(p) for p in polygons + outline])[:-1])
     net = dict(polygons=parts[:len(polygons)], outline=parts[len(polygons):], face_of=info["face_of"],
-               hinges=hinges, roots=info["roots"], cuts=cuts, size=x["size"])
+               hinges=hinges, roots=info["roots"], cuts=cuts, size=x["size"],
+               cut_turns=[-t if seen_from == 'inside' else t for t in info["cut_turns"]])
     return net, free_x
 
 
@@ -111,23 +114,23 @@ def _triangles(rings: list[np.ndarray]) -> np.ndarray:
     return np.array(out, dtype=float).reshape(-1, 3, 2)
 
 
-def _tabs(net: dict, width: float, angle: float) -> list[np.ndarray]:
+def _tabs(net: dict, width: float, angle: float) -> list[tuple[np.ndarray, np.ndarray, float]]:
     """One tab for each joint the net opens, on one of its two sides: on the first where it lands on neither the
-    net nor the tabs already placed (if on none, on the first)."""
+    net nor the tabs already placed (if on none, on the first). Each one as (its outline, the side it folds on, how
+    it folds there: as the body turns at that edge, + mountain, − valley, seen from here)."""
     from .unrolling import _triangles_cross
     laid = _triangles(net["polygons"])
     gap = 1e-7 * net["size"]
     tabs = []
-    for g1, s1, g2, s2 in net["cuts"]:
-        options = [_tab(s, _away(net, g, s), width, angle) for g, s in ((g1, s1), (g2, s2))]
+    for (g1, s1, g2, s2), turn in zip(net["cuts"], net["cut_turns"]):
+        options = [(_tab(s, _away(net, g, s), width, angle), s) for g, s in ((g1, s1), (g2, s2))]
         chosen = options[0]
-        for tab in options:
-            mine = _triangles([tab])
-            if not _triangles_cross(mine, laid, gap):
-                chosen = tab
+        for tab, side in options:
+            if not _triangles_cross(_triangles([tab]), laid, gap):
+                chosen = (tab, side)
                 break
-        tabs.append(chosen)
-        laid = np.concatenate([laid, _triangles([chosen])])
+        tabs.append((chosen[0], chosen[1], turn))
+        laid = np.concatenate([laid, _triangles([chosen[0]])])
     return tabs
 
 
@@ -205,11 +208,47 @@ def _folded(net: dict, moment: float, seen_from: str) -> list[np.ndarray]:
     return out
 
 
+def _outside_strips(seg: np.ndarray, strips: list[np.ndarray], gap: float) -> list[np.ndarray]:
+    """The parts of a segment outside some convex 2D outlines (those that only run along their edge stay)."""
+    a, d = seg[0], seg[1] - seg[0]
+    inside = []
+    for q in strips:
+        x, y = q[:, 0], q[:, 1]
+        turn = 1.0 if (x * np.roll(y, -1) - np.roll(x, -1) * y).sum() > 0 else -1.0
+        enter, leave = 0.0, 1.0
+        for p0, p1 in zip(q, np.roll(q, -1, axis=0)):
+            e = p1 - p0
+            inward = np.array([-e[1], e[0]]) * turn / max(float(np.linalg.norm(e)), 1e-300)
+            start, rate = float((a - p0) @ inward) - gap, float(d @ inward)
+            if abs(rate) < 1e-15:
+                if start <= 0:                         # parallel, on its edge or outside: not inside
+                    enter, leave = 1.0, 0.0
+                    break
+                continue
+            t = -start / rate
+            if rate > 0:
+                enter = max(enter, t)
+            else:
+                leave = min(leave, t)
+        if leave - enter > 1e-9:
+            inside.append((enter, leave))
+    kept, at = [], 0.0
+    for enter, leave in sorted(inside):
+        if enter > at + 1e-9:
+            kept.append((at, enter))
+        at = max(at, leave)
+    if at < 1 - 1e-9:
+        kept.append((at, 1.0))
+    return [np.array([a + d * t0, a + d * t1]) for t0, t1 in kept]
+
+
 def _grooves(nets: list[dict], depth: float, seen_from: str, name: str | None) -> Data:
     """The V-groove of each valley fold (seen from here: the side where the fold closes, the one the machine cuts):
-    its two edges, `2 · depth · tan(turn / 2)` apart, so that its walls close on each other when folded."""
+    its two edges, `2 · depth · tan(turn / 2)` apart, so that its walls close on each other when folded; where two
+    grooves meet, their edges stop at each other."""
     lines, mountains = [], 0
     for net in nets:
+        strips, edges = [], []
         for _, (_, seg, angle) in sorted(net["hinges"].items()):
             if angle >= 0:
                 mountains += 1
@@ -217,7 +256,13 @@ def _grooves(nets: list[dict], depth: float, seen_from: str, name: str | None) -
             half = depth * np.tan(abs(angle) / 2)
             d = seg[1] - seg[0]
             across = np.array([-d[1], d[0]]) / max(float(np.linalg.norm(d)), 1e-300)
-            lines += [seg + across * half, seg - across * half]
+            strips.append(np.array([seg[0] - across * half, seg[1] - across * half, seg[1] + across * half,
+                                    seg[0] + across * half]))
+            edges += [(len(strips) - 1, seg + across * half), (len(strips) - 1, seg - across * half)]
+        # Where two grooves meet (the corner of a box), each edge stops at the other groove: the outline of the two
+        # together, without the edges of one crossing the other.
+        for own, edge in edges:
+            lines += _outside_strips(edge, [q for k, q in enumerate(strips) if k != own], 1e-9 * net["size"])
     if not lines:
         raise ShapeError(tr('There are no V-grooves seen from the {side}: a groove is cut where the fold closes, on '
                             'its valleys. Try seen from the {other}.').format(
@@ -235,11 +280,12 @@ def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', mome
     **folds** (each hinge, a line), **mountain** and **valley** (only those that fold each way, seen from
     `seen_from`), **angles** (how many degrees each fold turns, in the order of «folds»: + mountain, − valley),
     **grooves** (the V-grooves of the valley folds, for a board `thickness` thick that keeps a `skin` uncut: the
-    two edges of each groove, as wide as the fold turns), **tabs** (the glue tabs, closed), **numbers** (the number of each joint on its two sides, to engrave) or
-    **folded** (the net folded `moment` of the way: 0 flat, 1 the body). `seen_from`: **outside** (the face that will
-    be seen, the printed one) or **inside**. `place`: **in a row** or **in place**, as in Unroll. `tabs`: **no tabs** or
-    **one per joint** (`tab_width` wide, its ends leaning in at `tab_angle` degrees): the outline goes round them.
-    `number`: the height of the numbers."""
+    edges of each groove, as wide as the fold turns), **tabs** (the glue tabs, closed), **numbers** (the number of
+    each joint on its two sides, to engrave) or **folded** (the net folded `moment` of the way: 0 flat, 1 the body).
+    `seen_from`: **outside** (the face that will be seen, the printed one) or **inside**. `place`: **in a row** or
+    **in place**, as in Unroll. `tabs`: **no tabs** or **one per joint** (`tab_width` wide, its ends leaning in at
+    `tab_angle` degrees): the outline goes round them, and the folds (after those of the net) mark where each one
+    folds. `number`: the height of the numbers."""
     if geometry.kind is None or geometry.kind.faces is None or geometry.kind.curve:
         raise ShapeError(tr('«{name}» should be a body with flat faces (a box, a prism, a pyramid).').format(
             name=geometry._name()))
@@ -273,10 +319,14 @@ def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', mome
     for x in pieces:
         net, free_x = _a_net(x, seen_from, place, free_x, spacing)
         nets.append(net)
+    flaps = [_tabs(net, tab_width, tab_angle) if tabs != 'no tabs' and what in WITH_TABS else [] for net in nets]
     if what == 'grooves':
         return _grooves(nets, thickness - skin, seen_from, name)
     if what in ('folds', 'mountain', 'valley', 'angles'):
-        hinges = [hinge for net in nets for _, hinge in sorted(net["hinges"].items())]
+        # Each net's folds, and then where its tabs fold (a tab on paper is scored too, or it folds crooked).
+        hinges = [hinge for net, f in zip(nets, flaps)
+                  for hinge in [h for _, h in sorted(net["hinges"].items())]
+                  + [(None, side, turn) for _, side, turn in f]]
         if not hinges:
             raise ShapeError(tr('There are no folds: the body is a single face.'))
         if what == 'angles':
@@ -295,12 +345,11 @@ def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', mome
         # In the cutting file, marked, never cut through: every fold scored; mountain and valley as in origami.
         result.operation = {'folds': 'score', 'mountain': 'mountain', 'valley': 'valley'}[what]
         return result
-    flaps = [_tabs(net, tab_width, tab_angle) if tabs != 'no tabs' else [] for net in nets]
     if what == 'tabs':
         if not any(flaps):
             raise ShapeError(tr('There are no tabs: choose «one per joint» in tabs.') if tabs == 'no tabs' else
                              tr('There are no tabs: the net opens no joint.'))
-        rings = [np.column_stack([t, np.zeros(len(t))]) for f in flaps for t in f]
+        rings = [np.column_stack([t, np.zeros(len(t))]) for f in flaps for t, _, _ in f]
         more = max(len(r) for r in rings)
         rings = [np.vstack([r, np.repeat(r[-1:], more - len(r), axis=0)]) for r in rings]
         return Data(np.stack(rings), ("tab",), name, kind=CLOSED_CURVE)
@@ -318,7 +367,7 @@ def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', mome
         result.operation = 'engrave'
         return result
     if what == 'outline':
-        outlines = [_polygons_outline(net["polygons"] + f, net["size"]) if f else net["outline"]
+        outlines = [_polygons_outline(net["polygons"] + [t for t, _, _ in f], net["size"]) if f else net["outline"]
                     for net, f in zip(nets, flaps)]
         curves = [np.column_stack([c, np.zeros(len(c))]) for o in outlines for c in o]
         more = max(len(c) for c in curves)

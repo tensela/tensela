@@ -16427,8 +16427,8 @@
         "sin pestañas",
         "una por unión"
        ],
-       "help_en": "no tabs · one per joint: a glue tab on one of the two sides of each edge the net opens (where it lands on nothing else); the outline goes round them",
-       "help_es": "sin pestañas · una por unión: una pestaña de pegado en uno de los dos lados de cada arista que la red abre (donde no pisa nada); el contorno las rodea",
+       "help_en": "no tabs · one per joint: a glue tab on one of the two sides of each edge the net opens (where it lands on nothing else); the outline goes round them, and the folds mark where they fold (give the outline and the folds the same tabs)",
+       "help_es": "sin pestañas · una por unión: una pestaña de pegado en uno de los dos lados de cada arista que la red abre (donde no pisa nada); el contorno las rodea, y los pliegues marcan dónde se doblan (pon las mismas pestañas en el contorno y en los pliegues)",
        "advanced": false,
        "from": []
       },
