@@ -268,8 +268,11 @@ def msix(folder: Path, version: str) -> Path:
     (layout / "AppxManifest.xml").write_text(manifest, encoding="utf-8")
     target = BUILD / f"Tensela-{version}-windows-x64.msix"
     target.unlink(missing_ok=True)
-    subprocess.run([str(windows_kit_tool("makeappx.exe")), "pack", "/o", "/h", "SHA256", "/d", str(layout),
-                    "/p", str(target)], check=True, stdout=subprocess.DEVNULL)
+    packed = subprocess.run([str(windows_kit_tool("makeappx.exe")), "pack", "/o", "/h", "SHA256", "/d", str(layout),
+                             "/p", str(target)], capture_output=True, text=True)
+    if packed.returncode != 0:                        # what makeappx says is the reason: shown only then (it is long)
+        print(packed.stdout[-6000:], packed.stderr[-3000:], sep="\n")
+        raise SystemExit("makeappx could not pack the MSIX")
     say(f"{target} ({target.stat().st_size / 1e6:.0f} MB, as {identity['name']}), SHA-256 {sha256(target)}")
     return target
 
