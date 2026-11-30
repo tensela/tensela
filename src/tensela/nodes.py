@@ -2399,9 +2399,9 @@ _register(NodeType(
 
 _register(NodeType(
     'Project', 'Transform',
-    (Input('geometry'), Input('amplitude', 0.0, help='at what height it ends up (0: the ground)')),
+    (Input('geometry'), Input('at_height', 0.0, help='at what height it ends up (0: the ground)')),
     'geometry',
-    lambda geometry, amplitude, name: geo.project(geometry, amplitude, name),
+    lambda geometry, at_height, name: geo.project(geometry, at_height, name),
     'Brings the geometry to a height, flat: its footprint on the ground (or on another horizontal plane).',
     ("Project", "Huella", "Aplanar", "Al suelo"),
 ))

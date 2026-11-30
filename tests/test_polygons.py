@@ -172,3 +172,24 @@ def test_drawn_curve_from_an_old_file(tmp_path):
     assert g.nodes["c"].inputs["degree"] == 1 and g.value("c").kind.curve
 
 
+
+
+def test_project_reads_its_old_input_name(tmp_path):
+    """Project's height was called «amplitude» (and «altura» before that): files and sliders of before still open,
+    with the input of now, «at height»."""
+    import json
+    from tensela import project_file
+    content = {"tensela": 1,
+               "nodes": {"line": {"type": "Line", "from": [0, 0, 0], "to": [1, 0, 2]},
+                         "footprint": {"type": "Project", "geometry": {"node": "line"}, "amplitude": 3.0}},
+               "controls": [{"value": "footprint.amplitude", "min": 0, "max": 10}]}
+    path = tmp_path / "old.tela"
+    path.write_text(json.dumps(content))
+    p = project_file.open_(path)
+    assert p.graph.nodes["footprint"].inputs["at_height"] == 3.0
+    assert p.controls[0].input_ == "at_height"
+    assert np.allclose(np.asarray(p.graph.value("footprint").values)[..., 2], 3.0)
+    spanish = {"tensela": 1, "nodes": {"line": {"type": "Line", "from": [0, 0, 0], "to": [1, 0, 2]},
+                                       "f": {"type": "Proyectar", "geometria": {"node": "line"}, "altura": 1.5}}}
+    path.write_text(json.dumps(spanish))
+    assert project_file.open_(path).graph.nodes["f"].inputs["at_height"] == 1.5

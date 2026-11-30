@@ -115,14 +115,14 @@ give a **centre**.
 **What for.** To bring a geometry flat to a height: its footprint on the ground, or on another level.
 
 **How.** Connect the geometry. It comes down flat to the ground; to flatten it at another level, write that height in
-**amplitude**.
+**at height**.
 
 **What it does.**
 
 | Input | What it means |
 |---|---|
 | **geometry** | what is flattened |
-| **amplitude** | the height it ends up at (`0`: the ground) |
+| **at height** | the height it ends up at (`0`: the ground) |
 
 **Tips.**
 - **The footprint of a building**, to measure it or to draw the site plan: Project its volume and take its

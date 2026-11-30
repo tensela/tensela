@@ -2944,7 +2944,7 @@ def coordinate(points: Data, axis: str = "z", name: str | None = None) -> Data:
     return Data(points.values[..., k], points.levels, name, points.variables, points.starts, holes=points.holes)
 
 
-def project(geometry: Data, amplitude=0.0, name: str | None = None) -> Data:
+def project(geometry: Data, at_height=0.0, name: str | None = None) -> Data:
     """Takes each vertex to a height (*Project* to a horizontal plane): the footprint of a shape on the ground."""
     _require_geometry(geometry)
 
@@ -2953,7 +2953,7 @@ def project(geometry: Data, amplitude=0.0, name: str | None = None) -> Data:
         output[..., 2] = np.asarray(h, dtype=float)[(...,) + (None,) * (g.ndim - 1 - np.ndim(h))]
         return output
 
-    return apply(to_elevation, geometry, _data(amplitude), name=name, kind=geometry.kind)
+    return apply(to_elevation, geometry, _data(at_height), name=name, kind=geometry.kind)
 
 
 def join(a: Data, b: Data, level: str = "part", name: str | None = None, *more: Data | None) -> Data:

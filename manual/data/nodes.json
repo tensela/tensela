@@ -14084,8 +14084,8 @@
        ]
       },
       {
-       "en": "amplitude",
-       "es": "altura",
+       "en": "at height",
+       "es": "a la altura",
        "value_en": "0",
        "value_es": "0",
        "required": false,

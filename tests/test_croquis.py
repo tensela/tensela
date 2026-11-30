@@ -47,6 +47,22 @@ def test_a_curved_surface_has_soft_edges():
     assert len(hard) < len(soft)           # only the edges are hard
 
 
+@pytest.mark.parametrize("sides, hard_seams", [(64, 0), (12, 12), (6, 6)])
+def test_the_facets_of_a_curve_are_soft_and_true_corners_hard(sides, hard_seams):
+    """A slab with rounded corners or a cylinder, extruded: its facets turn a few degrees, and the seams between them
+    are only drawn on the silhouette (in a DXF of what is seen they made rows of short ticks). A column of twelve
+    sides or a hexagon keeps its corners."""
+    from tensela.geometry import CLOSED_CURVE, extrude
+    a = np.linspace(0, 2 * np.pi, sides, endpoint=False)
+    ring = Data(np.column_stack([np.cos(a), np.sin(a), np.zeros(sides)]), (), "ring", kind=CLOSED_CURVE)
+    body = extrude(ring, (0, 0, 3), caps=True)
+    _, hard, soft, normals = geometry_of(body)
+    vertical = np.abs(hard[:, 1, 2] - hard[:, 0, 2]) > 1e-9
+    assert int(vertical.sum()) == hard_seams
+    assert len(soft) == sides - hard_seams and normals.shape == (len(soft), 2, 3)
+    assert (np.einsum("ij,ij->i", normals[:, 0], normals[:, 1]) > 0).all()    # turned the same way
+
+
 def test_the_transparent_does_not_cover():
     view = SketchView([("vidrio", rectangle(1, 1), {"opacity": 0.5}),
                           ("muro", prism(1, 1, 1), {})], _camera())

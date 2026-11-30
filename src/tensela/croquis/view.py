@@ -10,7 +10,9 @@ The edges come from the kind of each geometry:
 - between two faces on the same plane (the front of a frame made of four trapezoids) there is no line: a hand does
   not draw it;
 - on a surface (grid of points) the inner edges are soft;
-- the others (edges of a box, of a panel, of a frame) are hard;
+- on a mesh, those between faces that turn less than `SMOOTH_DEGREES` are soft too: the facets of a curve (the
+  rounded corners of a slab, a cylinder), which a hand draws only on the silhouette;
+- the others (edges of a box, of a panel, of a frame, of a column with twelve sides) are hard;
 - the curves are hard edges, without triangles (they cover nothing).
 
 The transparent (opacity < 1, a glass) does not cover: its edges and what is behind are seen.
@@ -23,6 +25,10 @@ from ..data import Data
 
 #: Two faces whose normals differ less than this (in degrees) are on the same plane.
 COPLANAR_DEGREES = 1.0
+#: On a mesh, two faces that turn less than this (in degrees) are facets of one curved face: the edge between them is
+#: soft. A curve is drawn with 64 points a turn (some 6° from facet to facet); a box turns 90°, a hexagon 60°, a column
+#: of twelve sides 30°: those stay hard.
+SMOOTH_DEGREES = 20.0
 
 
 class _Vector:
@@ -193,6 +199,7 @@ def geometry_of(data: Data):
             neighbours.setdefault(tuple(sorted((c[i], c[(i + 1) % len(c)]))), []).append(k)
     surface = data.kind.grid is not None
     threshold = np.cos(np.radians(COPLANAR_DEGREES))
+    smooth = np.cos(np.radians(SMOOTH_DEGREES))
     hard, soft, n_soft = [], [], []
     for (a, b), fs in neighbours.items():
         run = np.stack([v[:, a], v[:, b]], axis=1)                          # piezas × 2 × 3
@@ -207,7 +214,13 @@ def geometry_of(data: Data):
             n_soft.append(np.stack([na, nb], axis=1)[~plane])
             # On a surface, a fold on the same plane is not drawn either.
         else:
-            hard.append(run[~plane])
+            # The facets of a curve: soft, with their normals turned the same way (a mesh may have its faces turned
+            # either way, and the silhouette is where one looks at the eye and the other does not).
+            curved = ~plane & (cosine >= smooth)
+            nb = np.where((np.einsum("ij,ij->i", na, nb) < 0)[:, None], -nb, nb)
+            soft.append(run[curved])
+            n_soft.append(np.stack([na, nb], axis=1)[curved])
+            hard.append(run[~plane & ~curved])
     def join(parts, shape=(0, 2, 3)):
         return np.concatenate(parts) if parts else np.empty(shape)
     hard = join(hard)

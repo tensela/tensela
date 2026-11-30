@@ -115,14 +115,14 @@ una superficie, una pieza a lo largo de una curva. Conserva forma y tamaño.
 
 **Para qué.** Llevar una geometría plana a una altura: su huella en el suelo, o en otro nivel.
 
-**Cómo.** Conecta la geometría. Baja plana al suelo; para aplanarla en otro nivel, escribe esa altura en **altura**.
+**Cómo.** Conecta la geometría. Baja plana al suelo; para aplanarla en otro nivel, escribe esa altura en **a la altura**.
 
 **Qué hace.**
 
 | Entrada | Qué quiere decir |
 |---|---|
 | **geometría** | lo que se aplana |
-| **altura** | la altura a la que queda (`0`: el suelo) |
+| **a la altura** | la altura a la que queda (`0`: el suelo) |
 
 **Trucos.**
 - **La huella de un edificio**, para medirla o para dibujar la planta de ubicación: proyecta su volumen y saca su

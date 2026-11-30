@@ -470,6 +470,7 @@ OLD_INPUTS = {
                                        else ("those that don't" if v is True or v == "sí" else 'those that do')),
     ("Text", "letter"): lambda v: ("lettering", v),
     ("Numbers and sheets", "letter"): lambda v: ("lettering", v),
+    ("Project", "amplitude"): lambda v: ("at_height", v),
 }
 
 
@@ -657,6 +658,8 @@ def _control_de_json(graph: Graph, c: dict) -> Control:
         raise ShapeError(tr('Control “{key}” refers to “{node}”, which does not exist.').format(
                                key=key, node=node))
     n = graph.nodes[node]
+    if (n.kind.name, input_) in OLD_INPUTS:                          # an input that changed name
+        input_ = OLD_INPUTS[n.kind.name, input_](None)[0]
     if not any(e.name == input_ for e in n.kind.inputs):            # an old Spanish name
         input_, _ = input_in_english(n.kind.name, input_, None)
     n.kind.input_(input_)  # a clear error if it does not exist
