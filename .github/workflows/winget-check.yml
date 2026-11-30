@@ -40,6 +40,12 @@ jobs:
           Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer" SmartScreenEnabled "Off"
           New-Item "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Force | Out-Null
           Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" EnableSmartScreen 0 -Type DWord
+          # And without the «from the internet» mark on what is downloaded (the one Winget puts).
+          foreach ($root in "HKCU:", "HKLM:") {
+            $key = "$root\Software\Microsoft\Windows\CurrentVersion\Policies\Attachments"
+            New-Item $key -Force | Out-Null
+            Set-ItemProperty $key SaveZoneInformation 1 -Type DWord
+          }
 
       - name: Install from them, as a person would
         shell: pwsh
