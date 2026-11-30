@@ -36,7 +36,8 @@ a facade.
 
 **What for.** A fin, a beam, a brick, a block that you repeat many times.
 
-**How.** Write its **width**, **depth** and **height**, then take it where you want with **Place** or **Move**.
+**How.** Write its **width**, **depth** and **height**. Its **centre** says where it goes; to repeat it on many
+points, **Place**.
 
 **What it does.**
 
@@ -45,11 +46,14 @@ a facade.
 | **width** | along X |
 | **depth** | along Y |
 | **height** | along Z, upwards |
+| **centre** | where its middle goes (`0 0 0` by default); several points give several boxes |
 
 **Tips.**
-- A Box is **centred on the origin**, so when **Place** turns it, it turns around its own middle: just right for
-  sun fins.
-- For a building that sits on a corner, use a **Prism** instead.
+- A Box is **centred on its centre**, the origin by default, so when **Place** turns it, it turns around its own
+  middle: just right for sun fins.
+- To stand it on the ground at the origin, its centre at half its height: `0 0 3` for a box 6 m high.
+- For a building that sits on a corner, use a **Prism** instead. See
+  [Where things are](/manual/key-ideas/where-things-are/).
 
 ## Prism
 

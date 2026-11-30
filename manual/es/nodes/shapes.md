@@ -38,8 +38,8 @@ una fachada.
 
 **Para qué.** Un quiebrasol, una viga, un ladrillo, un bloque que repites muchas veces.
 
-**Cómo.** Escribe su **ancho**, su **fondo** y su **alto**, y después llévala donde quieras con **Colocar** o
-**Mover**.
+**Cómo.** Escribe su **ancho**, su **fondo** y su **alto**. Su **centro** dice dónde va; para repetirla en muchos
+puntos, **Colocar**.
 
 **Qué hace.**
 
@@ -48,11 +48,14 @@ una fachada.
 | **ancho** | en X |
 | **fondo** | en Y |
 | **alto** | en Z, hacia arriba |
+| **centro** | dónde va su centro (`0 0 0` de fábrica); varios puntos dan varias cajas |
 
 **Trucos.**
-- Una Caja está **centrada en el origen**, así que cuando **Colocar** la gira, gira sobre su propio centro: justo lo
-  que necesita un quiebrasol.
-- Para un edificio que se apoya en una esquina, usa mejor un **Prisma**.
+- Una Caja está **centrada en su centro**, el origen de fábrica, así que cuando **Colocar** la gira, gira sobre su
+  propio centro: justo lo que necesita un quiebrasol.
+- Para apoyarla en el suelo en el origen, su centro a la mitad de su alto: `0 0 3` para una caja de 6 m de alto.
+- Para un edificio que se apoya en una esquina, usa mejor un **Prisma**. Mira
+  [Dónde queda cada cosa](/es/manual/key-ideas/where-things-are/).
 
 ## Prisma
 

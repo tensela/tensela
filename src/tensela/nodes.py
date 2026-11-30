@@ -429,10 +429,13 @@ _register(NodeType(
 
 _register(NodeType(
     'Box', 'Shapes',
-    (Input('width', 2.0), Input('depth', 2.0), Input('height', 2.0)),
+    (Input('width', 2.0), Input('depth', 2.0), Input('height', 2.0),
+     Input('centre', (0.0, 0.0, 0.0), help='where its middle goes (the origin by default): centred, it turns about its '
+                                           'own middle when Place puts it somewhere · to stand on the ground from a '
+                                           'corner, a Prism')),
     'box',
-    lambda width, depth, height, name: geo.box(width, depth, height, name),
-    'A box centred on the origin.',
+    lambda width, depth, height, centre, name: geo.box(width, depth, height, name, centre),
+    'A box centred on a point (the origin by default).',
     ("Prisma", "Bloque", "Quiebrasol", "Lama"),
 ))
 

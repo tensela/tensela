@@ -2296,10 +2296,10 @@
      "en": "Box",
      "es": "Caja",
      "slug": "box",
-     "help_en": "A box centred on the origin",
-     "help_es": "Una caja centrada en el origen",
-     "about_en": "A box centred on the origin.",
-     "about_es": "Una caja centrada en el origen.",
+     "help_en": "A box centred on a point (the origin by default)",
+     "help_es": "Una caja centrada en un punto (el origen, de fábrica)",
+     "about_en": "A box centred on a point (the origin by default).",
+     "about_es": "Una caja centrada en un punto (el origen, de fábrica).",
      "image": true,
      "output_en": "box",
      "output_es": "caja",
@@ -2375,6 +2375,19 @@
          "count": 3
         }
        ]
+      },
+      {
+       "en": "centre",
+       "es": "centro",
+       "value_en": "0 0 0",
+       "value_es": "0 0 0",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "where its middle goes (the origin by default): centred, it turns about its own middle when Place puts it somewhere · to stand on the ground from a corner, a Prism",
+       "help_es": "dónde va su centro (el origen, de fábrica): centrada, gira sobre su propio centro cuando Colocar la pone en algún lugar · para apoyarla en el suelo desde una esquina, un Prisma",
+       "advanced": false,
+       "from": []
       }
      ],
      "goes": [

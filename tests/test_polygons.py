@@ -193,3 +193,14 @@ def test_project_reads_its_old_input_name(tmp_path):
                                        "f": {"type": "Proyectar", "geometria": {"node": "line"}, "altura": 1.5}}}
     path.write_text(json.dumps(spanish))
     assert project_file.open_(path).graph.nodes["f"].inputs["at_height"] == 1.5
+
+
+def test_a_box_goes_where_its_centre_is():
+    from tensela.geometry import box, point
+    from tensela.data import Data
+    b = np.asarray(box(4, 3, 6).values)
+    assert np.allclose(b.min(axis=0), [-2, -1.5, -3]) and np.allclose(b.max(axis=0), [2, 1.5, 3])   # as before
+    on_ground = np.asarray(box(4, 3, 6, centre=(10, 0, 3)).values)
+    assert np.allclose(on_ground.min(axis=0), [8, -1.5, 0]) and np.allclose(on_ground.max(axis=0), [12, 1.5, 6])
+    row = box(1, 1, 1, centre=point(Data(np.array([0.0, 5.0, 10.0]), ("fin",)), 0, 0))
+    assert row.shape == "aleta 3" and np.allclose(np.asarray(row.values)[:, :, 0].mean(axis=1), [0, 5, 10])

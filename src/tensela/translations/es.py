@@ -47,7 +47,6 @@ TEXTS = {
     '1: polyline with corners; 3: smooth curve; up to 5: tauter': '1: polilínea con esquinas; 3: curva suave; hasta 5: más tensa',
     '1: the polyline of the points; 2: arcs; 3: smooth; up to 7: tauter': '1: la polilínea de los puntos; 2: arcos; 3: suave; hasta 7: más tensa',
     '3D view': 'Vista 3D',
-    'A box centred on the origin.': 'Una caja centrada en el origen.',
     'A calculation with a … h, as in a spreadsheet (angles in degrees). Variables e … h appear when you use them.': 'Una cuenta con a … h, como en una hoja de cálculo (ángulos en grados). Las variables e … h aparecen al usarlas.',
     'A circle with its centre, or tangent to a curve; with a second radius, an ellipse.': 'Un círculo con su centro, o tangente a una curva; con un segundo radio, una elipse.',
     'A circular arc: through three points, with its centre, radius and angles, or leaving tangent to a direction.': 'Un arco de círculo: por tres puntos, con su centro, radio y ángulos, o saliendo tangente a una dirección.',
@@ -3703,4 +3702,8 @@ TEXTS = {
         'sin pestañas · una por unión: una pestaña de pegado en uno de los dos lados de cada arista que la red abre (donde no pisa nada); el contorno las rodea, y los pliegues marcan dónde se doblan (pon las mismas pestañas en el contorno y en los pliegues)',
     'at height':
         'a la altura',
+    'A box centred on a point (the origin by default).':
+        'Una caja centrada en un punto (el origen, de fábrica).',
+    'where its middle goes (the origin by default): centred, it turns about its own middle when Place puts it somewhere · to stand on the ground from a corner, a Prism':
+        'dónde va su centro (el origen, de fábrica): centrada, gira sobre su propio centro cuando Colocar la pone en algún lugar · para apoyarla en el suelo desde una esquina, un Prisma',
 }

@@ -117,18 +117,21 @@ def rectangle(width, height, origin=(0.0, 0.0, 0.0), plane: str = 'plan',
                    name=name, kind=RECTANGLE)
 
 
-def box(width, depth, height, name: str | None = None) -> Data:
-    """A box centred on the origin: `width` in X, `depth` in Y, `height` in Z."""
+def box(width, depth, height, name: str | None = None, centre=(0.0, 0.0, 0.0)) -> Data:
+    """A box centred on `centre` (the origin by default): `width` in X, `depth` in Y, `height` in Z. Centred, it turns
+    about its own middle when Place puts it somewhere (a fin, a louvre); a volume that stands on the ground from a
+    corner is a Prism."""
     signs = np.array([
         [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
         [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1],
     ]) / 2
 
-    def vertices(a, f, h):
+    def vertices(a, f, h, c):
         measures = np.stack(np.broadcast_arrays(a, f, h), axis=-1)
-        return signs * measures[..., None, :]
+        return signs * measures[..., None, :] + c[..., None, :]
 
-    return apply(vertices, _data(width), _data(depth), _data(height), name=name, kind=BOX)
+    return apply(vertices, _data(width), _data(depth), _data(height), _point(centre, "centre"), name=name,
+                 kind=BOX)
 
 
 #: Bounding box: around everything, or around each element.

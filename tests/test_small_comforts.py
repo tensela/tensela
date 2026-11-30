@@ -81,10 +81,11 @@ def run():
     p.controls = []                                   # (opened without sliders, it makes them: removed, as in test 99)
     w._create_controls()
     # 2.6: nothing moves the volume; the values it depends on are offered as sliders
-    assert [(n, i) for n, i, _ in values_of(p, "volume")] == [("box", "width"), ("box", "depth"), ("box", "height")]
+    assert [(n, i) for n, i, _ in values_of(p, "volume")] == [("box", "width"), ("box", "depth"), ("box", "height"),
+                                                              ("box", "centre")]
     w.open_search("volume"); app.processEvents()
     d = w._search_dialog
-    assert d.offer.isVisible() and d.sliders.count() == 3 and not d.start.isEnabled()
+    assert d.offer.isVisible() and d.sliders.count() == 4 and not d.start.isEnabled()
     from PySide6.QtCore import Qt
     d.sliders.item(0).setCheckState(Qt.CheckState.Checked)
     d._make_sliders(); app.processEvents()
