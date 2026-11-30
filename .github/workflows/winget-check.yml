@@ -31,6 +31,16 @@ jobs:
           winget validate --manifest "packaging\winget\${{ inputs.version }}"
           if ($LASTEXITCODE -ne 0) { throw "the manifests are not valid" }
 
+      - name: SmartScreen off, only on this throwaway machine
+        shell: pwsh
+        run: |
+          # Winget marks what it downloads as «from the internet», and SmartScreen stops an installer without a
+          # signature until someone clicks «Run anyway»: here nobody would. A person installing with Winget sees
+          # that warning too, as when downloading it by hand.
+          Set-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer" SmartScreenEnabled "Off"
+          New-Item "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" -Force | Out-Null
+          Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\System" EnableSmartScreen 0 -Type DWord
+
       - name: Install from them, as a person would
         shell: pwsh
         timeout-minutes: 10
