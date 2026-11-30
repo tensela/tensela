@@ -36,9 +36,27 @@ jobs:
         timeout-minutes: 10
         run: |
           winget settings --enable LocalManifestFiles
-          winget install --manifest "packaging\winget\${{ inputs.version }}" --silent --disable-interactivity `
-            --accept-package-agreements --accept-source-agreements
-          if ($LASTEXITCODE -ne 0) { throw "winget could not install it ($LASTEXITCODE)" }
+          $log = Join-Path $env:RUNNER_TEMP "inno.log"
+          $wargs = "install", "--manifest", "packaging\winget\${{ inputs.version }}", "--silent",
+                  "--disable-interactivity", "--accept-package-agreements", "--accept-source-agreements",
+                  "--verbose-logs", "--custom", "/LOG=`"$log`""
+          $winget = Start-Process winget -ArgumentList $wargs -PassThru -NoNewWindow
+          if (-not $winget.WaitForExit(240000)) {
+            # Stuck: what is running, what the installer wrote, and what the screen shows.
+            Get-Process | Where-Object { $_.Name -match "setup|\.tmp|Tensela|smartscreen|winget|AppInstaller" } |
+              Format-Table Name, Id, StartTime -AutoSize | Out-String | Write-Host
+            if (Test-Path $log) { Get-Content $log -Tail 40 | Write-Host } else { "no installer log" }
+            Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            New-Item -ItemType Directory -Force out | Out-Null
+            $img.Save("out\\stuck.png")
+            Copy-Item $log out -ErrorAction SilentlyContinue
+            Copy-Item "$env:LOCALAPPDATA\Packages\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe\LocalState\DiagOutputDir\*" out -ErrorAction SilentlyContinue
+            throw "winget is still installing after 4 minutes"
+          }
+          if ($winget.ExitCode -ne 0) { throw "winget could not install it ($($winget.ExitCode))" }
           $exe = Join-Path $env:LOCALAPPDATA "Programs\Tensela\Tensela.exe"
           if (-not (Test-Path $exe)) { throw "Tensela.exe is not where it should be: $exe" }
           "installed: $exe"
@@ -53,3 +71,11 @@ jobs:
           $exe = Join-Path $env:LOCALAPPDATA "Programs\Tensela\Tensela.exe"
           if (Test-Path $exe) { throw "Tensela.exe is still there after uninstalling" }
           "uninstalled"
+
+      - name: What it left (when something went wrong)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: winget-check
+          path: out
+          if-no-files-found: ignore
