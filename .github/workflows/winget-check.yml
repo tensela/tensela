@@ -1,0 +1,53 @@
+name: Check the Winget manifests
+
+# Before sending the manifests of a version to microsoft/winget-pkgs: Winget itself validates them, installs Tensela
+# from them on a clean Windows (the installer published on GitHub, checked by its fingerprint), and uninstalls it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version (packaging/winget/<version>)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Winget is there
+        shell: pwsh
+        run: |
+          winget --version
+          if ($LASTEXITCODE -ne 0) { throw "winget is not on this machine" }
+
+      - name: Validate the manifests
+        shell: pwsh
+        run: |
+          winget validate --manifest "packaging\winget\${{ inputs.version }}"
+          if ($LASTEXITCODE -ne 0) { throw "the manifests are not valid" }
+
+      - name: Install from them, as a person would
+        shell: pwsh
+        run: |
+          winget settings --enable LocalManifestFiles
+          winget install --manifest "packaging\winget\${{ inputs.version }}" --silent --disable-interactivity `
+            --accept-package-agreements --accept-source-agreements
+          if ($LASTEXITCODE -ne 0) { throw "winget could not install it ($LASTEXITCODE)" }
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\Tensela\Tensela.exe"
+          if (-not (Test-Path $exe)) { throw "Tensela.exe is not where it should be: $exe" }
+          "installed: $exe"
+
+      - name: Winget sees it installed, and uninstalls it
+        shell: pwsh
+        run: |
+          winget list --id Tensela.Tensela --exact --disable-interactivity --accept-source-agreements
+          winget uninstall --manifest "packaging\winget\${{ inputs.version }}" --silent --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget could not uninstall it ($LASTEXITCODE)" }
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\Tensela\Tensela.exe"
+          if (Test-Path $exe) { throw "Tensela.exe is still there after uninstalling" }
+          "uninstalled"
