@@ -290,6 +290,20 @@ def test_the_grooves_go_where_the_fold_closes():
         fold_net(box, 'grooves', 'inside', thickness=0.005, skin=0.005)
 
 
+@pytest.mark.parametrize("name", ["caja", "prisma", "pirámide"])
+def test_folded_in_place_lands_on_the_body_and_does_not_jump(name):
+    """With «in place», the net folded all the way lies on the body itself (where it is, as it is turned); so a change
+    of the body does not make the folded net jump around."""
+    s = bodies().value(name)
+    body = corners(s)
+    for seen_from in ("outside", "inside"):
+        folded = corners(fold_net(s, 'folded', seen_from, 1.0, place='in place'))
+        assert np.min(np.linalg.norm(folded[:, None] - body[None], axis=-1), axis=1).max() < 1e-9
+    flat = np.asarray(fold_net(s, 'folded', 'outside', 0.0, place='in place').values).reshape(-1, 3)
+    span = np.ptp(flat, axis=0)
+    assert np.sort(span)[0] < 1e-9                                   # open, it is flat (on the plane of its first face)
+
+
 def test_without_tabs_it_says_how_to_have_them():
     with pytest.raises(ShapeError, match="una por unión"):
         fold_net(bodies().value("caja"), 'tabs')

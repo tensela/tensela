@@ -16,7 +16,7 @@ TEMPLATES = Path(__file__).resolve().parent.parent / "src" / "tensela" / "templa
 
 def test_every_recipe_is_there_with_its_picture_and_opens():
     from tensela.ui.start import RECIPES
-    assert len(RECIPES) == 9
+    assert len(RECIPES) == 10
     for stem, _title, _line in RECIPES:
         assert (TEMPLATES / f"{stem}.png").is_file(), stem
         project = open_(str(TEMPLATES / f"{stem}.tela"))
@@ -73,7 +73,7 @@ def run():
     w.show_start(); app.processEvents()
     screen = w._start_screen
     assert [c.title for c in screen.recent_cards] == ["roof"]
-    assert len(screen.recipe_cards) == 9
+    assert len(screen.recipe_cards) == 10
     # A recipe: a new tab, without a name, not among the recent ones.
     screen.recipe_cards[3].click(); settle()
     assert w.tabs.count() == 2 and w.filepath is None and w.project.graph.nodes

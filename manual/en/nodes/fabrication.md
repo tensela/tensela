@@ -138,7 +138,8 @@ a paper model, **tabs** *one per joint* on the outline, and a second node with *
   are all valleys. A concave body (an L in plan) has both.
 - *angles* is 90 on every fold of a box, more on a steep pyramid: thick boards will need it, since the groove of
   each fold depends on how far it turns.
-- *folded* rises from the largest face, as when you fold the net on a table with the outside face down.
+- *folded* rises from the largest face, as when you fold the net on a table with the outside face down. With
+  **place** *in place*, it folds right where the body is and ends on it: change the body and it does not jump.
 - If the net would land on itself, it comes in several pieces, side by side; each one folds on its own.
 - Give the *folds* the same tabs as the *outline*: they also mark the line where each tab folds, as on any die-cut box
   (unscored, a tab folds crooked or tears).

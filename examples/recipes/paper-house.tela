@@ -117,7 +117,8 @@
     "node": "house"
    },
    "what": "folded",
-   "moment": 0.85
+   "moment": 0.85,
+   "place": "in place"
   }
  },
  "export": [

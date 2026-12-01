@@ -44,6 +44,8 @@ RECIPES = [
      'A membrane hung from its corners and turned upside down: a vault that works only in compression.'),
     ("waffle-model", 'A waffle model ready to cut',
      'A model of a hill as two families of boards that slot into each other, laid on sheets for the laser cutter.'),
+    ("paper-house", 'A paper house',
+     'A gable house at 1:100 in paper, its net with glue tabs and numbered edges on an A3 sheet.'),
     ("sun-study", 'A sun study',
      'The winter sun on a building in Montevideo: its shadows at three hours and the sun hours on each panel.'),
 ]

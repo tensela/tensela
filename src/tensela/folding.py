@@ -51,6 +51,7 @@ def _a_net(x: dict, seen_from: str, place: str, free_x: float, spacing: float):
     def mirrored(q: np.ndarray, r: int) -> np.ndarray:
         return np.column_stack([2 * middle[r] - q[:, 0], q[:, 1]]) if flip[r] else q
     polygons = [mirrored(p, r)[::-1] if flip[r] else p for p, r in zip(polygons, piece)]
+    corners3d = [c[::-1] if flip[r] else c for c, r in zip(info["corners3d"], piece)]
     hinges = {h: (g, mirrored(seg, info["piece_of"][h]), angle) for h, (g, seg, angle) in hinges.items()}
     cuts = [(g1, mirrored(s1, info["piece_of"][g1]), g2, mirrored(s2, info["piece_of"][g2]))
             for g1, s1, g2, s2 in info["cuts"]]
@@ -69,7 +70,7 @@ def _a_net(x: dict, seen_from: str, place: str, free_x: float, spacing: float):
     parts = np.split(pos, np.cumsum([len(p) for p in polygons + outline])[:-1])
     net = dict(polygons=parts[:len(polygons)], outline=parts[len(polygons):], face_of=info["face_of"],
                hinges=hinges, roots=info["roots"], cuts=cuts, size=x["size"],
-               cut_turns=[-t if seen_from == 'inside' else t for t in info["cut_turns"]])
+               cut_turns=[-t if seen_from == 'inside' else t for t in info["cut_turns"]], corners3d=corners3d)
     return net, free_x
 
 
@@ -273,6 +274,39 @@ def _grooves(nets: list[dict], depth: float, seen_from: str, name: str | None) -
     return result
 
 
+def _kept_in_place(net: dict, shapes: list[np.ndarray], seen_from: str) -> list[np.ndarray]:
+    """The folded net moved so that, folded all the way, it lies on the body itself: each piece turned and moved
+    (never mirrored) to put its first face on the body's face. So it folds where the body is, and a change of the body
+    does not make it jump."""
+    whole = _folded(net, 1.0, seen_from)
+    piece = {}
+    for root in net["roots"]:
+        piece[root] = root
+    changed = True
+    while changed:
+        changed = False
+        for h, (g, _, _) in net["hinges"].items():
+            if h not in piece and g in piece:
+                piece[h] = piece[g]
+                changed = True
+    out = list(shapes)
+    for root in net["roots"]:
+        mine = [k for k, g in enumerate(net["face_of"]) if piece.get(g) == root]
+        a = np.vstack([whole[k] for k in mine])
+        b = np.vstack([net["corners3d"][k] for k in mine])
+        if len(a) != len(b) or len(a) < 3:
+            continue
+        ca, cb = a.mean(axis=0), b.mean(axis=0)
+        u, _, vt = np.linalg.svd((a - ca).T @ (b - cb))
+        turn = u @ vt
+        if np.linalg.det(turn) < 0:
+            u[:, -1] *= -1
+            turn = u @ vt
+        for k in mine:
+            out[k] = (shapes[k] - ca) @ turn + cb
+    return out
+
+
 def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', moment=1.0, place: str = 'in a row',
              spacing=1.0, name: str | None = None, tabs: str = 'no tabs', tab_width=0.01, tab_angle=45.0,
              number=0.005, thickness=0.005, skin=0.0) -> Data:
@@ -375,6 +409,8 @@ def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', mome
         return Data(np.stack(curves), ("border",), name, starts={"border": 1}, kind=CLOSED_CURVE)
     if what == 'folded':
         shapes = [_folded(net, moment, seen_from) for net in nets]
+        if place == 'in place':                        # where the body is: folded all the way, on it
+            shapes = [_kept_in_place(net, s, seen_from) for net, s in zip(nets, shapes)]
     else:
         shapes = [[np.column_stack([p, np.zeros(len(p))]) for p in net["polygons"]] for net in nets]
     lengths = [tuple(len(p) for p in s) for s in shapes]

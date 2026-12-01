@@ -22,7 +22,7 @@ SIZE = (480, 300)
 PROJECTS = [("first-project", "app/first-project-result-en.png")] + [
     (name, f"recipes/{name}.png") for name in (
         "breathing-facade", "twisting-tower", "hypar-roof", "rib-wall", "voronoi-skin", "hanging-vault",
-        "waffle-model", "sun-study")]
+        "waffle-model", "paper-house", "sun-study")]
 
 
 def repository(args: list[str]) -> Path:

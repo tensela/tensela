@@ -540,11 +540,13 @@ def _net(v: np.ndarray, tri: np.ndarray, flat: np.ndarray | None = None):
     corners = np.array([[set_[int(group[t])][int(q)] for q in tri[t]] for t in range(n_t)]).reshape(-1, 2)
     # The edge of each face, only with its true corners (without the intermediate points of a straight side): so
     # a hinge is a single segment on both faces and the outline of the net comes out clean.
-    polygons, face_of = [], []
+    polygons, face_of, corners3d = [], [], []
     for g, ts in faces.items():
         for loop in _outlines(whole[g]):
             q = np.array([set_[g][int(i)] for i in loop])
-            polygons.append(_only_corners(q))
+            turns = _turning_points(q)
+            polygons.append(q[turns])
+            corners3d.append(v[np.array(loop, dtype=int)][turns])     # the same corners, on the body
             face_of.append(int(g))
     # How each hinge folds: how many degrees it turns, + where the body is convex (a ridge seen from outside, a
     # mountain fold), - where it is concave (a valley). The outside of each face, by a ray: from a point of the face,
@@ -612,16 +614,21 @@ def _net(v: np.ndarray, tri: np.ndarray, flat: np.ndarray | None = None):
         turn = float(np.arccos(np.clip(n1 @ n2, -1.0, 1.0)))
         cut_turns.append(turn if float((v[tri[near]].mean(axis=0) - v[a]) @ n1) < 0 else -turn)
     info = dict(face_of=face_of, hinges=turns, roots=[int(r) for r in roots], outside=outside, piece_of=piece_of,
-                cuts=cuts, cut_turns=cut_turns)
+                cuts=cuts, cut_turns=cut_turns, corners3d=corners3d)
     return corners, folds, polygons, info
+
+
+def _turning_points(q: np.ndarray) -> np.ndarray:
+    """Which points of a 2D polygon turn (the others lie on a straight side)."""
+    a, b = q - np.roll(q, 1, 0), np.roll(q, -1, 0) - q
+    rotation = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
+    length = np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1)
+    return np.abs(rotation) > 1e-9 * np.maximum(length, 1e-300)
 
 
 def _only_corners(q: np.ndarray) -> np.ndarray:
     """A 2D polygon without the points that do not turn."""
-    a, b = q - np.roll(q, 1, 0), np.roll(q, -1, 0) - q
-    rotation = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]
-    length = np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1)
-    return q[np.abs(rotation) > 1e-9 * np.maximum(length, 1e-300)]
+    return q[_turning_points(q)]
 
 
 def _polygons_outline(polygons: list, size_: float) -> list[np.ndarray]:

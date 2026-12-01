@@ -1,0 +1,131 @@
+{
+ "tensela": 1,
+ "description": "A gable house at 1:100 in paper: its net with glue tabs and numbered edges on an A3 sheet, ready to cut, fold and glue.",
+ "nodes": {
+  "gable": {
+   "type": "NURBS Curve",
+   "points": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0.08,
+     0,
+     0
+    ],
+    [
+     0.08,
+     0,
+     0.05
+    ],
+    [
+     0.04,
+     0,
+     0.08
+    ],
+    [
+     0,
+     0,
+     0.05
+    ]
+   ],
+   "degree": 1,
+   "closed": true
+  },
+  "house": {
+   "type": "Extrude",
+   "curve": {
+    "node": "gable"
+   },
+   "vector": [
+    0,
+    0.12,
+    0
+   ],
+   "caps": true
+  },
+  "cut": {
+   "type": "Fold net",
+   "body": {
+    "node": "house"
+   },
+   "what": "outline",
+   "tabs": "one per joint",
+   "tab_width": 0.008
+  },
+  "folds": {
+   "type": "Fold net",
+   "body": {
+    "node": "house"
+   },
+   "what": "folds",
+   "tabs": "one per joint",
+   "tab_width": 0.008
+  },
+  "numbers": {
+   "type": "Fold net",
+   "body": {
+    "node": "house"
+   },
+   "what": "numbers",
+   "number": 0.004
+  },
+  "sheet": {
+   "type": "Lay flat",
+   "pieces": {
+    "node": "cut"
+   },
+   "width": 0.42,
+   "height": 0.297,
+   "number": 0,
+   "origin": [
+    0.3,
+    0,
+    0
+   ]
+  },
+  "laid folds": {
+   "type": "Marks on pieces",
+   "laid": {
+    "node": "sheet"
+   },
+   "marks": {
+    "node": "folds"
+   }
+  },
+  "laid numbers": {
+   "type": "Marks on pieces",
+   "laid": {
+    "node": "sheet"
+   },
+   "marks": {
+    "node": "numbers"
+   }
+  },
+  "edge": {
+   "type": "Numbers and sheets",
+   "laid": {
+    "node": "sheet"
+   },
+   "show": "sheets"
+  },
+  "folding": {
+   "type": "Fold net",
+   "body": {
+    "node": "house"
+   },
+   "what": "folded",
+   "moment": 0.85,
+   "place": "in place"
+  }
+ },
+ "export": [
+  "folding",
+  "sheet",
+  "laid folds",
+  "laid numbers",
+  "edge"
+ ]
+}

@@ -141,7 +141,8 @@ Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
 - *ángulos* da 90 en cada pliegue de una caja, más en una pirámide empinada: los tableros gruesos lo van a
   necesitar, porque la ranura de cada pliegue depende de cuánto gira.
 - *plegada* se levanta desde la cara más grande, como cuando pliegas la red sobre una mesa con la cara de afuera
-  abajo.
+  abajo. Con **colocar** *en su lugar*, se pliega justo donde está el cuerpo y termina sobre él: si cambias el cuerpo,
+  no salta.
 - Si la red se pisaría a sí misma, sale en varias piezas, una al lado de la otra; cada una se pliega por su cuenta.
 - Pon en los *pliegues* las mismas pestañas que en el *contorno*: así también marcan la línea donde se dobla cada
   pestaña, como en cualquier caja troquelada (sin marcar, una pestaña se dobla torcida o se rompe).

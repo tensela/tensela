@@ -3706,4 +3706,8 @@ TEXTS = {
         'Una caja centrada en un punto (el origen, de fábrica).',
     'where its middle goes (the origin by default): centred, it turns about its own middle when Place puts it somewhere · to stand on the ground from a corner, a Prism':
         'dónde va su centro (el origen, de fábrica): centrada, gira sobre su propio centro cuando Colocar la pone en algún lugar · para apoyarla en el suelo desde una esquina, un Prisma',
+    'A paper house':
+        'Una casita de papel',
+    'A gable house at 1:100 in paper, its net with glue tabs and numbered edges on an A3 sheet.':
+        'Una casa a dos aguas a 1:100 en papel, su red con pestañas y aristas numeradas en una hoja A3.',
 }
