@@ -211,8 +211,8 @@
         "key": "https://github.com/Yhg1s.gpg",
         "fingerprint": "7169605F62C751356D054A26A821E680E5FA6305"
       },
-      "sha256": "",
-      "checked": "2026-12-02: the signer and key ID on python.org's pages; the SHA-256 is written once the signature checks on GitHub"
+      "sha256": "abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68",
+      "checked": "2026-12-02: the signer and key ID on python.org's pages; on GitHub (run 46772748661) the signature checked against this fingerprint, and gave this SHA-256"
     }
   },
   "libraries": {

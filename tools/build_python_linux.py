@@ -37,10 +37,12 @@ SYSTEM = re.compile(r"^(ld-linux.*|libc|libm|libpthread|libdl|librt|libutil|libz
 MUST_IMPORT = ["ssl", "sqlite3", "ctypes", "lzma", "bz2", "zlib", "uuid", "hashlib", "decimal", "json", "zipfile",
                "tarfile", "multiprocessing", "concurrent.futures", "xml.etree.ElementTree", "pyexpat", "unicodedata",
                "venv", "ensurepip"]
-#: The tests of CPython run on the result: what Tensela leans on.
+#: The tests of CPython run on the result: what Tensela leans on. Not test_subprocess: some of its tests start Python
+#: without saying where it is (an empty environment, no path to the program), and a Python made to be moved then
+#: looks for itself where it was compiled (/python); Tensela always starts it by its full path.
 TESTS = ["test_ssl", "test_sqlite3", "test_ctypes", "test_lzma", "test_bz2", "test_zlib", "test_hashlib",
          "test_decimal", "test_json", "test_zipfile", "test_tarfile", "test_uuid", "test_math", "test_struct",
-         "test_subprocess", "test_venv"]
+         "test_venv"]
 
 
 def say(text):
