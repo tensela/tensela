@@ -201,6 +201,18 @@
       "sha256": "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0",
       "published": "2026-10-28",
       "checked": "2026-11-29: GitHub's release attestation (gh release verify-asset, is-7_1_1 of jrsoftware/issrc) and the Authenticode signature, valid, of Pyrsys B.V. (NL), on the machine of GitHub; this SHA-256 is the one the attestation calculated"
+    },
+    "python_source": {
+      "what": "The source of CPython 3.13.18 from python.org, compiled by us (security level 2: tools/build_python_linux.py, .github/workflows/python-linux.yml)",
+      "url": "https://www.python.org/ftp/python/3.13.18/Python-3.13.18.tar.xz",
+      "signature": "https://www.python.org/ftp/python/3.13.18/Python-3.13.18.tar.xz.asc",
+      "signer": {
+        "who": "Thomas Wouters, release manager of Python 3.12 and 3.13 (python.org/downloads/metadata/pgp: key ID A821E680E5FA6305; Sigstore identity thomas@python.org)",
+        "key": "https://github.com/Yhg1s.gpg",
+        "fingerprint": "7169605F62C751356D054A26A821E680E5FA6305"
+      },
+      "sha256": "",
+      "checked": "2026-12-02: the signer and key ID on python.org's pages; the SHA-256 is written once the signature checks on GitHub"
     }
   },
   "libraries": {
