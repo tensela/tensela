@@ -6,8 +6,10 @@ the 3D view loads, a short process asks the system for OpenGL 3.2; if it cannot 
 3D view takes it instead of the system's (a library already loaded is not looked for again). With a graphics card,
 Mesa is never loaded: the card is much faster.
 
-`TENSELA_OPENGL=system` or `=software` decides without asking; the processes started from Tensela inherit the choice.
-Nothing of this happens outside Windows.
+The answer is kept in the preferences with what it was asked for (the graphics cards of the screen, whether it is a
+remote desktop, the version of Tensela): asking takes a few seconds (a second process that loads VTK, which the
+antivirus reads too), and the answer only changes when one of those does. `TENSELA_OPENGL=system` or `=software`
+decides without asking; the processes started from Tensela inherit the choice. Nothing of this happens outside Windows.
 """
 from __future__ import annotations
 
@@ -72,7 +74,39 @@ def load_mesa(folder: Path) -> None:
     os.environ.setdefault("GALLIUM_DRIVER", "llvmpipe")
 
 
-def choose(probe=system_is_enough) -> str:
+def screen() -> str:
+    """What the answer depends on: the graphics cards that draw the desktop, whether it is a remote desktop (it offers
+    an OpenGL of its own), and the version of Tensela (another VTK may ask otherwise)."""
+    from .. import __version__
+    cards = []
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class Device(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("DeviceName", wintypes.WCHAR * 32),
+                        ("DeviceString", wintypes.WCHAR * 128), ("StateFlags", wintypes.DWORD),
+                        ("DeviceID", wintypes.WCHAR * 128), ("DeviceKey", wintypes.WCHAR * 128)]
+        user32 = ctypes.windll.user32
+        for i in range(16):
+            device = Device(); device.cb = ctypes.sizeof(Device)
+            if not user32.EnumDisplayDevicesW(None, i, ctypes.byref(device), 0):
+                break
+            if device.StateFlags & 1 and device.DeviceString not in cards:     # attached to the desktop
+                cards.append(device.DeviceString)
+        remote = bool(user32.GetSystemMetrics(0x1000))                          # SM_REMOTESESSION
+    except (OSError, AttributeError, ValueError):
+        remote = False
+    return f"{' + '.join(cards) or '?'} | {'remote' if remote else 'local'} | {__version__}"
+
+
+def _kept():
+    """The preferences of Tensela (ui/__init__.py has already said where they live), before the application exists."""
+    from PySide6.QtCore import QSettings
+    return QSettings("Tensela", "Tensela")
+
+
+def choose(probe=system_is_enough, kept=None) -> str:
     """«system» or «software» (and then Mesa is loaded). Once per process; outside Windows, always «system»."""
     if sys.platform != "win32":
         return "system"
@@ -82,7 +116,14 @@ def choose(probe=system_is_enough) -> str:
         if not (folder / "opengl32.dll").is_file():
             choice = "system"                             # (a Tensela without Mesa beside it: from the sources)
         else:
-            choice = "system" if probe() else "software"
+            settings, now = (kept or _kept)(), screen()
+            if settings.value("opengl/for") == now and settings.value("opengl/choice") in ("system", "software"):
+                choice = settings.value("opengl/choice")  # asked before, for this same screen
+            else:
+                choice = "system" if probe() else "software"
+                settings.setValue("opengl/choice", choice)
+                settings.setValue("opengl/for", now)
+                settings.sync()
     if choice == "software" and (folder / "opengl32.dll").is_file():
         load_mesa(folder)
     os.environ["TENSELA_OPENGL"] = choice                 # the same for the processes it starts, without asking again

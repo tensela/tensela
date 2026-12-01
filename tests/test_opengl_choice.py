@@ -12,15 +12,33 @@ def test_outside_windows_always_the_system(monkeypatch):
     assert O.choose(probe=lambda: pytest.fail("it should not ask")) == "system"
 
 
+class Kept(dict):
+    """The preferences, in memory."""
+    def value(self, key, default=None):
+        return self.get(key, default)
+
+    def setValue(self, key, value):
+        self[key] = value
+
+    def sync(self):
+        pass
+
+
 @pytest.fixture
 def windows(tmp_path, monkeypatch):
-    """As on Windows, with a Mesa folder (or not) and nothing really loaded."""
+    """As on Windows, with a Mesa folder (or not), nothing really loaded and preferences in memory."""
     loaded = []
     monkeypatch.setattr(sys, "platform", "win32")
     monkeypatch.setattr(O, "mesa_folder", lambda: tmp_path / "mesa")
     monkeypatch.setattr(O, "load_mesa", lambda folder: loaded.append(folder))
+    monkeypatch.setattr(O, "screen", lambda: "Microsoft Basic Display Adapter | local | 0.9.8")
+    monkeypatch.setattr(O, "_kept", lambda: KEPT)
+    KEPT.clear()
     monkeypatch.delenv("TENSELA_OPENGL", raising=False)
     return tmp_path / "mesa", loaded
+
+
+KEPT = Kept()
 
 
 def test_with_a_card_mesa_is_not_loaded(windows):
@@ -38,6 +56,26 @@ def test_without_opengl_3_2_mesa_is_loaded_and_the_choice_is_inherited(windows, 
     assert O.choose(probe=lambda: False) == "software" and loaded == [folder]
     assert os.environ["TENSELA_OPENGL"] == "software"
     assert O.choose(probe=lambda: pytest.fail("it should not ask again")) == "software"
+
+
+def test_the_answer_is_kept_for_the_same_screen(windows, monkeypatch):
+    """Asking takes seconds (a second process that loads VTK): the next start of Tensela, on the same screen, does not
+    ask again; another graphics card, a remote desktop or another version, it does."""
+    folder, loaded = windows
+    folder.mkdir()
+    (folder / "opengl32.dll").write_bytes(b"")
+    assert O.choose(probe=lambda: False, kept=lambda: KEPT) == "software"
+    monkeypatch.delenv("TENSELA_OPENGL")                  # a new start of Tensela
+    assert O.choose(probe=lambda: pytest.fail("it should not ask again"), kept=lambda: KEPT) == "software"
+    monkeypatch.delenv("TENSELA_OPENGL")
+    monkeypatch.setattr(O, "screen", lambda: "NVIDIA GeForce RTX 3060 | local | 0.9.8")
+    assert O.choose(probe=lambda: True, kept=lambda: KEPT) == "system"
+    assert KEPT["opengl/for"].startswith("NVIDIA")
+
+
+def test_the_screen_says_what_it_depends_on():
+    from tensela import __version__
+    assert O.screen().endswith(f"| {__version__}")
 
 
 def test_without_mesa_beside_it_there_is_nothing_to_choose(windows):

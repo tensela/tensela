@@ -3,7 +3,7 @@
 If Tensela is already open (for the same person and preferences), a second start does not open another window: it
 hands its projects to the window that is open (a `.tela` opened with a double click arrives there as a new tab) and
 ends. It is quick because it does not load the rest of Tensela to find out. While the first window is still loading
-(the first time on Windows, the antivirus reads each of its files and that can take a minute), a second start waits
+(the first time on Windows, the antivirus reads each of its files and that can take minutes), a second start waits
 for it instead of opening a window of its own: the one that is opening holds a lock (`<address>.starting`).
 
 The open window listens on a local socket (`$XDG_RUNTIME_DIR/tensela-<key>.sock`, or `/tmp/tensela-<uid>/…` made only
@@ -124,9 +124,11 @@ def hand_over(files: list[str], timeout: float = 2.0) -> bool:
         return False
 
 
-#: How long a start waits for a window that is still opening (the first time on Windows can take a minute) before
-#: opening its own.
-STARTING_WAIT = 180.0
+#: How long a start waits for a window that is still opening before opening its own: the first time on Windows, with
+#: the antivirus reading every file, it took more than four minutes in a virtual machine (test 193). The lock goes
+#: when the one opening ends, however it ends (closed, broken, ended from the Task Manager): then this one opens at
+#: once; the limit is only for one that hangs for good.
+STARTING_WAIT = 900.0
 #: The lock of the start that is opening the window, held while this process lives (see `become_the_window`).
 _STARTING = None
 
