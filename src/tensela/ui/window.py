@@ -5131,8 +5131,8 @@ def main(argv: list[str] | None = None) -> int:
     window = Window()
     _catch_errors(window)
     window.show()
-    from .launch import close_opening_card
-    QTimer.singleShot(0, close_opening_card)          # the launcher's «Opening Tensela…», once the window is drawn
+    from . import opening
+    QTimer.singleShot(0, opening.close)               # the launcher's «Opening Tensela…», once the window is drawn
     window.listen_for_others()
     window.offer_menu()
     for file in args.files:

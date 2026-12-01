@@ -179,29 +179,7 @@ def become_the_window(files: list[str], wait: float = STARTING_WAIT, step: float
         time.sleep(step)
 
 
-#: (Windows.) The card «Opening Tensela…» of the launcher that started this process (packaging/windows/launcher.c):
-#: its handle, taken out of the environment at once so that the processes Tensela starts do not inherit it.
-_OPENING = os.environ.pop("TENSELA_OPENING", None)
-
-
-def close_opening_card() -> None:
-    """(Windows.) Closes the card «Opening Tensela…» once the window is on screen. Only a window of the process that
-    started this one (the launcher) is closed, whatever the variable says."""
-    global _OPENING
-    value, _OPENING = _OPENING, None
-    if not WINDOWS or not value:
-        return
-    try:
-        import ctypes
-        from ctypes import wintypes
-        user32 = ctypes.windll.user32
-        window = wintypes.HWND(int(value))
-        owner = wintypes.DWORD()
-        user32.GetWindowThreadProcessId(window, ctypes.byref(owner))
-        if owner.value and owner.value == os.getppid():
-            user32.PostMessageW(window, 0x0010, 0, 0)           # WM_CLOSE
-    except (ValueError, OSError, AttributeError):
-        pass
+from . import opening as _opening  # noqa: F401  (its handle out of the environment, before anything starts)
 
 
 def main(argv: list[str] | None = None) -> int:

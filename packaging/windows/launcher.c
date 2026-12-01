@@ -109,6 +109,21 @@ static LRESULT CALLBACK card_events(HWND window, UINT message, WPARAM w, LPARAM 
     return DefWindowProcW(window, message, w, l);
 }
 
+/* Rounded corners: on Windows 11 the system draws them smooth (DWMWA_WINDOW_CORNER_PREFERENCE = 33, round = 2);
+   before, the window is cut to a rounded rectangle. dwmapi is looked up when it is there, not linked. */
+static void round_corners(HWND window, int width, int height) {
+    typedef HRESULT(WINAPI * SetAttribute)(HWND, DWORD, LPCVOID, DWORD);
+    HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
+    if (dwm) {
+        SetAttribute set = (SetAttribute)(void *)GetProcAddress(dwm, "DwmSetWindowAttribute");
+        DWORD round = 2;
+        if (set && set(window, 33, &round, sizeof(round)) == S_OK)
+            return;                        /* (the library stays loaded while the card lives: it is small) */
+    }
+    int radius = scaled(16);
+    SetWindowRgn(window, CreateRoundRectRgn(0, 0, width + 1, height + 1, radius, radius), FALSE);
+}
+
 /* Made hidden, before Tensela starts, so its handle can go to Tensela in TENSELA_OPENING. */
 static void make_card(void) {
     spanish = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_SPANISH;
@@ -130,6 +145,7 @@ static void make_card(void) {
                            area.top + (area.bottom - area.top - height) / 2, width, height, NULL, NULL,
                            kind.hInstance, NULL);
     if (card) {
+        round_corners(card, width, height);
         wchar_t handle[32];
         swprintf(handle, 32, L"%llu", (unsigned long long)(ULONG_PTR)card);
         SetEnvironmentVariableW(L"TENSELA_OPENING", handle);

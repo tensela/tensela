@@ -144,19 +144,29 @@ def test_the_first_start_holds_the_lock_until_it_ends(tmp_path, monkeypatch):
 def test_the_opening_card_is_left_alone_outside_windows(monkeypatch):
     """The card «Opening Tensela…» is the Windows launcher's: elsewhere nothing is closed, and the handle is used
     once."""
-    monkeypatch.setattr(launch, "_OPENING", "12345")
-    monkeypatch.setattr(launch, "WINDOWS", False)
-    launch.close_opening_card()
-    assert launch._OPENING is None
+    from tensela.ui import opening
+    monkeypatch.setattr(opening, "_HANDLE", "12345")
+    monkeypatch.setattr(opening, "WINDOWS", False)
+    opening.close()
+    assert opening._HANDLE is None
 
 
-def test_the_opening_card_handle_is_not_inherited():
-    """Taken out of the environment when Tensela starts, so the processes it starts (the calculator, an extension)
-    do not get it."""
-    code = "import os, tensela.ui.launch as L; print('TENSELA_OPENING' in os.environ, L._OPENING)"
+def test_the_window_finds_the_handle_the_launcher_gave():
+    """Started as Tensela starts (`python -m tensela.ui.launch`, so that module runs as the main program), the handle
+    is out of the environment, not inherited by what Tensela starts, and still there for the window to close the card
+    (test 194: it was kept in the main program's copy of the module, and the window looked in another)."""
+    code = ("import os, runpy, sys\n"
+            "sys.argv = ['launch', '--extension']\n"
+            "try:\n"
+            "    runpy.run_module('tensela.ui.launch', run_name='__main__', alter_sys=True)\n"
+            "except SystemExit:\n"
+            "    pass\n"
+            "from tensela.ui import opening\n"
+            "print('TENSELA_OPENING' in os.environ, opening._HANDLE)\n")
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60,
-                          env={**os.environ, "TENSELA_OPENING": "4242", "PYTHONPATH": str(SRC)})
-    assert done.stdout.split() == ["False", "4242"], done.stderr[-2000:]
+                          env={**os.environ, "TENSELA_OPENING": "4242", "PYTHONPATH": str(SRC),
+                               "QT_QPA_PLATFORM": "offscreen"})
+    assert done.stdout.split()[-2:] == ["False", "4242"], done.stdout[-1000:] + done.stderr[-2000:]
 
 
 def test_other_preferences_listen_somewhere_else(tmp_path, monkeypatch):
