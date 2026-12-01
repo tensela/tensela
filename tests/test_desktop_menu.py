@@ -141,6 +141,24 @@ def test_the_first_start_holds_the_lock_until_it_ends(tmp_path, monkeypatch):
     third.close()
 
 
+def test_the_opening_card_is_left_alone_outside_windows(monkeypatch):
+    """The card «Opening Tensela…» is the Windows launcher's: elsewhere nothing is closed, and the handle is used
+    once."""
+    monkeypatch.setattr(launch, "_OPENING", "12345")
+    monkeypatch.setattr(launch, "WINDOWS", False)
+    launch.close_opening_card()
+    assert launch._OPENING is None
+
+
+def test_the_opening_card_handle_is_not_inherited():
+    """Taken out of the environment when Tensela starts, so the processes it starts (the calculator, an extension)
+    do not get it."""
+    code = "import os, tensela.ui.launch as L; print('TENSELA_OPENING' in os.environ, L._OPENING)"
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60,
+                          env={**os.environ, "TENSELA_OPENING": "4242", "PYTHONPATH": str(SRC)})
+    assert done.stdout.split() == ["False", "4242"], done.stderr[-2000:]
+
+
 def test_other_preferences_listen_somewhere_else(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "one"))

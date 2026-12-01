@@ -167,7 +167,7 @@ def launchers(folder: Path, home: Path, version: str) -> None:
     vcvars = Path(studio) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
     steps = [f'call "{vcvars}" >nul', "rc /nologo /fo window.res launcher.rc",
              "rc /nologo /DCONSOLE /fo terminal.res launcher.rc",
-             "cl /nologo /O2 /W3 /Fe:Tensela.exe launcher.c window.res user32.lib /link /SUBSYSTEM:WINDOWS",
+             "cl /nologo /O2 /W3 /Fe:Tensela.exe launcher.c window.res user32.lib gdi32.lib /link /SUBSYSTEM:WINDOWS",
              "cl /nologo /O2 /W3 /DCONSOLE /Fe:tensela-cli.exe launcher.c terminal.res user32.lib "
              "/link /SUBSYSTEM:CONSOLE"]
     (work / "build.bat").write_text("@echo off\r\n" + "\r\n".join(f"{step} || exit /b 1" for step in steps) + "\r\n",
