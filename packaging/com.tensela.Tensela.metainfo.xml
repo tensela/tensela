@@ -118,7 +118,8 @@
         <p>Fold net folds the net «in place», onto the body itself, so a change of the body does not make it jump.
           The Box gets a centre, and the manual a page on where things are (the directions, the ground and the point
           each shape starts from). The seams between the facets of a curve are drawn only on its outline, in the DXF
-          and in Croquis. The height of Project is called «at height». A paper house on the start screen.</p>
+          and in Croquis. The height of Project is called «at height». A paper house on the start screen. A double click
+          while Tensela is still opening waits for its window instead of opening another.</p>
       </description>
     </release>
     <release version="0.9.7" date="2026-11-29">

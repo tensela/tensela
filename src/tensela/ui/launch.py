@@ -2,7 +2,9 @@
 
 If Tensela is already open (for the same person and preferences), a second start does not open another window: it
 hands its projects to the window that is open (a `.tela` opened with a double click arrives there as a new tab) and
-ends. It is quick because it does not load the rest of Tensela to find out.
+ends. It is quick because it does not load the rest of Tensela to find out. While the first window is still loading
+(the first time on Windows, the antivirus reads each of its files and that can take a minute), a second start waits
+for it instead of opening a window of its own: the one that is opening holds a lock (`<address>.starting`).
 
 The open window listens on a local socket (`$XDG_RUNTIME_DIR/tensela-<key>.sock`, or `/tmp/tensela-<uid>/…` made only
 for this person when the session has no folder of its own); on Windows, on a named pipe (`tensela-<key>` among the pipes
@@ -19,6 +21,7 @@ import stat
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 WINDOWS = os.name == "nt"
@@ -121,6 +124,59 @@ def hand_over(files: list[str], timeout: float = 2.0) -> bool:
         return False
 
 
+#: How long a start waits for a window that is still opening (the first time on Windows can take a minute) before
+#: opening its own.
+STARTING_WAIT = 180.0
+#: The lock of the start that is opening the window, held while this process lives (see `become_the_window`).
+_STARTING = None
+
+
+def _starting_path() -> Path:
+    """The lock of the window that is opening, beside its address (on Windows, in this person's temporary folder)."""
+    if WINDOWS:
+        return Path(tempfile.gettempdir()) / f"{address()}.starting"
+    return Path(address() + ".starting")
+
+
+def _lock(handle) -> bool:
+    """Takes the lock of `handle` without waiting; False if another start holds it. The system lets it go when the
+    process ends, however it ends."""
+    try:
+        if WINDOWS:
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError:
+        return False
+
+
+def become_the_window(files: list[str], wait: float = STARTING_WAIT, step: float = 0.25) -> bool:
+    """True if this start opens the window; False if it handed `files` to the window that is open, or to the one that
+    was opening and is now ready (a double click while Tensela opens, or several projects opened at once)."""
+    global _STARTING
+    try:
+        handle = open(_starting_path(), "a+b")
+    except OSError:                                      # nowhere to keep the lock: as before, without waiting
+        return not hand_over(files)
+    deadline = time.monotonic() + wait
+    while True:
+        mine = _lock(handle)
+        if hand_over(files):                             # a window listens (perhaps it was ready just now)
+            handle.close()
+            return False
+        if mine:
+            _STARTING = handle
+            return True
+        if time.monotonic() > deadline:                  # the one opening got stuck: this one opens its own
+            handle.close()
+            return True
+        time.sleep(step)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else list(argv)
     if args[:1] == ["--pack-extension"]:                # an extension being written, packed to share
@@ -145,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
         language.LANGUAGE = language.system_language()
         return run_command(args[1] if len(args) > 1 else "", args[2:])
     # Only the projects are handed over; with options (development, a capture…) it is a window of its own.
-    if not any(a.startswith("-") for a in args) and hand_over([str(Path(a).resolve()) for a in args]):
+    if not any(a.startswith("-") for a in args) and not become_the_window([str(Path(a).resolve()) for a in args]):
         return 0
     from .window import main as window
     return window(args)

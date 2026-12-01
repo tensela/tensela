@@ -96,6 +96,14 @@ jobs:
           export XDG_CONFIG_HOME="$RUNNER_TEMP/config"
           "$folder/Tensela.exe" "$templates/hypar-roof.tela" --seconds 5
           ls -l "$XDG_CONFIG_HOME/Tensela/Tensela.ini"
+          # A double click while Tensela is still opening: the second start waits for the first window and gives it
+          # its project, instead of opening a window of its own (test 193).
+          "$folder/Tensela.exe" &
+          sleep 1
+          start=$SECONDS
+          timeout 240 "$folder/Tensela.exe" "$templates/hypar-roof.tela"
+          echo "the second start waited $((SECONDS - start)) s and handed its project to the first window"
+          taskkill //F //T //IM pythonw.exe > /dev/null
 
       - name: Install it as a person would (for this person), open it from the menu's place, uninstall it
         shell: pwsh

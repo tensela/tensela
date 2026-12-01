@@ -91,6 +91,56 @@ def test_without_an_open_window_nothing_is_handed_over(tmp_path, monkeypatch):
     assert launch.hand_over(["/nowhere/a.tela"]) is False
 
 
+def _another_start_opening(monkeypatch, tmp_path):
+    """The lock of a start that is opening the window, held by another open file (as another process would)."""
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setattr(launch, "_STARTING", None)
+    other = open(launch._starting_path(), "a+b")
+    assert launch._lock(other)
+    return other
+
+
+def test_a_start_while_the_window_opens_waits_and_hands_over(tmp_path, monkeypatch):
+    """A double click while Tensela is still opening (a minute the first time on Windows) does not open a second
+    window: it waits for the first and gives it its projects (test 193: three windows came up together)."""
+    other = _another_start_opening(monkeypatch, tmp_path)
+    tries = []
+    monkeypatch.setattr(launch, "hand_over", lambda files: tries.append(files) or len(tries) >= 5)
+    try:
+        assert launch.become_the_window(["/a/roof.tela"], wait=10, step=0.001) is False
+    finally:
+        other.close()
+    assert len(tries) == 5 and launch._STARTING is None
+
+
+def test_a_start_opens_its_own_window_if_the_other_got_stuck(tmp_path, monkeypatch):
+    other = _another_start_opening(monkeypatch, tmp_path)
+    monkeypatch.setattr(launch, "hand_over", lambda files: False)
+    try:
+        assert launch.become_the_window([], wait=0.05, step=0.001) is True
+    finally:
+        other.close()
+    assert launch._STARTING is None                        # it did not get the lock: it was not its own
+
+
+def test_the_first_start_holds_the_lock_until_it_ends(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.setattr(launch, "_STARTING", None)
+    monkeypatch.setattr(launch, "hand_over", lambda files: False)
+    assert launch.become_the_window([], wait=0) is True
+    try:
+        second = open(launch._starting_path(), "a+b")
+        assert not launch._lock(second)                     # another start would wait
+        second.close()
+    finally:
+        launch._STARTING.close()
+    third = open(launch._starting_path(), "a+b")
+    assert launch._lock(third)                              # ended: free again
+    third.close()
+
+
 def test_other_preferences_listen_somewhere_else(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "one"))
