@@ -70,21 +70,21 @@ static void paint(HWND window) {
     }
     SetBkMode(dc, TRANSPARENT);
     int x = margin * 2 + side;
-    HFONT big = font(15, FW_SEMIBOLD), small = font(10, FW_NORMAL);
-    HGDIOBJ before = SelectObject(dc, big);
+    HFONT title_font = font(15, FW_SEMIBOLD), note_font = font(10, FW_NORMAL);
+    HGDIOBJ before = SelectObject(dc, title_font);
     SetTextColor(dc, RGB(0xec, 0xeb, 0xf3));
     wchar_t text[64];
     swprintf(text, 64, L"%ls%.*ls", spanish ? L"Abriendo Tensela" : L"Opening Tensela", dots, L"...");
     RECT where = {x, all.top + scaled(30), all.right - margin, all.top + scaled(62)};
     DrawTextW(dc, text, -1, &where, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
-    SelectObject(dc, small);
+    SelectObject(dc, note_font);
     SetTextColor(dc, RGB(0xa8, 0xa5, 0xbd));
     RECT note = {x, all.top + scaled(66), all.right - margin, all.bottom - scaled(12)};
     DrawTextW(dc, spanish ? L"La primera vez puede tardar un minuto." : L"The first time can take a minute.", -1,
               &note, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX);
     SelectObject(dc, before);
-    DeleteObject(big);
-    DeleteObject(small);
+    DeleteObject(title_font);
+    DeleteObject(note_font);
     EndPaint(window, &ps);
 }
 
