@@ -113,6 +113,12 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.9.9" date="2026-12-02">
+      <description>
+        <p>On Windows, a card «Opening Tensela…» shows while Tensela loads (the first time, while the antivirus reads
+          its files, can take a minute), and goes when the window is on screen.</p>
+      </description>
+    </release>
     <release version="0.9.8" date="2026-12-01">
       <description>
         <p>Fold net folds the net «in place», onto the body itself, so a change of the body does not make it jump.
