@@ -11,6 +11,7 @@ language of architecture (floors, bays, sun fins, sheets to cut). Tell it there 
 entirely on your computer.
 
 - **Download:** [tensela.com/download](https://tensela.com/download/)
+- **Windows:** [Microsoft Store](https://apps.microsoft.com/detail/9N6QD98T2ZXP), signed and updating itself
 - **Manual:** [tensela.com/manual](https://tensela.com/manual/), in English and Spanish
 - **Questions and ideas:** [Discussions](https://github.com/tensela/tensela/discussions); problems in
   [Issues](https://github.com/tensela/tensela/issues)

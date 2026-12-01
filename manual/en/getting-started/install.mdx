@@ -62,11 +62,22 @@ public key is in the repository, in `tensela.pub`.
 
 ## Windows
 
-Windows 10 or 11, 64-bit. Tensela comes with an **installer**.
+Windows 10 or 11, 64-bit. The easiest way is the **Microsoft Store**: Tensela comes signed by Microsoft, without
+warnings, and the Store keeps it up to date.
+
+1. **Get it** from the [Microsoft Store](https://apps.microsoft.com/detail/9N6QD98T2ZXP) (the button on the
+   [Download](/download/) page goes there): **Get**.
+2. **Open it** from the **Start menu**. `.tela` files open with a double-click.
+
+From a terminal it is the same: `winget install --id 9N6QD98T2ZXP --source msstore`.
+
+### The installer on Windows
+
+Without the Store, Tensela also comes with an **installer**.
 
 1. **Download** the file `Tensela-…-windows-x64-setup.exe` from the [Download](/download/) page.
-2. **Allow it to run:** Tensela is not signed yet, so the first time Windows says it **protected your PC**. Choose
-   **More info → Run anyway**.
+2. **Allow it to run:** the installer is not signed yet, so the first time Windows says it **protected your PC**.
+   Choose **More info → Run anyway**.
 3. **Install it:** it installs for you only, without asking for an administrator (it also offers to install for all
    the users). **Next**, **Install**. Tensela goes into the **Start menu**, and `.tela` files open with a
    double-click.
@@ -93,7 +104,8 @@ fingerprints is checked as on Linux, with minisign, which is also made for Windo
 
 ### Uninstall on Windows
 
-**Settings → Apps → Installed apps → Tensela → Uninstall**. Your projects and your preferences stay.
+**Settings → Apps → Installed apps → Tensela → Uninstall** (installed from the Store or with the installer, the
+same). Your projects and your preferences stay.
 
 ## Your files
 
