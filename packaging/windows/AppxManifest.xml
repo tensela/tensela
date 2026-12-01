@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The MSIX of Tensela for the Microsoft Store (tools/build_windows.py fills the {braces}). The Store gives the
-     identity (Name, Publisher and PublisherDisplayName) when the name is reserved, and signs the package itself; for
-     a test, a name and a certificate of our own. Tensela is a desktop program with full trust, as when installed
+<!-- The MSIX of Tensela for the Microsoft Store (tools/build_windows.py fills the {braces}). The identity (Name,
+     Publisher and PublisherDisplayName) is the one the Store gave when the name was reserved, and the Store signs the
+     package itself; a test signs it with a certificate of its own made with the same Publisher. Tensela is a desktop program with full trust, as when installed
      with the installer: its preferences and its library go to its own folders, which Windows keeps per package. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"

@@ -218,9 +218,11 @@ def installer(folder: Path, version: str, iscc: Path) -> Path:
     return target
 
 
-#: The identity of a test package; the Store's (its reserved name, its publisher) come by MSIX_NAME, MSIX_PUBLISHER
-#: and MSIX_PUBLISHER_NAME.
-MSIX_TEST = {"name": "Tensela.Test", "publisher": "CN=Tensela Test", "publisher_name": "Tensela"}
+#: The identity of the package, the one the Store gave when the name Tensela was reserved (Partner Center, Product
+#: identity). It is public: anyone who installs it sees it. MSIX_NAME, MSIX_PUBLISHER and MSIX_PUBLISHER_NAME change it
+#: for a test.
+MSIX_IDENTITY = {"name": "Tensela.Tensela", "publisher": "CN=715E5696-6F2D-4EE8-BBE7-F82849CBA4F2",
+                 "publisher_name": "Tensela"}
 #: The pictures Windows asks of a package: (file, width, height, picture), the logo centred on a clear background.
 MSIX_ASSETS = [("Square44x44Logo.png", 44, 44, "tensela"), ("Square150x150Logo.png", 150, 150, "tensela"),
                ("Wide310x150Logo.png", 310, 150, "tensela"), ("StoreLogo.png", 50, 50, "tensela"),
@@ -260,7 +262,7 @@ def msix(folder: Path, version: str) -> Path:
                     "    canvas.paste(logo, ((w - side) // 2, (h - side) // 2), logo)\n"
                     "    canvas.save(Path(sys.argv[1]) / name)",
                     str(assets), plan], check=True)
-    identity = {key: os.environ.get(f"MSIX_{key.upper()}", value) for key, value in MSIX_TEST.items()}
+    identity = {key: os.environ.get(f"MSIX_{key.upper()}", value) for key, value in MSIX_IDENTITY.items()}
     numbers = ".".join((re.findall(r"\d+", version) + ["0"] * 4)[:4])
     manifest = (ROOT / "packaging" / "windows" / "AppxManifest.xml").read_text(encoding="utf-8")
     for key, value in {**identity, "version": numbers}.items():      # only these four (the comments have braces too)
