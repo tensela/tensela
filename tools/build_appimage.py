@@ -316,6 +316,11 @@ def python(tarball: Path) -> None:
         shutil.rmtree(lib / name, ignore_errors=True)
     shutil.rmtree(usr / "include", ignore_errors=True)
     shutil.rmtree(usr / "share", ignore_errors=True)
+    shutil.rmtree(usr / "lib" / "pkgconfig", ignore_errors=True)
+    # The static library of Python (to compile programs that carry Python inside): ours, compiled with make install,
+    # brings it with its debugging symbols, and nothing in Tensela links it.
+    for static in lib.glob("config-*/libpython*.a"):
+        static.unlink()
     say("portable Python")
 
 
