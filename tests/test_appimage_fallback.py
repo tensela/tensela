@@ -89,3 +89,23 @@ def test_the_appstream_description_validates():
     metainfo = Path(B.__file__).resolve().parent.parent / "packaging" / "com.tensela.Tensela.metainfo.xml"
     done = subprocess.run(["appstreamcli", "validate", "--no-net", str(metainfo)], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_a_library_an_old_strip_broke_is_told_apart(tmp_path):
+    """loadable(): a loaded segment that does not start at the same place of a page in the file and in memory (what
+    the strip of Ubuntu 22.04 did to numpy's openblas) is not loadable, and the AppImage keeps the file as it came."""
+    import struct
+    good = Path(sys.executable).resolve()
+    assert B.loadable(good)
+    data = bytearray(good.read_bytes())
+    phoff, = struct.unpack_from("<Q", data, 0x20)
+    phentsize, phnum = struct.unpack_from("<HH", data, 0x36)
+    for i in range(phnum):
+        at = phoff + i * phentsize
+        if struct.unpack_from("<I", data, at)[0] == 1:               # the first PT_LOAD: its offset one byte off
+            offset, = struct.unpack_from("<Q", data, at + 8)
+            struct.pack_into("<Q", data, at + 8, offset + 1)
+            break
+    broken = tmp_path / "broken.so"
+    broken.write_bytes(bytes(data))
+    assert not B.loadable(broken)

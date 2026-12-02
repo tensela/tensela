@@ -112,6 +112,8 @@ jobs:
               if [ -e "$f" ]; then echo "---- $f"; cat "$f"; fi
             done
           done
+          # Both must show a window: an AppImage that ends at once, or shows nothing, is a failure
+          [ "$(grep -c 'a window after' out/summary.txt)" -eq 2 ] || { echo "No window in both: see above"; exit 1; }
 
       - name: What it saw
         if: always()

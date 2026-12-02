@@ -273,6 +273,24 @@ def trim(site: Path) -> None:
     say(f"{removed} parts of Qt left out")
 
 
+def loadable(path: Path) -> bool:
+    """Whether the loader of Linux would take this ELF file: each segment it loads starts at the same place of a page
+    in the file and in memory. An old strip (binutils 2.38, Ubuntu 22.04's) breaks that in libraries that patchelf
+    already touched, as the ones auditwheel puts beside the wheels (numpy.libs/libscipy_openblas…): «ELF load command
+    address/offset not page-aligned»."""
+    import struct
+    data = path.read_bytes()
+    if data[:4] != b"\x7fELF" or data[4] != 2 or data[5] != 1:      # 64 bits, little-endian: the rest is not ours
+        return True
+    phoff, = struct.unpack_from("<Q", data, 0x20)
+    phentsize, phnum = struct.unpack_from("<HH", data, 0x36)
+    for i in range(phnum):
+        kind, _, offset, vaddr = struct.unpack_from("<IIQQ", data, phoff + i * phentsize)
+        if kind == 1 and (vaddr - offset) % 4096:                      # PT_LOAD
+            return False
+    return True
+
+
 def slim() -> None:
     """What only a developer of the C code would use, left out:
 
@@ -295,10 +313,17 @@ def slim() -> None:
             library.unlink()
             say(f"{library.name} left out: nothing asks for it")
     before = size(APPDIR)
+    kept = []
     for path in elves:
         if path.exists():
+            original = path.read_bytes()
             subprocess.run(["strip", "--strip-unneeded", str(path)], check=True)
-    say(f"debugging symbols left out: {before:.0f} → {size(APPDIR):.0f} MB")
+            if not loadable(path):                    # broken by this strip: as it came, with its symbols
+                path.write_bytes(original)
+                kept.append(path.name)
+    say(f"debugging symbols left out: {before:.0f} → {size(APPDIR):.0f} MB"
+        + (f" ({len(kept)} left as they came, which this strip would break: {', '.join(kept[:5])}"
+           + ("…" if len(kept) > 5 else "") + ")" if kept else ""))
 
 
 def python(tarball: Path) -> None:
@@ -371,6 +396,27 @@ def tensela(site: Path) -> str:
     say(f"Tensela, with {len(manuals)} manual(s) inside" + ("" if manuals else " (run tools/bundle_manual.py)"))
     text = (source / "__init__.py").read_text(encoding="utf-8")
     return re.search(r'__version__ = "([^"]+)"', text).group(1)
+
+
+#: What Tensela loads when it opens: the AppDir's own Python must import all of it, or the build stops.
+SMOKE = ("import numpy, matplotlib, PIL, ezdxf, manifold3d, ssl, sqlite3, ctypes\n"
+         "import vtkmodules.vtkRenderingOpenGL2, vtkmodules.vtkFiltersCore, pyvista\n"
+         "from PySide6 import QtCore, QtGui, QtWidgets\n"
+         "import tensela, tensela.graph, tensela.nodes\n"
+         "print('numpy', numpy.__version__, 'Qt', QtCore.qVersion())\n")
+
+
+def imports_work() -> None:
+    """The AppDir's Python imports what Tensela loads when it opens, started as AppRun starts it (the libraries found
+    by where each one says, not by LD_LIBRARY_PATH): an AppImage that would not open is not packed."""
+    usr = APPDIR / "usr"
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("PYTHONHOME", "PYTHONPATH", "PYTHONSTARTUP", "LD_LIBRARY_PATH")}
+    done = subprocess.run([str(usr / "bin" / "python3"), "-s", "-c", SMOKE], capture_output=True, text=True, env=env,
+                          cwd=APPDIR)
+    if done.returncode:
+        raise Refused("the Python of the AppDir does not import what Tensela needs:\n" + done.stderr[-3000:])
+    say("the Python of the AppDir imports what Tensela needs: " + done.stdout.strip())
 
 
 def desktop() -> None:
@@ -450,6 +496,7 @@ def build(args) -> int:
     say("compiling the Python files (the AppImage cannot write its caches)")
     subprocess.run([str(APPDIR / "usr" / "bin" / "python3"), "-m", "compileall", "-q", "-j", "0",
                     str(APPDIR / "usr" / "lib" / f"python{PYVER}")], check=False)
+    imports_work()
     desktop()
     say(f"AppDir: {size(APPDIR):.0f} MB")
     output = BUILD / f"Tensela-{version}-x86_64.AppImage"
