@@ -84,6 +84,15 @@ class _Divider(QWidget):
         painter.end()
 
 
+def slider_names(input_: str, count: int, level=None) -> list[str]:
+    """The names of the sliders of a list of numbers in Values: by its level («ring 0», «ring 1»…); three numbers of
+    an input that is not a Number's value are a point or a vector: «origin x», «origin y», «origin z»."""
+    if input_ != "value" and count == 3:
+        return [f"{label_input(input_)} {axis}" for axis in "xyz"]
+    name = tr(level) if isinstance(level, str) and level else tr("value") if input_ == "value" else label_input(input_)
+    return [f"{name} {i}" for i in range(count)]
+
+
 class Slider(QWidget):
     """A value of the project: slider + box to write it exactly, and ▶ to play it from its minimum to its maximum."""
 
@@ -2706,10 +2715,9 @@ class Window(QMainWindow):
             if list_ is None:
                 pieces = [(c.key, None, float(v), (c.label or c.node) if only else None)]
             else:
-                # A list: a slider per value, with the name of its level («ring 0», «ring 1»…).
                 level = g.nodes[c.node].inputs.get("level") if c.input_ == "value" else None
-                level = level if isinstance(level, str) and level else "value"
-                pieces = [(f"{c.key}[{i}]", i, float(x), f"{tr(level)} {i}") for i, x in enumerate(list_)]
+                names = slider_names(c.input_, len(list_), level)
+                pieces = [(f"{c.key}[{i}]", i, float(x), names[i]) for i, x in enumerate(list_)]
             for key, i, value, label in pieces:
                 d = Slider(c, value, label=label)
                 d.change.connect(lambda value, c=c, i=i: self.change(c, value, i))

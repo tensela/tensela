@@ -278,3 +278,14 @@ def test_a_shadow_has_no_outlines():
     from tensela.geometry import VECTOR
     s = shadow(box(1, 1, 3), Data(np.array([1.0, 0.5, -1.0]), (), kind=VECTOR))
     assert _edges_in_studio(s) == (False, False)
+
+
+def test_the_sliders_of_a_point_say_x_y_and_z(monkeypatch):
+    """The origin of a Rectangle in Values said «value 0», «value 1», «value 2» (test 199)."""
+    from tensela import language
+    from tensela.ui.window import slider_names
+    monkeypatch.setattr(language, "LANGUAGE", "en")
+    assert slider_names("origin", 3) == ["origin x", "origin y", "origin z"]
+    assert slider_names("value", 3, "ring") == ["ring 0", "ring 1", "ring 2"]
+    assert slider_names("value", 2) == ["value 0", "value 1"]
+    assert slider_names("heights", 4)[-1] == "heights 3"
