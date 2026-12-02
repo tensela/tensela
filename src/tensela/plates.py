@@ -144,4 +144,4 @@ def plates(shape, thickness=0.012, gap=0.01, show='plates', name: str | None = N
         faces.append(tuple(start + i for i in range(k)))
         faces.append(tuple(start + k + i for i in reversed(range(k))))
         faces.extend((start + i, start + k + i, start + k + (i + 1) % k, start + (i + 1) % k) for i in range(k))
-    return Data(np.vstack(points), (), name, kind=kind_mesh(faces))
+    return Data(np.vstack(points), (), name, kind=kind_mesh(faces, topology=False))

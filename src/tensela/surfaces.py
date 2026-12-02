@@ -1111,8 +1111,8 @@ def _loose_triangles(pieces: list[tuple[np.ndarray, np.ndarray]], name: str | No
     faces = tuple((3 * k, 3 * k + 1, 3 * k + 2) for k in range(more))
     values = np.stack(elements)
     if len(pieces) == 1:
-        return Data(values[0], (), name, kind=kind_mesh(faces))
-    return Data(values, (level,), name, kind=kind_mesh(faces))
+        return Data(values[0], (), name, kind=kind_mesh(faces, topology=False))
+    return Data(values, (level,), name, kind=kind_mesh(faces, topology=False))
 
 
 def _curves_what_there_is(curves: Data) -> np.ndarray:
@@ -1410,7 +1410,7 @@ def _pick_pieces(pieces: list, what: str, name) -> Data:
     from .meshes import kind_mesh
     if what == 'the largest':
         v, t = pieces[0]
-        return Data(v, (), name, kind=kind_mesh(t))
+        return Data(v, (), name, kind=kind_mesh(t, topology=False))
     if what == 'the others':
         pieces = pieces[1:]
         if not pieces:

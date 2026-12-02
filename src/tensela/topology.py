@@ -800,12 +800,12 @@ def topology_2d(region, voids=None, solid=None, supports=None, rollers=None, loa
         full = _plate(r, level) if level > 0 else None
         if full is None:
             raise ShapeError(tr('No shape was left: raise the density, or check the loads and the supports.'))
-        out = Data(full[0], (), name, kind=kind_mesh(full[1]))
+        out = Data(full[0], (), name, kind=kind_mesh(full[1], topology=False))
     elif show in ('shape', 'plate'):                            # in 3D the shape is already a body
         skin = _surface(r, level) if level > 0 else None
         if skin is None:
             raise ShapeError(tr('No shape was left: raise the density, or check the loads and the supports.'))
-        out = Data(skin[0], (), name, kind=kind_mesh(skin[1]))
+        out = Data(skin[0], (), name, kind=kind_mesh(skin[1], topology=False))
     elif show in ('cells', 'grid'):
         which = active & (r["density"] >= level) if show == 'cells' else active
         out = Data(_cells(r, which), ("cell",), name, kind=RECTANGLE if dim == 2 else BOX)

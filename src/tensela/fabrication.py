@@ -520,9 +520,7 @@ def _boards(pieces: list, normals: list[np.ndarray], t: float, name: str | None)
             faces += [(base + offset + i, base + offset + (i + 1) % n, base + m + offset + (i + 1) % n,
                        base + m + offset + i) for i in range(n)]
             offset += n
-    result = Data(np.vstack(vertices), (), name, kind=kind_mesh(faces))
-    result.topology = False                          # the view draws its outlines, not its triangles
-    return result
+    return Data(np.vstack(vertices), (), name, kind=kind_mesh(faces, topology=False))   # the view: its outlines
 
 
 # --- Lay flat on sheets ---------------------------------------------------------------------------------------------

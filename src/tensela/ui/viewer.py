@@ -297,9 +297,10 @@ def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY
         if style_name_view in ("solid", "model"):     # Studio and Model (ui/studio.py): the outlines draw the edges
             # A small mesh shows every edge (its topology: the diagonal of each triangle too), in the outlines'
             # grey; a big one (a welded skin, a smoothed mesh), only its outlines: so many lines would hide the form.
-            # Boards (Sections, Bevel): their triangles say nothing of the form, only their outlines.
+            # A body made by a node (an extrusion, a pipe, a shadow, boards, a boolean: Kind.topology False): its
+            # triangles and the facets of its curves say nothing of the form, only its outlines.
             mesh_edges = outlines and data.kind.name == "mesh" and len(data.kind.faces) <= studio.MESH_EDGES_LIMIT \
-                and getattr(data, "topology", True)
+                and data.kind.topology
             style_name = dict(show_edges=mesh_edges, edge_color=studio.OUTLINE_DARK, line_width=1,
                               smooth_shading=smooth_curve and not stitched, **studio.material(style_name_view))
             if style_name_view == "model" and not getattr(data, "shade", False):   # a shadow keeps its tone
@@ -336,8 +337,9 @@ def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY
     if style_name_view == "solid" and data.kind.faces is not None and not data.kind.curve and not analysis \
             and "texture" not in style_name and mesh.n_cells:
         studio.add_back_faces(plotter, name, actor, mesh)
+    # A shadow, without outlines: its triangles are loose and overlap, and each border would be a line across it.
     if (outlines and style_name_view in ("solid", "model") and data.kind.faces is not None and not data.kind.curve
-            and mesh.n_cells and not analysis):
+            and mesh.n_cells and not analysis and not getattr(data, "shade", False)):
         light = sum(pv.Color(paper).float_rgb) / 3 > 0.5
         studio.add_outline(plotter, name, mesh, light, opacity, cells=bool(edges))
     if data.kind.curve or data.kind.faces is None:

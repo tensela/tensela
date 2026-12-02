@@ -128,7 +128,7 @@ def shadow(geometry, ray, ground=0.0, surfaces=None, show='shadow', name: str | 
             raise ShapeError(tr('«outline» and «area» are for the shadow on the ground (without surfaces).'))
         receivers = _faces(surfaces, 'surfaces')
         if show == 'faces':                 # each face an element of the list «face», painted by «in shadow»
-            out = Data(receivers, ("face",), name, kind=kind_mesh([(0, 1, 2)]))
+            out = Data(receivers, ("face",), name, kind=kind_mesh([(0, 1, 2)], topology=False))
             out.paint = (shaded_faces(receivers, casters, rays), "light to dark")
             return out
         if len(receivers) * len(rays) > 400000:
@@ -163,6 +163,6 @@ def shadow(geometry, ray, ground=0.0, surfaces=None, show='shadow', name: str | 
 def _flat_mesh(triangles: np.ndarray, name, shade: bool = True) -> Data:
     """Triangles (k, 3, 3) as one mesh; none at all is an empty mesh (with the ▶, an hour without shadow does not
     turn the node red)."""
-    out = Data(triangles.reshape(-1, 3), (), name, kind=kind_mesh(np.arange(3 * len(triangles)).reshape(-1, 3)))
+    out = Data(triangles.reshape(-1, 3), (), name, kind=kind_mesh(np.arange(3 * len(triangles)).reshape(-1, 3), topology=False))
     out.shade = shade                    # a shadow: the view keeps its colour in every style (a white model too)
     return out

@@ -25,11 +25,12 @@ DETAIL = 4
 ROWS_SPHERE, COLUMNS_SPHERE = 33, 65
 
 
-def kind_mesh(faces) -> Kind:
-    """A free mesh: its vertices and its triangles (each mesh, its own)."""
+def kind_mesh(faces, topology: bool = True) -> Kind:
+    """A free mesh: its vertices and its triangles (each mesh, its own). `topology` False: a body made by a node (an
+    extrusion, a pipe…), whose edges the view does not draw, only its outlines (Kind.topology)."""
     if isinstance(faces, np.ndarray):                  # (faster than number by number)
-        return Kind("mesh", tuple(map(tuple, faces.astype(np.int64).tolist())))
-    return Kind("mesh", tuple(tuple(int(i) for i in c) for c in faces))
+        return Kind("mesh", tuple(map(tuple, faces.astype(np.int64).tolist())), topology=topology)
+    return Kind("mesh", tuple(tuple(int(i) for i in c) for c in faces), topology=topology)
 
 
 def _elements(data: Data) -> np.ndarray:
@@ -219,7 +220,7 @@ def pipes(curves: Data, radius=1.0, fillet=None, detail=DETAIL, name: str | None
     triangles = vtk_to_numpy(mesh.GetPolys().GetConnectivityArray()).reshape(-1, 3)
     # Outside, anticlockwise: the field grows outwards.
     triangles = triangles[:, ::-1]
-    return Data(points, (), name, kind=kind_mesh(triangles))
+    return Data(points, (), name, kind=kind_mesh(triangles, topology=False))
 
 
 #: How many points, at most, among all the spheres of a node (with more, each one gets coarser).
@@ -562,7 +563,7 @@ def pipe(curves: Data, radius=0.5, sides=SIDES_PIPE, name: str | None = None, se
     final = (n - 1) * k
     faces += [(a, c, b) for a, b, c in cap]                    # the starting one faces backwards
     faces += [(final + a, final + b, final + c) for a, b, c in cap]
-    return curves.derived(values, name, kind_mesh(faces))
+    return curves.derived(values, name, kind_mesh(faces, topology=False))
 
 
 # --- Booleanas: unir, restar, intersecar cuerpos cerrados ------------------------------------------
@@ -656,11 +657,9 @@ def boolean(a: Data, b: Data, operation: str = 'difference', name: str | None = 
     mesh = result.to_mesh64()
     vertices = np.asarray(mesh.vert_properties, dtype=float)[:, :3]
     triangles = np.asarray(mesh.tri_verts, dtype=np.int64)
-    result = Data(vertices, (), name, kind=kind_mesh(triangles))
     # Its triangles say nothing of the form (the diagonals of each flat face): the view draws its outlines only,
     # whatever its size (before, a small result showed every diagonal and a big one did not).
-    result.topology = False
-    return result
+    return Data(vertices, (), name, kind=kind_mesh(triangles, topology=False))
 
 
 # --- Ribs: a shape, cut into parallel boards -----------------------------------------------

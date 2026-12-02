@@ -275,9 +275,8 @@ def bevel(pieces, thickness=0.003, size=0.001, profile: str = 'rounded', segment
             polygons += [tuple(every[i]) if going_out else tuple(every[i[::-1]]) for i in tris]
     if not vertices:
         raise ShapeError(tr('There are no pieces to bevel.'))
-    result = Data(np.vstack(vertices), (), name, kind=kind_mesh(polygons))
+    result = Data(np.vstack(vertices), (), name, kind=kind_mesh(polygons, topology=False))
     result.outlines = source if isinstance(source, Data) else None
-    result.topology = False                          # the view draws its outlines, not its triangles
     return result
 
 

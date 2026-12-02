@@ -40,6 +40,10 @@ class Kind:
     # Polygons of a variable number of vertices (polygons.py): each element repeats its last
     # vertex to fill up to the others; `real_faces` removes the repeats when drawing or exporting.
     polygon: bool = False
+    # If it is a mesh: whether its edges say something (a mesh made by hand, a triangulation, a subdivision: Studio
+    # and Model draw them all when it is small) or it is a body made by another node (an extrusion, a pipe, a
+    # shadow, a boolean), whose triangles and the facets of its curves say nothing of the form: only its outlines.
+    topology: bool = True
 
 
 POINT = Kind("point")
@@ -1765,7 +1769,7 @@ def _cap_with_holes(curve: Data, holes, name: str | None) -> Data:
     faces = vtk_to_numpy(output.GetPolys().GetConnectivityArray()).reshape(-1, 3)
     q = vtk_to_numpy(output.GetPoints().GetData())[:, :2]
     vertices = origin + q[:, :1] * e1 + q[:, 1:2] * e2
-    return Data(vertices, (), name, kind=kind_mesh(faces))
+    return Data(vertices, (), name, kind=kind_mesh(faces, topology=False))
 
 
 def curve_part(curve: Data, from_=0.0, to=1.0, name: str | None = None) -> Data:
@@ -1950,7 +1954,7 @@ def _loose_bodies(lines: np.ndarray, vectors: np.ndarray, name: str | None) -> D
         base = sum(len(v) for v in vertices)
         vertices.append(one.values)
         faces += [tuple(base + j for j in face) for face in one.kind.faces]
-    return Data(np.concatenate(vertices), (), name, kind=kind_mesh(faces))
+    return Data(np.concatenate(vertices), (), name, kind=kind_mesh(faces, topology=False))
 
 
 def _body_extruded(curve: Data, vector, name: str | None) -> Data:
@@ -1999,7 +2003,7 @@ def _body_extruded(curve: Data, vector, name: str | None) -> Data:
         sides += [(i, j, j + n), (i, j + n, i + n)] if rotation >= 0 else [(i, j + n, j), (i, i + n, j + n)]
     faces = below + above + sides
     return apply(lambda cc, t: np.concatenate([cc, cc + _to(t, cc)], axis=-2), curve, _point(vector, "vector"),
-                   name=name, kind=kind_mesh(faces))
+                   name=name, kind=kind_mesh(faces, topology=False))
 
 
 #: How it extrudes: along a vector (a sheet, a wall) or up to a point (a pyramid, a cone).
@@ -2078,7 +2082,7 @@ def _to_a_point(curve: Data, point, caps: bool, name: str | None) -> Data:
             below = [(x, z, y) for x, y, z in below]
         all_.append(v)
         faces += [tuple(base + i for i in t) for t in sides + below]
-    return Data(np.concatenate(all_), (), name, kind=kind_mesh(faces))
+    return Data(np.concatenate(all_), (), name, kind=kind_mesh(faces, topology=False))
 
 
 def _evaluator(geom: Data):

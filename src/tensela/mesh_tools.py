@@ -110,8 +110,8 @@ def flip_faces(geometry: Data, which=None, name: str | None = None) -> Data:
         raise ShapeError(tr('There is no face {face}: the mesh has {count} (from 0 to {last}).').format(
             face=bad[0], count=len(faces), last=len(faces) - 1))
     new = [tuple(reversed(f)) if i in chosen else tuple(f) for i, f in enumerate(faces)]
-    return Data(geometry.values, geometry.levels, name, geometry.variables, geometry.starts, kind_mesh(new),
-                geometry.holes)
+    return Data(geometry.values, geometry.levels, name, geometry.variables, geometry.starts,
+                kind_mesh(new, geometry.kind.topology), geometry.holes)
 
 
 def orientation(faces) -> np.ndarray:
@@ -355,7 +355,9 @@ def join_meshes(parts, weld: bool = True, tolerance: float = 0.001, name: str | 
         raise ShapeError(tr('After welding no face is left: is the tolerance larger than the faces?'))
     used = sorted({i for f in cleaned for i in f})                     # without vertices that no face uses
     renumber = {old: new for new, old in enumerate(used)}
-    return Data(p[used], (), name, kind=kind_mesh([tuple(renumber[i] for i in f) for f in cleaned]))
+    # Bodies made by other nodes (extrusions, pipes) stay bodies: the view draws their outlines, not their triangles.
+    topology = all(part.kind is None or part.kind.topology for part in parts if part is not None)
+    return Data(p[used], (), name, kind=kind_mesh([tuple(renumber[i] for i in f) for f in cleaned], topology))
 
 
 #: Which edges of a mesh are drawn.

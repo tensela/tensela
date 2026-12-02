@@ -239,3 +239,42 @@ def test_the_sky_is_gathered_lightly_so_the_window_does_not_wait():
     prepare(pl)
     assert pl.renderer.GetEnvMapIrradiance().GetIrradianceStep() == pytest.approx(studio.IRRADIANCE_STEP)
     pl.close()
+
+
+def _edges_in_studio(data):
+    import pyvista as pv
+    from tensela.ui.viewer import draw, prepare
+    pl = pv.Plotter(off_screen=True, window_size=(120, 80))
+    prepare(pl)
+    actor = draw(pl, "m", data, "#ff0000", 1.0, style_name_view="solid", paper="#ffffff", ink="#000000")
+    shown, outline = bool(actor.prop.show_edges), "m·outline" in pl.actors
+    pl.close()
+    return shown, outline
+
+
+def test_a_body_made_by_a_node_shows_its_outlines_not_its_triangles():
+    """The slabs of the tower (an extruded plan with rounded corners) looked striped: every facet of each corner and
+    every diagonal of its caps was drawn. A body made by a node (Extrude, Pipe, a boolean…) shows only its outlines,
+    also after moving it or joining it; a mesh made by hand or a triangulation shows every edge (its topology)."""
+    from tensela.geometry import circle, extrude, move
+    from tensela.mesh_tools import delaunay, join_meshes, mesh
+    slab = extrude(circle(radius=2), (0, 0, 0.3), caps=True)
+    assert slab.kind.name == "mesh" and not slab.kind.topology
+    assert _edges_in_studio(slab) == (False, True)
+    assert _edges_in_studio(move(slab, (0, 0, 3))) == (False, True)
+    assert not join_meshes([slab, move(slab, (0, 0, 3))]).kind.topology
+    by_hand = mesh(point(Data(np.array([0.0, 1.0, 1.0, 0.0]), ("p",)), Data(np.array([0.0, 0.0, 1.0, 1.0]), ("p",)), 0),
+                   "0 1 2 3")
+    assert by_hand.kind.topology and _edges_in_studio(by_hand)[0]
+    flat = delaunay(point(Data(np.array([0.0, 1.0, 0.0, 1.0, 0.5]), ("p",)), Data(np.array([0.0, 0.0, 1.0, 1.0, 0.4]),
+                                                                                  ("p",)), 0))
+    assert flat.kind.topology and _edges_in_studio(flat)[0]
+    assert join_meshes([by_hand, flat]).kind.topology
+
+
+def test_a_shadow_has_no_outlines():
+    """Its triangles are loose and overlap: each border would be a line across the shadow."""
+    from tensela.shadows import shadow
+    from tensela.geometry import VECTOR
+    s = shadow(box(1, 1, 3), Data(np.array([1.0, 0.5, -1.0]), (), kind=VECTOR))
+    assert _edges_in_studio(s) == (False, False)
