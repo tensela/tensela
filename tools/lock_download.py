@@ -33,7 +33,9 @@ def sha256(path):
 def download(folder, key):
     pinned = json.loads(LOCK.read_text(encoding="utf-8"))["downloads"][key]
     target = folder / pinned["url"].rsplit("/", 1)[1]
-    with urllib.request.urlopen(pinned["url"], timeout=120) as answer, open(target, "wb") as out:
+    # (with a name of its own: the archive of Ubuntu refuses Python's, «Python-urllib», with a 403)
+    request = urllib.request.Request(pinned["url"], headers={"User-Agent": "tensela-build (tools/lock_download.py)"})
+    with urllib.request.urlopen(request, timeout=120) as answer, open(target, "wb") as out:
         shutil.copyfileobj(answer, out)
     found = sha256(target)
     if found != pinned["sha256"]:
