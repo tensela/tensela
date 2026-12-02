@@ -275,3 +275,22 @@ def test_the_names_of_the_properties_have_no_spaces_and_floor_slabs_say_so(tmp_p
     names = set(re.findall(r"IFCPROPERTYSINGLEVALUE\('([^']*)'", text))
     assert names == {"Node", "NodeKind", "Place", "MadeWith"}
     assert text.count(".FLOOR.);") == 24
+
+
+def test_odd_values_do_not_break_the_file(tmp_path):
+    """A corner that is not a number (a formula that divides by zero) leaves its face out instead of writing «nan.»;
+    a name with a lone surrogate (it can come in a JSON) is written as it is."""
+    from tensela.connectors import ifc
+    from tensela.data import Data
+    from tensela.geometry import box
+    good = box(1, 1, 1)
+    bad = box(1, 1, 1)
+    values = np.array(bad.values, dtype=float)
+    values[0] = np.nan
+    bad = Data(values, bad.levels, "bad", kind=bad.kind)
+    path = ifc.export_ifc(tmp_path / "odd.ifc", [("good", good, {}), ("bad \ud800", bad, {})])
+    text = path.read_text(encoding="utf-8")
+    assert "nan" not in text.lower() and "inf." not in text.lower()
+    assert "\\X2\\D800\\X0\\" in text
+    with pytest.raises(ValueError):
+        ifc._real(float("nan"))

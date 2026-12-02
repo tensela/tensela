@@ -22,6 +22,7 @@ The file is text (STEP, ISO 10303-21): one entity per line, `#12=IFCCARTESIANPOI
 
 from __future__ import annotations
 
+import math
 import time
 import uuid
 from pathlib import Path
@@ -71,7 +72,7 @@ def _text(value: str) -> str:
         elif 32 <= code < 127:
             out.append(char)
         else:
-            units = char.encode("utf-16-be")
+            units = char.encode("utf-16-be", "surrogatepass")     # (a lone surrogate from a JSON: as it is)
             out.append("\\X2\\" + units.hex().upper() + "\\X0\\")
     return "'" + "".join(out) + "'"
 
@@ -79,6 +80,8 @@ def _text(value: str) -> str:
 def _real(x: float) -> str:
     """A real of STEP: always with its point (1. , 0.25), without «-0.»."""
     x = round(float(x), 9) + 0.0
+    if not math.isfinite(x):                          # «nan.» or «inf.» would break the file: the callers skip them
+        raise ValueError(f"not a finite number: {x}")
     text = repr(x)
     if "e" in text or "E" in text:
         mantissa, exponent = text.lower().split("e")
@@ -561,6 +564,8 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
             element = f.add("IFCANNOTATION", guid(), UNSET, label, UNSET, UNSET, placement, product)
         else:
             faces = _polygonal_faces(data.kind, values)
+            # (a face with a corner that is not a number, from a formula that divides by zero: left out)
+            faces = [face for face in faces if np.isfinite(local[[i - 1 for i in face]]).all()]
             if not faces:
                 continue
             # The faces on one plane that touch, one polygon (with its holes, if it has them): the cap of a slab
