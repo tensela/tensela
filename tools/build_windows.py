@@ -3,7 +3,8 @@
 It runs on Windows (the machine of GitHub Actions, .github/workflows/windows-folder.yml). Everything comes from the
 lock (tools/appimage.lock.json) and is checked against it before it is used:
 
-- the portable Python for Windows (python-build-standalone, `python_windows`), checked by its SHA-256;
+- the portable Python for Windows: ours (compiled from python.org's source, python-windows.yml; PYTHON_ARCHIVE names
+  it, `python_windows_built` in the lock), or python-build-standalone's (`python_windows`), checked by its SHA-256;
 - the libraries, the same versions as the AppImage, their wheels for Windows by their hashes
   (tools/windows-requirements.txt, written by `tools/appimage_lock.py --windows`);
 - Mesa (`mesa_windows`): the OpenGL drawn by the processor, in python/mesa/, which Tensela loads only when the
@@ -102,9 +103,23 @@ def downloaded(key: str) -> Path:
     return target
 
 
+def our_python() -> Path | None:
+    """Our Python for Windows (security level 2: python-windows.yml), when PYTHON_ARCHIVE names it: checked by the
+    SHA-256 the lock writes for it (`python_windows_built`; the workflow checks its attestation before). Without it,
+    python-build-standalone's, by the lock too."""
+    archive = os.environ.get("PYTHON_ARCHIVE")
+    if not archive:
+        return None
+    path = Path(archive)
+    if sha256(path) != pinned("python_windows_built")["sha256"]:
+        raise SystemExit(f"{path.name}: not the SHA-256 of python_windows_built in the lock")
+    say(f"{path.name}: our Python, SHA-256 as in the lock")
+    return path
+
+
 def python(folder: Path) -> Path:
     """The portable Python in folder/python (the archive holds it under python/)."""
-    with tarfile.open(downloaded("python_windows")) as archive:
+    with tarfile.open(our_python() or downloaded("python_windows")) as archive:
         archive.extractall(folder, filter="data")
     home = folder / "python"
     for name in STDLIB_OUT:

@@ -222,6 +222,29 @@
       "workflow": ".github/workflows/python-linux.yml",
       "sha256": "761958a720aa1808f731af77f4125f8e37077659b920475e7ec7ecadb65f1025",
       "checked": "2026-12-02: the tests of CPython and the 1315 of Tensela passed with it on that run; its attestation is in the repository's"
+    },
+    "python_windows_externals": {
+      "what": "What CPython 3.13.18 builds with on Windows (PCbuild\\get_externals.bat: python/cpython-source-deps and cpython-bin-deps on GitHub), each folder by its fingerprint (tools/build_python_windows.py: folder_fingerprint)",
+      "folders": {
+        "bzip2-1.0.8": "ae57d211468d164f83e184effd3b1ee1975055ea05fbc9541dc9d14ef3947ceb",
+        "libffi-3.4.4": "92cb23155b4e57522e21b035d9536e974ac6e086f77da46df211e6dc754a12b7",
+        "mpdecimal-4.0.0": "c34f2a2f81dc6bbc4c5cbebcb318d53bfff49768180c70b2ce34e6db7ae25202",
+        "openssl-bin-3.5.9": "917ba5a454734e98330afd902387e343b29eca7bcfb7d728581916cb9264b55e",
+        "sqlite-3.50.4.0": "007ba5f7f752021634cd96608789a8b32547666f0be18ffd1d0af940c9d182fe",
+        "xz-5.2.5": "9e3b109093353eb3ad5b7c8f183521ee162ee86d8aeb0d89994801693b666169",
+        "zips": "484f3836942444b85470c9d19cd4ea0b549e0bc3b7b0e60ae8bd937045200c6c",
+        "zlib-1.3.1": "9b201acd27d855f9e5c0ef495291f0485fb77df59f59b4537d263cfc0722e1e7"
+      },
+      "checked": "2026-12-02: written down by run 46789634337 of python-windows.yml (the tags CPython 3.13.18 names)"
+    },
+    "python_windows_built": {
+      "what": "Our Python 3.13.18 for Windows, compiled from python.org's signed source on GitHub (.github/workflows/python-windows.yml, tools/build_python_windows.py): the artifact python-windows of that run, with its provenance attestation",
+      "run": 46789634337,
+      "artifact": "python-windows",
+      "file": "python-3.13.18-windows-x64.tar.gz",
+      "workflow": ".github/workflows/python-windows.yml",
+      "sha256": "416c87ffa400977d2c88117bdcf580b235643b0df430e85691c80a9a8a22f5a0",
+      "checked": "2026-12-02: the tests of CPython passed with it on that run, and the libraries of Tensela installed by their hashes and imported"
     }
   },
   "libraries": {

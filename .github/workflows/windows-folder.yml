@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
+      actions: read          # the artifact of python-windows.yml that the lock names
       id-token: write        # the provenance attestation of what comes out (Sigstore)
       attestations: write
     steps:
@@ -49,18 +50,30 @@ jobs:
           Start-Process $file -Wait -ArgumentList ($quiet + "/DIR=`"$inno`"")
           "INNO_SETUP=$inno\ISCC.exe" >> $env:GITHUB_ENV
 
+      - name: Our Python, as the lock names it, checked by its attestation (and by its SHA-256 when it is used)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read run artifact file < <(python -c "import json; p = json.load(open('tools/appimage.lock.json'))['downloads']['python_windows_built']; print(p['run'], p['artifact'], p['file'])")
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$artifact" -D build/python-built
+          python=$(find build/python-built -name "$file" | head -1)
+          gh attestation verify "$python" -R "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/python-windows.yml"
+          echo "PYTHON_ARCHIVE=$python" >> "$GITHUB_ENV"
+
+      - name: The manual inside, from tensela.com
+        shell: bash
+        run: |
+          for lang in en es; do
+            curl -fsSL "https://tensela.com/downloads/tensela-manual-$lang.html" -o "src/tensela/help/tensela-manual-$lang.html"
+          done
+
       - name: Build it (every download checked against the lock), its installer and its package for the Store
         shell: bash
         env:
           MSIX: "1"
         run: python tools/build_windows.py
-
-      - name: The portable Python, also by the provenance of its release (Sigstore)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh attestation verify build/windows/downloads/cpython-*-windows-msvc-install_only.tar.gz
-               --repo astral-sh/python-build-standalone
 
       - name: The terminal with and without its launcher (diagnosis)
         shell: bash
