@@ -17,6 +17,16 @@ ROOT = Path(__file__).resolve().parent.parent
 LOCK = ROOT / "tools" / "appimage.lock.json"
 
 
+def gpg_path(path, program=""):
+    """A path as gpg reads it: as it is; for the gpg of Git for Windows (a program of MSYS, in Git\\usr\\bin),
+    C:\\x → /c/x."""
+    text = Path(path).resolve().as_posix()
+    msys = "usr" in Path(program).parts and os.name == "nt"
+    if msys and len(text) > 1 and text[1] == ":":
+        return "/" + text[0].lower() + text[2:]
+    return text
+
+
 def gpg_program():
     """gpg: the system's, or on Windows the one that comes with Git."""
     found = shutil.which("gpg")
@@ -58,13 +68,15 @@ def checked_source(work):
         raise SystemExit(f"{tarball.name}: SHA-256 {found}, the lock says {pinned['sha256']}")
     home = Path(tempfile.mkdtemp(prefix="gnupg-"))
     os.chmod(home, 0o700)
-    # (paths with forward slashes: the gpg of Git for Windows reads them as they are)
-    gpg = [gpg_program(), "--homedir", home.as_posix(), "--batch", "--no-tty"]
+    program = gpg_program()
+    gpg = [program, "--homedir", gpg_path(home, program), "--batch", "--no-tty"]
     key = work / "release-manager.asc"
     fetch(pinned["signer"]["key"], key)
-    subprocess.run(gpg + ["--import", key.as_posix()], check=True, capture_output=True)
+    imported = subprocess.run(gpg + ["--import", gpg_path(key, program)], capture_output=True, text=True)
+    if imported.returncode != 0:
+        raise SystemExit("gpg could not import the key of the release manager:\n" + imported.stdout + imported.stderr)
     wanted = pinned["signer"]["fingerprint"].replace(" ", "").upper()
-    status = subprocess.run(gpg + ["--status-fd", "1", "--verify", signature.as_posix(), tarball.as_posix()],
+    status = subprocess.run(gpg + ["--status-fd", "1", "--verify", gpg_path(signature, program), gpg_path(tarball, program)],
                             capture_output=True, text=True)
     good = [line.split() for line in status.stdout.splitlines() if line.startswith("[GNUPG:] VALIDSIG ")]
     # VALIDSIG <the fingerprint of the key that signed> ... <the fingerprint of its primary key>
