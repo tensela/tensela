@@ -59,14 +59,12 @@ TEXTS = {
     'A curve drawn with the mouse: click in the view to place its points; then drag them.': 'Una curva dibujada con el ratón: clic en la vista para marcar sus puntos; después se arrastran.',
     'A curve needs at least 2 points in “{along}”.': 'Para una curva hacen falta al menos 2 puntos en «{along}».',
     'A cut does not touch “{name}” (at {axis} = {x}).': 'Un corte no toca «{name}» (en {axis} = {x}).',
-    'A direction with its length: typed (x, y, z), from one point to another, or from another one (unit, reversed, perpendicular to two, with a length). It works wherever a point goes: Move, Line by direction…': 'Una dirección con su largo: escrita (x, y, z), de un punto a otro, o a partir de otra (unitaria, al revés, perpendicular a dos, con un largo). Sirve donde va un punto: Mover, Línea por dirección…',
     'a family of curves (at least 2), in any order and direction': 'una familia de curvas (al menos 2), en cualquier orden y sentido',
     'A fixed number you can change by hand, or a list of values typed by hand (different floor heights, bay widths): 3.5; 3; 3; 4.': 'Un número fijo que se puede cambiar a mano, o una lista de valores escritos a mano (alturas de piso distintas, anchos de vano): 3,5; 3; 3; 4.',
     'A formula can only have numbers, variables and functions (“{value}” does not belong).': 'En la fórmula solo van números, variables y funciones (sobra «{value}»).',
     'a fourth edge (optional)': 'un cuarto borde (opcional)',
     'A frame with an opening in each panel (by proportion or by frame width), or the opening alone.': 'Un marco con un hueco en cada panel (por proporción o por ancho de marco), o el hueco solo.',
     'A grid of diagonal members on a surface, in diamonds: its members, its nodes and the rings that pass through them. With Pipe, the structure; with Cap on the rings, the floor slabs.': 'Una malla de barras en diagonal sobre una superficie, en rombos: sus barras, sus nudos y los anillos que pasan por ellos. Con Tubo, la estructura; con Tapa sobre los anillos, las losas.',
-    'A group of {n} nodes.': 'Un grupo de {n} nodos.',
     'A hole goes outside the outline: it must stay inside.': 'Un hueco se sale del contorno: tiene que quedar dentro.',
     'A knot repeats more than {k} times (the degree): the curve would break.': 'Un nudo se repite más de {k} veces (el grado): la curva se cortaría.',
     'A line from a point, in a direction and with a length: a mast, a column, a perpendicular.': 'Una línea desde un punto, hacia una dirección y con un largo: un mástil, un pilar, una perpendicular.',
@@ -246,6 +244,10 @@ TEXTS = {
     'DXF drawing (*.dxf)': 'Dibujo DXF (*.dxf)',
     'Each curve reversed: it starts where it ended. With a direction, all of them towards the same side (before a loft, so it does not come out twisted).': 'Cada curva al revés: empieza donde terminaba. Con una dirección, todas hacia el mismo lado (antes de una superficie por secciones, para que no salga retorcida).',
     'each diagonal from end to end, as a single member (on a tower, a helix): the two families cross cleanly at the nodes': 'cada diagonal de punta a punta, como una sola pieza (en una torre, una hélice): las dos familias se cruzan limpias en los nudos',
+    'separation': 'separación de capas',
+    'the two families in two layers, one resting on the other: the distance between their axes, half to each side along the normal (the height of a member); 0, they cross at the nodes': 'las dos familias en dos capas, una apoyada sobre la otra: la distancia entre sus ejes, la mitad hacia cada lado por la normal (el alto de una pieza); 0, se cruzan en los nudos',
+    'the two families of laths in two layers, as in a real lath roof: the distance between their axes, half to each side along the normal (the height of a lath); 0, they cross at the nodes': 'las dos familias de listones en dos capas, como en una cubierta de listones real: la distancia entre sus ejes, la mitad hacia cada lado por la normal (el alto de un listón); 0, se cruzan en los nudos',
+    'The separation must be a number: 0, or the height of a lath.': 'La separación de capas tiene que ser un número: 0, o el alto de un listón.',
     'Each face takes the light of a material (plaster, clay, graphite, ceramic) according to where it faces; parts close together, like ribs, read one by one': 'Cada cara toma la luz de un material (yeso, arcilla, grafito, cerámica) según hacia dónde mira; las piezas juntas, como unas costillas, se leen una a una',
     'East': 'Este',
     'East elevation: looking from the east (+X)': 'Alzado este: mirando desde el este (+X)',
@@ -332,9 +334,7 @@ TEXTS = {
     'how many pieces': 'cuántos trozos',
     'how many places (negative, the other way)': 'cuántos puestos (negativo, hacia el otro lado)',
     'how many ribs, spread from end to end': 'cuántas costillas, repartidas de punta a punta',
-    'how many, or the cuts as fractions (0; 0.2; 0.5; 1: uneven)': 'cuántas, o los cortes como fracciones (0; 0,2; 0,5; 1: desiguales)',
     'how many, or the cuts as fractions (0; 0.2; 0.5; 1: uneven), also from another node (a Formula: cells that grow)': 'cuántas, o los cortes como fracciones (0; 0,2; 0,5; 1: desiguales), también desde otro nodo (una Fórmula: celdas que crecen)',
-    'how many, or the cuts as fractions (0; 0.3; 1: uneven)': 'cuántas, o los cortes como fracciones (0; 0,3; 1: desiguales)',
     'how many, or the cuts as fractions (0; 0.3; 1: uneven), also from another node': 'cuántas, o los cortes como fracciones (0; 0,3; 1: desiguales), también desde otro nodo',
     'how much each point pulls: 1 is normal, more brings the curve closer; one for all or one per point (;)': 'cuánto atrae cada punto: 1 lo normal, más acerca la curva; uno para todos o uno por punto (;)',
     'how much each point pulls: one for all or one per point, row by row (;)': 'cuánto atrae cada punto: uno para todos o uno por punto, fila por fila (;)',
@@ -546,7 +546,6 @@ TEXTS = {
     'reverse: back to front · shift: move N places · sort: from smallest to largest by a key': 'invertir: al revés · desplazar: correr N puestos · ordenar: de menor a mayor según una clave',
     'Right button: orbit · Shift + right: pan · Ctrl + right or wheel: zoom': 'Botón derecho: girar · Mayúsculas + derecho: desplazar · Ctrl + derecho o rueda: acercar',
     'right-click a point: more': 'clic derecho en un punto: más',
-    'Rotates each element about an axis (vertical, x or y).': 'Gira cada elemento alrededor de un eje (vertical, x o y).',
     'Rotates the geometry about its origin and takes it to each point.': 'Gira la geometría sobre su origen y la lleva a cada punto.',
     'rotates the section around the member, in degrees': 'gira la sección alrededor de la pieza, en grados',
     'rotates the two starting laths, in degrees': 'gira los dos listones de partida, en grados',
@@ -734,7 +733,6 @@ TEXTS = {
     'the opening relative to the panel: from 0 (closed) to 1': 'el hueco respecto al panel: de 0 (cerrado) a 1',
     'The operation must be one of: {options}.': 'La operación debe ser una de: {options}.',
     'the other family: each one must cross all those of the first': 'la otra familia: cada una tiene que cruzar todas las de la primera',
-    'The outline of a rectangle with rounded corners (in plan).': 'El contorno de un rectángulo con las esquinas redondeadas (en planta).',
     'The outline of a rectangle with rounded corners (in plan): round, or with a continuous curve.': 'El contorno de un rectángulo con las esquinas redondeadas (en planta): redondas, o con una curva continua.',
     'continuous curve': 'curva continua',
     'Calculator': 'Calculadora',
@@ -916,7 +914,6 @@ TEXTS = {
     'What was copied is not Tensela nodes.': 'Lo copiado no son nodos de Tensela.',
     'What you see is saved, with the same framing: for another, turn the view first.': 'Se guarda lo que se ve, con el mismo encuadre: para otro, gira la vista antes.',
     'what you want to read: a number, a list, some points…': 'lo que se quiere leer: un número, una lista, unos puntos…',
-    'What “{group}” is for (optional; shown when searching):': 'Para qué sirve «{group}» (opcional; se ve al buscarlo):',
     'Where each rectangle faces (outwards, on the faces of a prism).': 'Hacia dónde mira cada rectángulo (hacia fuera, en las caras de un prisma).',
     'where it is calculated: a Series, some distances, the x of some points…': 'dónde se calcula: una Serie, unas distancias, la x de unos puntos…',
     'where it is cut: one or several, separated by «;»': 'dónde se corta: una o varias, separadas por «;»',
@@ -953,7 +950,6 @@ TEXTS = {
     'Workspace “{name}” saved: it is in View → Workspaces.': 'Espacio de trabajo «{name}» guardado: está en Ver → Espacios de trabajo.',
     'Write': 'Escribir',
     'x, y or z': 'x, y o z',
-    'x, y, z: type it · point to point · unit: length 1 · reverse · perpendicular to two · to a length': 'x, y, z: escribirlo · de un punto a otro · unitario: largo 1 · invertir · perpendicular a dos · a un largo',
     'X-ray': 'Rayos X',
     'x: vertical ribs along X · y: along Y · z: horizontal slices': 'x: costillas verticales a lo largo de X · y: a lo largo de Y · z: rebanadas horizontales',
     'yes': 'sí',
@@ -2178,8 +2174,6 @@ TEXTS = {
     'Put every vertex back where the mesh has it': 'Devolver todos los vértices a su lugar en la malla',
     # A group that repeats itself
     'repeat': 'repetir',
-    'back into': 'vuelve por',
-    'step level': 'nivel pasos',
     'last step': 'último paso',
     'every step': 'todos los pasos',
     'how many times the group runs, one after another: each time, what comes out goes back in (a loop). 1: just once, as usual': 'cuántas veces corre el grupo, una tras otra: cada vez, lo que sale vuelve a entrar (un ciclo). 1: una sola vez, como siempre',
@@ -2460,7 +2454,6 @@ TEXTS = {
     'numbers': 'números',
     'of the sheet': 'de la plancha',
     'of the sheet (600 × 400 mm: the bed of a laser; 2440 × 1220 mm: a board for a router)': 'de la plancha (600 × 400 mm: la cama de un láser; 2440 × 1220 mm: un tablero para router)',
-    'pieces: the outlines to cut · numbers: to engrave · sheets: their outlines': 'trozos: los contornos para cortar · números: para grabar · planchas: sus contornos',
     'sheets': 'planchas',
     'the height of the numbers engraved on the pieces (0: without numbers)': 'el alto de los números grabados en las piezas (0: sin números)',
     'turn': 'girar',
@@ -2619,7 +2612,6 @@ TEXTS = {
     'Find the best…': 'Buscar el mejor…',
     'Mark at least one slider to move.': 'Marca al menos un control para mover.',
     'Moves the sliders of Values until a number reaches its minimum, its maximum or a value': 'Mueve los controles de Valores hasta que un número llegue a su mínimo, a su máximo o a un valor',
-    'No slider of Values changes «{node}». Show the value that should move as a slider: the sliders button beside its field, in the Node panel.': 'Ningún control de Valores cambia «{node}». Muestra como control el valor que debe moverse: el botón de controles junto a su campo, en el panel Nodo.',
     'Search': 'Buscar',
     'Searching…': 'Buscando…',
     'Searching… best so far: {number} (attempt {n})': 'Buscando… lo mejor hasta ahora: {number} (intento {n})',
@@ -3089,7 +3081,6 @@ TEXTS = {
     'Could not delete': 'No se pudo borrar',
     'Delete from the library': 'Borrar de la biblioteca',
     'Delete “{group}” from the library? Its file goes to the trash (it can be taken back from there); the projects that use it keep their own copy.': '¿Borrar «{group}» de la biblioteca? Su archivo va a la papelera (se puede recuperar desde ahí); los proyectos que lo usan conservan su propia copia.',
-    '“{file}” could not be moved to the trash.': 'No se pudo mover «{file}» a la papelera.',
     'The name cannot be empty.': 'El nombre no puede quedar vacío.',
     'There is already a “{name}” in the library.': 'Ya hay un «{name}» en la biblioteca.',
     '“{file}” could not be moved to the trash. Delete it for good? This cannot be undone.': 'No se pudo mover «{file}» a la papelera. ¿Borrarlo definitivamente? No se puede deshacer.',
@@ -3385,8 +3376,6 @@ TEXTS = {
         'El .zip de una extensión, de la página Extensiones del sitio o de quien la hizo',
     'A node of the extension «{extension}», which is not here.':
         'Un nodo de la extensión «{extension}», que no está aquí.',
-    'An extension is a program: install it only if it comes from someone you trust.':
-        'Una extensión es un programa: instálala solo si viene de alguien en quien confías.',
     'E&xtensions':
         'E&xtensiones',
     'Exporting…':
@@ -3413,8 +3402,6 @@ TEXTS = {
         'Encendida o apagada, en el momento',
     'Open the folder':
         'Abrir la carpeta',
-    'Remove':
-        'Quitar',
     'Remove an extension':
         'Quitar una extensión',
     'Remove «{name}»? Projects that use its nodes keep them, marked, until it is installed again.':
@@ -3631,8 +3618,6 @@ TEXTS = {
         'No hay pliegues en valle vista desde {side}: un cuerpo convexo en todas partes no tiene (vista desde {other}, todos sus pliegues son valles).',
     'a closed body with flat faces: a box, a prism, a pyramid, a polyhedron (or a list)':
         'un cuerpo cerrado de caras planas: una caja, un prisma, una pirámide, un poliedro (o una lista)',
-    'between one net and the next':
-        'entre una red y la siguiente',
     'folded':
         'plegada',
     'inside':

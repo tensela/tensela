@@ -27,11 +27,27 @@ def _net(r: np.ndarray, nu: int, nv: int) -> tuple[np.ndarray, np.ndarray, bool,
     return us, vs, cu, cv
 
 
+def _normals_at(r: np.ndarray, u, v) -> np.ndarray:
+    """The unit normal of the surface at the fractions (u, v): that of its grid, smoothed (without a jump at a seam or
+    a pole), between its points."""
+    n = _bilinear(_grid_normals(r), np.asarray(u, float), np.asarray(v, float))
+    return n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
+
+
+def _separation(value) -> float:
+    s = float(np.asarray(getattr(value, "values", value), float).ravel()[0]) if value is not None else 0.0
+    if not np.isfinite(s):
+        raise ShapeError(tr('The separation must be a number: 0, or the height of a lath.'))
+    return s
+
+
 def diagrid(surface: Data, divisions_u=8, divisions_v=6, what: str = 'diagonals', members: str = 'straight',
-            rings_along: str = "u", name: str | None = None, continuous: bool = False) -> Data:
+            rings_along: str = "u", name: str | None = None, continuous: bool = False, separation=0.0) -> Data:
     """A diagrid on a surface (a tower, a dome, a roof): diamonds of diagonal members, with `divisions_u` ×
     `divisions_v` diamonds. `what`: the **diagonals** (each member once; straight or curved following the surface), the
-    **joints** or the **rings** (the belts that pass through the joints, along u or v: the slabs of a tower, with Cap)."""
+    **joints** or the **rings** (the belts that pass through the joints, along u or v: the slabs of a tower, with Cap).
+    `separation`: the two families of diagonals in two layers, each half of it to one side along the normal (one
+    family resting on the other); 0, they cross at the joints."""
     r, f, c = _grid_of(surface)
     if r.ndim > 3:
         raise ShapeError(tr('The diagrid goes on a single surface.'))
@@ -51,8 +67,9 @@ def diagrid(surface: Data, divisions_u=8, divisions_v=6, what: str = 'diagonals'
         p = _bilinear(r, us[[i for i, _ in knots]], vs[[j for _, j in knots]])
         return Data(p, ("joint",), name, kind=POINT)
     curves = members == 'curves'
+    half = _separation(separation) / 2
     if what == 'diagonals' and continuous:
-        return _diagonals_continuous(r, us, vs, cu, cv, curves, name)
+        return _diagonals_continuous(r, us, vs, cu, cv, curves, name, half)
     if what == 'diagonals':
         runs = []
         for i, j in knots:
@@ -69,7 +86,7 @@ def diagrid(surface: Data, divisions_u=8, divisions_v=6, what: str = 'diagonals'
                 a = (us[i], vs[j])
                 b = (us[i2] + (1.0 if cu and i2 < i else 0.0), vs[j2] + (1.0 if cv and dj > 0 and j2 < j else 0.0)
                      - (1.0 if cv and dj < 0 and j2 > j else 0.0))
-                runs.append(_a_run(r, a, b, curves))
+                runs.append(_a_run(r, a, b, curves, half * dj))
         return Data(np.stack(runs), ("member",), name, kind=CURVE)
     # Rings: through the joints of each row (along u, with v fixed) or of each column.
     lines = []
@@ -88,7 +105,7 @@ def diagrid(surface: Data, divisions_u=8, divisions_v=6, what: str = 'diagonals'
     return Data(np.stack(lines), ("ring",), name, kind=CLOSED_CURVE if closed else CURVE)
 
 
-def _diagonals_continuous(r, us, vs, cu, cv, curves: bool, name) -> Data:
+def _diagonals_continuous(r, us, vs, cu, cv, curves: bool, name, half: float = 0.0) -> Data:
     """Each diagonal from end to end, as a single piece (in a tower, a helix): so the two families cross cleanly at
     the joints, without the cut of each member."""
     nu_, nv_ = len(us), len(vs)
@@ -118,6 +135,8 @@ def _diagonals_continuous(r, us, vs, cu, cv, curves: bool, name) -> Data:
                 u = u % 1.0 if cu else np.clip(u, 0, 1)
                 v = v % 1.0 if cv else np.clip(v, 0, 1)
                 line = _bilinear(r, u, v)
+                if half:                                        # each family to its side: one layer on the other
+                    line = line + _normals_at(r, u, v) * (half * dj)
                 lines.append(line if dj > 0 else line[::-1])      # all in the direction of v
     if not lines:
         raise ShapeError(tr('With so few diamonds there are no diagonals.'))
@@ -126,15 +145,18 @@ def _diagonals_continuous(r, us, vs, cu, cv, curves: bool, name) -> Data:
     return Data(np.stack(lines), ("diagonal",), name, kind=CURVE)
 
 
-def _a_run(r, a, b, curves: bool) -> np.ndarray:
-    """A member from fraction a to b (b may go past 1: it goes round through the seam)."""
+def _a_run(r, a, b, curves: bool, offset: float = 0.0) -> np.ndarray:
+    """A member from fraction a to b (b may go past 1: it goes round through the seam); `offset`: moved that much along
+    the normal of the surface (a family of a diagrid in two layers)."""
     k = POINTS_BAR_CURVE if curves else 2
     t = np.linspace(0, 1, k)
     u = a[0] + (b[0] - a[0]) * t
     v = a[1] + (b[1] - a[1]) * t
     u = np.where(u > 1 + 1e-12, u - 1, u)
     v = np.where(v > 1 + 1e-12, v - 1, np.where(v < -1e-12, v + 1, v))
-    return _bilinear(r, np.clip(u, 0, 1), np.clip(v, 0, 1))
+    u, v = np.clip(u, 0, 1), np.clip(v, 0, 1)
+    points = _bilinear(r, u, v)
+    return points + _normals_at(r, u, v) * offset if offset else points
 
 
 def _ring(r, u, v, closed: bool, curves: bool, axis: int) -> np.ndarray:
@@ -231,11 +253,13 @@ WHAT_CHEBYSHEV = ('all laths', 'laths along u', 'laths along v', 'knots')
 
 
 def chebyshev_net(surface: Data, u=0.5, v=0.5, step=1.0, count=10, angle=90.0, rotation=0.0,
-                     what: str = 'all laths', name: str | None = None) -> Data:
+                     what: str = 'all laths', name: str | None = None, separation=0.0) -> Data:
     """A Chebyshev net on a surface: quadrilaterals with their four sides of the same length (`step`), as a net of
     battens that bends (gridshell) or a falling cloth settles. It is built with a compass: from the point (u, v) two
     threads leave following the surface (with `angle` between them; `rotation` turns both), and each new joint is one
-    step from its two neighbours and on the surface. It grows `count` joints to each side, as far as the surface reaches."""
+    step from its two neighbours and on the surface. It grows `count` joints to each side, as far as the surface reaches.
+    `separation`: the two families of laths in two layers, as in a real lath roof, each half of it to one side along
+    the normal (the laths along u above, those along v below); 0, they cross at the knots."""
     r, f, c = _grid_of(surface)
     if r.ndim > 3:
         raise ShapeError(tr('The Chebyshev net goes on a single surface.'))
@@ -313,16 +337,21 @@ def chebyshev_net(surface: Data, u=0.5, v=0.5, step=1.0, count=10, angle=90.0, r
     if what == 'knots':
         knots = P[~np.isnan(P).any(-1)]
         return Data(knots, ("joint",), name, kind=POINT)
+    half = _separation(separation) / 2
     lines = []
     if what in ('all laths', 'laths along u'):
-        lines += [P[:, j] for j in range(2 * n + 1)]
+        lines += [(P[:, j], ST[:, j], half) for j in range(2 * n + 1)]
     if what in ('all laths', 'laths along v'):
-        lines += [P[i, :] for i in range(2 * n + 1)]
+        lines += [(P[i, :], ST[i, :], -half) for i in range(2 * n + 1)]
     runs = []
-    for x in lines:
+    for x, st_line, offset in lines:
         well = ~np.isnan(x).any(-1)
         if well.sum() >= 2:
-            runs.append(x[well])                          # the valid ones of a row come in a row
+            x = x[well]                                   # the valid ones of a row come in a row
+            if offset:                                    # each family to its side: one layer on the other
+                s, t_ = sup._adjust(st_line[well])
+                x = x + _normals_at(r, s, t_) * offset
+            runs.append(x)
     if not runs:
         raise ShapeError(tr('The net does not fit on the surface: reduce the step or move the starting point.'))
     length_max = max(len(t) for t in runs)

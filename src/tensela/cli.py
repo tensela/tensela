@@ -21,7 +21,7 @@ from pathlib import Path
 
 from .project_file import open_
 from .connectors.blender import export_blend
-from .connectors.dxf import OLD_VIEWS, VIEWS, export_dxf
+from .connectors.dxf import VIEWS, export_dxf
 from .connectors.ingetrazo import export_igz
 from .connectors.obj import UNITS, export_obj
 from .data import ShapeError
@@ -154,8 +154,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _dxf_view(text: str) -> str:
-    """The view of a 2D DXF, in English or as it was written before («alzado sur»)."""
-    view = OLD_VIEWS.get(text, text)
+    """The view of a 2D DXF («south elevation»)."""
+    view = text
     if view not in VIEWS:
         raise argparse.ArgumentTypeError(tr("I don't know the view “{view}”. Options: {options}.").format(
             view=text, options=", ".join(VIEWS)))

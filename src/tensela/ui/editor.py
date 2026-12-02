@@ -1198,10 +1198,8 @@ class Editor(QGraphicsView):
             frag = json.loads(raw)
         except ValueError:
             return
-        if not isinstance(frag, dict) or not ("nodes" in frag or "nodes" in frag):      # (copied by an older version: "nodos")
+        if not isinstance(frag, dict) or "nodes" not in frag:
             return
-        from ..project_file import in_english
-        frag = in_english(frag)
         if at is None:
             mouse = self.mapFromGlobal(QCursor.pos())
             at = self.mapToScene(mouse if self.viewport().rect().contains(mouse) else self.viewport().rect().center())

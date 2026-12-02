@@ -480,9 +480,12 @@ net, to cut and fold.
 | **members** | *straight* or *curves* following the surface |
 | **rings along** | the rings along *u* or along *v* |
 | **continuous** | yes: each diagonal from end to end as one member (a helix on a tower) |
+| **separation** | (advanced) the two families of diagonals in two layers, one resting on the other: the distance between their axes, half to each side; `0`, they cross at the nodes |
 
 **Tips.**
 - With **Pipe** on the diagonals, the structure; with **Cap** on the rings, the floor slabs.
+- **Diagonals that pass one over the other**, as in a timber diagrid: **continuous** on, and **separation** the height
+  of a member.
 
 ### Space frame
 
@@ -525,9 +528,12 @@ the surface.
 | **count** | nodes on each side of the start |
 | **angle**, **rotation** | the angle between the two starting laths, and their turn |
 | **what** | all laths, one family, or the knots |
+| **separation** | the two families in two layers, as in a real lath roof: the distance between their axes, half to each side along the normal; `0`, they cross at the knots |
 
 **Tips.**
 - **Laths that all have the same length between knots**: that is the point of this net; what changes is the angle.
+- **A real lath roof** has one family on top of the other: give **separation** the height of a lath (with laths of
+  5 cm, `0.05`) and the laths into a **Pipe**. The knots stay on the surface: there goes the bolt.
 
 ### Hypar
 

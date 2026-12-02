@@ -61,9 +61,9 @@ def test_the_finder_finds_in_both_languages(monkeypatch):
 def test_input_labels_are_translated(monkeypatch):
     from tensela.values import label_input
     monkeypatch.setattr(language, "LANGUAGE", "en")
-    assert label_input("ancho_celda") == "cell width"
+    assert label_input("cell_width") == "cell width"
     monkeypatch.setattr(language, "LANGUAGE", "es")
-    assert label_input("ancho_celda") == "ancho celda"
+    assert label_input("cell_width") == "ancho celda"
 
 
 def test_an_option_written_in_spanish_is_saved_as_in_the_file(monkeypatch):
@@ -89,9 +89,9 @@ def test_engine_errors_come_out_in_the_language_set(monkeypatch):
     assert message(lambda: rectangle(1, 1, plane='techo')) == \
         "I don't know the plane “techo”. Options: plan, elevation, side elevation."
     assert "is not a variable of the formula" in message(lambda: formula("z + 1"))
-    assert message(lambda: from__dict({"parametrico": 1, "nodos": {"a": {}}})).startswith("Node “a” is missing")
+    assert message(lambda: from__dict({"parametrico": 1, "nodes": {"a": {}}})).startswith("Node “a” is missing")
     g = Graph()
-    g.node("Desplazar", "mover")
+    g.node("Move", "mover")
     error = message(lambda: g.value("mover"))
     assert error.startswith("In “mover” (Move): the input “geometry” is missing"), error
     monkeypatch.setattr(language, "LANGUAGE", "es")

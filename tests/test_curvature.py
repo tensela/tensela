@@ -88,7 +88,7 @@ def perforated_relief(max_radius=0.18, threshold=0.05, n=(20, 14)):
     g.node("Circle", "círculos", centre=g.nodes["centros"], radius=g.nodes["radios"], normal=g.nodes["normales"])
     g.node("Formula", "grandes", formula="a > b", a=g.nodes["radios"], b=threshold)
     g.node("Filter", "perforaciones", data=g.nodes["círculos"], condition=g.nodes["grandes"])
-    for q in ("todos los trozos", "el más grande", "los demás"):
+    for q in ("all pieces", "the largest", "the others"):
         g.node("Split surface", q, surface=g.nodes["relieve"], curves=g.nodes["perforaciones"], what=q)
     return g
 
@@ -106,7 +106,7 @@ def test_fast_and_exact_perforations():
     radii = g.value("radios").values
     holes = int((radii > 0.05).sum())
     assert holes > 40                                                  # by the fast way
-    sheet, offcuts = g.value("el más grande"), g.value("los demás")
+    sheet, offcuts = g.value("the largest"), g.value("the others")
     assert offcuts.shape == f"trozo {holes}"
     assert sheet.levels == () and sheet.kind.name == "mesh"
     assert area(offcuts).sum() == pytest.approx((np.pi * radii[radii > 0.05] ** 2).sum(), rel=0.01)
@@ -115,26 +115,26 @@ def test_fast_and_exact_perforations():
     whole = np.linalg.norm(np.cross(np.diff(R, axis=0)[:, :-1], np.diff(R, axis=1)[:-1]), axis=-1).sum()
     assert area(sheet) + area(offcuts).sum() == pytest.approx(whole, rel=2e-3)
     with pytest.raises(Exception, match="memoria"):                    # all together would take up too much
-        g.value("todos los trozos")
+        g.value("all pieces")
     few = perforated_relief(n=(8, 6))
-    all_ = few.value("todos los trozos")
-    assert area(all_)[0] == pytest.approx(area(few.value("el más grande")), rel=1e-9)
+    all_ = few.value("all pieces")
+    assert area(all_)[0] == pytest.approx(area(few.value("the largest")), rel=1e-9)
 
 
 def test_many_touching_perforations_warn():
     g = perforated_relief(max_radius=0.6, threshold=0.05)
     with pytest.raises(Exception, match="se tocan"):
-        g.value("el más grande")
+        g.value("the largest")
 
 
 def test_without_perforations_the_sheet_stays_whole_and_the_view_does_not_crash():
     g = perforated_relief(threshold=10.0)                                  # Filter leaves no circle
     assert g.value("perforaciones").empty == g.value("perforaciones").values.shape[0] * \
         g.value("perforaciones").values.shape[1]
-    sheet = g.value("el más grande")
+    sheet = g.value("the largest")
     assert sheet.kind.name == "mesh" and area(sheet) > 300
     with pytest.raises(Exception, match="ninguna curva la corta"):
-        g.value("los demás")
+        g.value("the others")
     import pyvista as pv
     from tensela.ui.viewer import draw
     pl = pv.Plotter(off_screen=True)

@@ -103,7 +103,7 @@ def test_it_is_drawn_if_its_points_do_not_come_from_another_node():
     p = g.node("Point", "p", x=1)
     connected = g.node("NURBS Curve", "conectada", points=p)
     assert not drawable(connected)
-    assert [e.name for e in node_kind("Curva NURBS").inputs if e.advanced] == ["knots", "list"]
+    assert [e.name for e in node_kind("NURBS Curve").inputs if e.advanced] == ["knots", "list"]
 
 
 def test_one_more_point_on_the_curve_does_not_change_its_shape():

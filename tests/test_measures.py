@@ -35,26 +35,16 @@ def test_measures_follow_the_chosen_unit():
     try:
         values.UNIT = "ft-in"
         assert values.text_measure(80, "area") == "861,1128 ft²"
-        assert values.text_of("radio", 0.6) == "1'-11 5/8\""                     # the radius is already a length
+        assert values.text_of("radius", 0.6) == "1'-11 5/8\""                     # the radius is already a length
         assert values.read_lengths("3', -3'") == "0,9144; −0,9144"             # it is saved in metres
         g = Graph()
         g.node("Line", "viga", from_=(0, 0, 0), to=(8, 0, 0))
         supports = g.node("Points on curve", "apoyos", curve=g.nodes["viga"], mode='distance', positions="2; -2")
-        assert values.is_length(supports, "posiciones") and not values.is_length(supports, "cantidad")
+        assert values.is_length(supports, "positions") and not values.is_length(supports, "count")
         values.UNIT = "m"
         assert values.text_measure(80, "area") == "80 m²" and values.text_measure(4.4, "length") == "4,4 m"
     finally:
         values.UNIT = before
-
-
-def test_the_old_metres_mode_is_distance(tmp_path):
-    import json
-    filepath = tmp_path / "viejo.json"
-    filepath.write_text(json.dumps({"parametrico": 1, "nodos": {
-        "viga": {"tipo": "Línea", "desde": [0, 0, 0], "hasta": [8, 0, 0]},
-        "p": {"tipo": "Puntos de curva", "curva": {"nodo": "viga"}, "modo": "metros", "posiciones": "2; -2"}}}))
-    g = open_(filepath).graph
-    assert g.nodes["p"].inputs["mode"] == "distance" and np.allclose(g.value("p").values[:, 0], [2, 6])
 
 
 def test_line_by_direction_and_move_up():

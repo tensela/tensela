@@ -9,8 +9,6 @@ the file, in «notes», as dictionaries (the settings that are not the factory o
     {"type": "arrow", "x": 0, "y": 0, "x2": 120, "y2": 40, "color": "red", "start": "dot", "end": "swiss"}
     {"type": "frame", "x": 0, "y": 0, "width": 400, "height": 250, "text": "Facade", "color": "blue",
      "line": "dashed", "title": "text"}
-
-The notes saved before the move to English (Spanish keys and values) are read with `in_english`.
 """
 from __future__ import annotations
 
@@ -566,42 +564,8 @@ class Frame(QGraphicsItem, Annotation):
             _warn()
 
 
-#: Notes saved before the move to English: their Spanish keys and values, to the ones of now.
-_OLD_KEYS = {"tipo": "type", "texto": "text", "ancho": "width", "alto": "height", "tamaño": "size",
-             "fondo": "background", "borde": "border", "letra": "typeface", "negrita": "bold", "cursiva": "italic",
-             "color_texto": "text_colour", "inicio": "start", "fin": "end", "grosor": "weight", "linea": "line",
-             "titulo": "title", "tamaño_titulo": "title_size"}
-_OLD_VALUES = {
-    "type": {"texto": "text", "flecha": "arrow", "marco": "frame"},
-    "color": {"amarillo": "yellow", "naranjo": "orange", "naranja": "orange", "rojo": "red", "verde": "green",
-              "azul": "blue", "violeta": "violet", "gris": "grey", "negro": "black", "blanco": "white"},
-    "typeface": {"sin serifa": "sans serif", "con serifa": "serif", "monoespaciada": "monospace"},
-    "line": {"continua": "solid", "discontinua": "dashed", "punteada": "dotted"},
-    "start": {"nada": "none", "clásica": "classic", "abierta": "open", "suiza": "swiss", "punto": "dot"},
-    "weight": {"fino": "thin", "medio": "medium", "grueso": "thick"},
-    "title": {"franja": "band", "texto": "text", "oculto": "hidden"},
-}
-_OLD_VALUES["end"] = _OLD_VALUES["start"]
-_OLD_VALUES["text_colour"] = _OLD_VALUES["background"] = _OLD_VALUES["border"] = {
-    **_OLD_VALUES["color"], "mismo": "same", "ninguno": "none"}
-
-
-def in_english(d: dict) -> dict:
-    """A note as it is saved now (an old one comes with Spanish keys and values)."""
-    if "tipo" not in d:
-        return d
-    output = {}
-    for k, v in d.items():
-        k = _OLD_KEYS.get(k, k)
-        if isinstance(v, str):
-            v = _OLD_VALUES.get(k, {}).get(v, v)
-        output[k] = v
-    return output
-
-
 def from__dict(d: dict):
     """An annotation from what is saved in the file (None if it is not recognised)."""
-    d = in_english(d)
     kind, color = d.get("type"), d.get("color")
     if kind == "text":
         item = NoteText(str(d.get("text", "")), float(d.get("width", 220)), color or "yellow",

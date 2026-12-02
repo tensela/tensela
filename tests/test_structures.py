@@ -220,3 +220,41 @@ def test_tube_with_mitre_at_the_breaks():
     corner = meshes.pipe(ell, section="rectangular", width=1, height=1).values.reshape(3, -1, 3)[1]
     xy = {tuple(np.round(p[:2], 6)) for p in corner}
     assert xy == {(4.5, -0.5), (3.5, 0.5)}                             # the outer corner and the inner one
+
+
+def test_chebyshev_in_two_layers_one_family_on_the_other():
+    """A real lath roof: the laths along u rest on those along v (test 43). Each family moves half of the separation
+    along the normal, to its side; the knots stay on the surface and the laths keep their length."""
+    p = plane(5, 5, 5.0)
+    up = chebyshev_net(p, step=1.0, count=4, what='laths along u', separation=0.05).values
+    down = chebyshev_net(p, step=1.0, count=4, what='laths along v', separation=0.05).values
+    assert np.allclose(np.abs(up[..., 2]), 0.025) and np.allclose(np.abs(down[..., 2]), 0.025)
+    assert np.allclose(up[..., 2], -down[0, 0, 2])                     # on opposite sides
+    flat = chebyshev_net(p, step=1.0, count=4, what='laths along u').values
+    assert np.allclose(up[..., :2], flat[..., :2])                     # the same plan
+    assert np.allclose(sides(chebyshev_net(p, step=1.0, count=4, separation=0.05)), 1.0)
+    knots = chebyshev_net(p, step=1.0, count=4, what='knots', separation=0.05).values
+    assert np.allclose(knots[:, 2], 0)
+    assert np.array_equal(chebyshev_net(p, step=1.0, count=4, separation=0.0).values,
+                          chebyshev_net(p, step=1.0, count=4).values)
+    g = Graph()                                                         # on a dome: off the sphere, by the normal
+    g.node("Arc", "profile", mode='centre and angles', radius=10.0, plane='elevation')
+    g.node("Revolve", "dome", profile=g.nodes["profile"])
+    g.node("Chebyshev net", "net", surface=g.nodes["dome"], u=0.3, v=0.3, step=1.0, count=6, separation=0.1)
+    radii = np.linalg.norm(g.value("net").values.reshape(-1, 3), axis=1)
+    assert np.allclose(np.sort(np.unique(np.round(radii, 2)))[[0, -1]], [9.95, 10.05], atol=0.02)
+
+
+def test_diagrid_in_two_layers():
+    """On a tower, one family of diagonals s/2 outside the one without separation and the other s/2 inside,
+    continuous or not; the crossings stay where they were."""
+    for continuous in (False, True):
+        flat = diagrid(tower(), 12, 8, continuous=continuous).values
+        d = diagrid(tower(), 12, 8, separation=0.4, continuous=continuous).values
+        moved = np.linalg.norm(d[..., :2], axis=-1) - np.linalg.norm(flat[..., :2], axis=-1)
+        assert np.allclose(np.abs(moved), 0.2, atol=1e-3)
+        assert np.allclose(d[..., 2], flat[..., 2])                  # sideways only, along the normal
+        assert {round(float(m), 1) for m in moved.mean(axis=1)} == {-0.2, 0.2}
+        assert (np.sign(moved) == np.sign(moved[:, :1])).all()        # each member whole in its layer
+    assert np.array_equal(diagrid(tower(), 12, 8, 'crossings', separation=0.4).values,
+                          diagrid(tower(), 12, 8, 'crossings').values)

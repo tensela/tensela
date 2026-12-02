@@ -193,9 +193,6 @@ def faces(volume: Data, which='façades', level: str = "face", name: str | None 
         )
     if isinstance(which, str):
         which = list(GROUPS_FACES.get(which, [c.strip() for c in which.split(",") if c.strip()]))
-    from .legacy_names import OPTIONS
-    old = OPTIONS["Faces"]["which"]                 # files written with the Spanish names
-    which = [old.get(c, c) for c in which]
     for c in which:
         if c not in FACES_BOX:
             raise ShapeError(tr("I don't know the face “{c}”. There are: {options} (or “façades”, “all”).").format(

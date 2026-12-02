@@ -35,9 +35,9 @@ def test_the_level_only_shows_with_a_list():
     g = Graph()
     g.node("Number", "alturas", value=3.0)
     kind = g.nodes["alturas"].kind
-    assert not visible_input(g.nodes["alturas"], kind.input_("nivel"))
+    assert not visible_input(g.nodes["alturas"], kind.input_("level"))
     g.change("alturas", "value", "3,5; 3; 4")
-    assert visible_input(g.nodes["alturas"], kind.input_("nivel"))
+    assert visible_input(g.nodes["alturas"], kind.input_("level"))
 
 
 def test_different_floor_heights_in_a_graph():

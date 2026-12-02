@@ -96,8 +96,6 @@ def text_point(p) -> str:
 def is_length(node, input_: str) -> bool:
     """Whether an input of a node is a length (shown and typed in the chosen unit): the usual ones (width, radius,
     distance…) and the positions of Points on curve in «distance» mode."""
-    from .legacy_names import input_name
-    input_ = input_name(input_)
     if unit_of(input_) == "m":
         return True
     inputs = getattr(node, "inputs", {})
@@ -109,8 +107,6 @@ def is_length(node, input_: str) -> bool:
 def text_of(input_: str, v, length: bool | None = None) -> str:
     """The fixed value of an input, on screen: the lengths, in the chosen unit; some drawn points, how many they
     are. `length`: whether it is one (by default, by the input's name)."""
-    from .legacy_names import input_name
-    input_ = input_name(input_)
     if isinstance(v, str) and (input_ in ("level", "along") or input_.startswith("level_") or input_.endswith("_level")):
         return tr(v)                                     # the name of a level, in the language of the interface
     if input_ == "code" and isinstance(v, str):                      # the code of a Code node: how long it is
@@ -324,14 +320,24 @@ LENGTHS = {"width", "height", "depth", "x", "y", "z", "distance", "thickness", "
 def label_input(name: str) -> str:
     """How an input is written on screen: «cell width» (in Spanish, «ancho celda»)."""
     from .language import tr
-    from .legacy_names import input_name
-    return tr(input_name(name).replace("_", " "))
+    return tr(name.replace("_", " "))
 
 
 def unit_of(input_: str) -> str:
     """The unit an input is shown with (for a new slider)."""
-    from .legacy_names import input_name
-    input_ = input_name(input_)
     if input_ in ("rotation", "degrees"):
         return "°"
     return "m" if input_ in LENGTHS else ""
+
+
+def level_name(text: str, levels) -> str:
+    """A level written by hand, to the name the data gives it: as it is if it exists; if not, the one it is
+    called in the language of the interface («fila» → «row»). A list «a, b», each one."""
+    from .language import tr
+    parts = [x.strip() for x in text.split(",")]
+    output = []
+    for part in parts:
+        if part not in levels:
+            part = next((level for level in levels if str(tr(level)).lower() == part.lower()), part)
+        output.append(part)
+    return ", ".join(output) if len(parts) > 1 else output[0]

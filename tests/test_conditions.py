@@ -85,15 +85,6 @@ def test_filter_those_that_do_not():
     assert filter_mode(s, condition=c).mask.tolist() == [False, False, True, True]
 
 
-def test_old_file_with_invert(tmp_path):
-    filepath = tmp_path / "viejo.json"
-    filepath.write_text('{"parametrico": 1, "nodos": {"s": {"tipo": "Serie", "cantidad": 3}, '
-                    '"f": {"tipo": "Filtrar", "dato": {"nodo": "s"}, "modo": "cada", "invertir": true}}}',
-                    encoding="utf-8")
-    p = open_(filepath)
-    assert p.graph.nodes["f"].inputs["keep"] == "those that don't"
-
-
 def test_where_numbers_go_a_geometry_warns():
     """A point or a circle in a Formula, Function, Graph or Summarise: a warning, not a loose list."""
     for node, input_ in (("Formula", "a"), ("Function", "x"), ("Graph", "value"), ("Summarise", "data")):

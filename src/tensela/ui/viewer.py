@@ -311,7 +311,6 @@ def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY
                           specular=0.0)
         if style_name_view == "x-ray":
             opacity = min(opacity, 0.25)
-    analyse = OLD_ANALYSIS.get(analyse, analyse)
     analysis = analyse in ("gaussian", "mean", "zebra") and data.kind.faces is not None and not data.kind.curve \
         and style_name_view not in ("hidden lines", "wireframe") and mesh.n_cells
     if analysis and analyse == "zebra":               # the zebra, in the shader: pixel by pixel
@@ -446,8 +445,6 @@ def _use_zebra(actor) -> None:
 
 #: How a surface is analysed in the view (the node's panel): without analysis, its curvature, or zebra stripes.
 ANALYSIS = ("no", "gaussian", "mean", "zebra")
-#: The names of before (a project saved with «curvatura» opens with the Gaussian).
-OLD_ANALYSIS = {"curvatura": "gaussian", "gaussiana": "gaussian", "media": "mean", "cebra": "zebra"}
 #: The Gaussian curvature: blue the saddle-like one (negative), green the one that can be made from a flat sheet
 #: (zero: planes, cylinders, cones), orange and red the dome-like one (positive).
 COLOURS_CURVATURE = ("#2c5fb8", "#5fa8e0", "#5cb85c", "#f0ad4e", "#d9534f")

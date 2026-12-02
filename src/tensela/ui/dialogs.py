@@ -112,9 +112,6 @@ class DialogDxf(_Form):
     """How the DXF is exported: in 3D (the model) or in 2D (a plan, an elevation or an isometric), and in what unit."""
 
     UNITS = {"metres": "m", "centimetres": "cm", "millimetres": "mm", "inches": "in", "feet": "ft"}
-    #: The units as the preferences kept them before the move to English.
-    OLD_UNITS = {"metros": "metres", "centímetros": "centimetres", "milímetros": "millimetres", "pulgadas": "inches",
-                 "pies": "feet"}
     VIEWS = [("plan", 'Top', "from_above"), ("south elevation", 'South', "from_south"),
               ("north elevation", 'North', "from_north"), ("east elevation", 'East', "from_east"),
               ("west elevation", 'West', "from_west"),
@@ -137,8 +134,6 @@ class DialogDxf(_Form):
                  mode: int = 0, view: str = "plan", visible_only: bool = True, cut: bool = False,
                  cut_height: float = 1.2):
         super().__init__(parent, tr('Export DXF'))
-        from ..connectors.dxf import OLD_VIEWS
-        unit, view = self.OLD_UNITS.get(unit, unit), OLD_VIEWS.get(view, view)
         self.mode = self.row(tr('Drawing'), Segmented(
             [(0, '3D, the model', "obj"), (1, '2D, a view of it', "dxf")], mode if mode in (0, 1) else 0))
         self.view = self.row(tr('View'), Cards(self.VIEWS, view, columns=5, side=28, help_texts=self.HELP_TEXTS_VIEW))

@@ -135,13 +135,7 @@ class Graph:
         node = self._find(node)
         if input_.endswith("_") and keyword.iskeyword(input_[:-1]):     # «from_» (as written in Python) → «from»
             input_ = input_[:-1]
-        if not any(e.name == input_ for e in node.kind.inputs):       # an old Spanish name (old project)
-            from .legacy_names import input_in_english
-            input_, _ = input_in_english(node.kind.name, input_, None)
-        e = node.kind.input_(input_)  # a clear error if it does not exist
-        if isinstance(value, str) and e.options and value not in e.options:
-            from .legacy_names import input_in_english
-            _, value = input_in_english(node.kind.name, input_, value, e.options)
+        node.kind.input_(input_)  # a clear error if it does not exist
         if isinstance(value, Node):
             if value.graph is not self:
                 raise ShapeError(tr('“{name}” belongs to another graph.').format(name=value.name))
@@ -284,7 +278,7 @@ class Graph:
         for input_ in node.kind.inputs:          # a level written by hand in the language of the interface
             source = arguments.get(input_.levels_of) if input_.levels_of else None
             if isinstance(source, Data) and isinstance(arguments[input_.name], str) and arguments[input_.name]:
-                from .legacy_names import level_name
+                from .values import level_name
                 arguments[input_.name] = level_name(arguments[input_.name], source.levels)
 
         if self.on_node is not None:

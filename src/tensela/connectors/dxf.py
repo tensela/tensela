@@ -68,11 +68,6 @@ class CameraView:
     angle: float = 30.0
 
 
-#: The names of the views before the move to English (saved preferences, scripts).
-OLD_VIEWS = {"planta": "plan", "alzado sur": "south elevation", "alzado norte": "north elevation",
-             "alzado este": "east elevation", "alzado oeste": "west elevation"}
-
-
 def _ezdxf():
     try:
         import ezdxf
@@ -105,7 +100,6 @@ def export_dxf(filepath, objects: list[tuple[str, Data, dict]], unit: str = "m",
     if unit not in UNITS_DXF:
         raise ShapeError(tr("I don't know the unit “{unit}”. Options: {options}.").format(
             unit=unit, options=", ".join(UNITS_DXF)))
-    view = OLD_VIEWS.get(view, view) if isinstance(view, str) else view
     if view is not None and not isinstance(view, CameraView) and view not in VIEWS:
         raise ShapeError(tr("I don't know the view “{view}”. Options: {options}.").format(
             view=view, options=", ".join(VIEWS)))

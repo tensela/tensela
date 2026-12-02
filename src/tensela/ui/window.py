@@ -4992,88 +4992,6 @@ def _beside_qt(name: str) -> bool:
 
 
 
-# --- Preferences saved before the move to English -----------------------------------------------------------
-
-#: Old key → (new key, {old value: new value}).
-OLD_PREFERENCES = {
-    'croquis/ajustes': ('sketch/settings', {}),
-    'croquis/ancho': ('sketch/width', {}),
-    'dibujo/ajustar': ('drawing/snap', {}),
-    'dibujo/curvatura': ('drawing/curvature', {}),
-    'dibujo/nudos': ('drawing/knots', {}),
-    'dibujo/paso': ('drawing/step', {}),
-    'dibujo/resto': ('drawing/rest', {}),
-    'dxf/modo': ('dxf/mode', {}),
-    'dxf/unidad': ('dxf/unit',
-                    {'metros': 'metres',
-                     'centímetros': 'centimetres',
-                     'milímetros': 'millimetres',
-                     'pulgadas': 'inches',
-                     'pies': 'feet'}),
-    'dxf/vista': ('dxf/view',
-                   {'planta': 'plan',
-                    'alzado sur': 'south elevation',
-                    'alzado norte': 'north elevation',
-                    'alzado este': 'east elevation',
-                    'alzado oeste': 'west elevation'}),
-    'lienzo/guias': ('canvas/guides', {}),
-    'lienzo/rejilla': ('canvas/grid', {}),
-    'preferencias/decimales': ('preferences/decimals', {}),
-    'preferencias/fondo_lienzo': ('preferences/canvas_background',
-                                   {'punteado': 'dots', 'cuadricula': 'squares', 'liso': 'plain'}),
-    'preferencias/fraccion': ('preferences/fraction', {}),
-    'preferencias/idioma': ('preferences/language', {}),
-    'preferencias/navegacion': ('preferences/navigation', {}),
-    'preferencias/tono_lienzo': ('preferences/canvas_tone',
-                                  {'tema': 'theme', 'claro': 'light', 'medio': 'mid', 'oscuro': 'dark'}),
-    'preferencias/tono_vista': ('preferences/view_tone',
-                                 {'tema': 'theme', 'claro': 'light', 'medio': 'mid', 'oscuro': 'dark'}),
-    'preferencias/unidad_longitud': ('preferences/length_unit', {}),
-    'preferencias/unidades': ('preferences/units', {'metrico': 'metric'}),
-    'recientes': ('recent', {}),
-    'tema/modo': ('theme/mode', {'claro': 'light', 'oscuro': 'dark', 'sistema': 'system'}),
-    'tema/nombre': ('theme/name', {'sobrio': 'sober', 'vivo': 'vivid'}),
-    'ventana/maximizada': ('window/maximized', {}),
-    'ventana/tamaño': ('window/size', {}),
-    'vista/ejes': ('view/axes', {}),
-    'vista/estilo': ('view/style',
-                      {'solido': 'solid', 'alambre': 'wireframe', 'lineas': 'hidden lines', 'rayos': 'x-ray'}),
-    'vista/leyendas': ('view/legends', {'izquierda': 'left', 'derecha': 'right'}),
-    'vista/matcap': ('view/matcap',
-                      {'arcilla': 'clay', 'cerámica': 'ceramic', 'grafito': 'graphite', 'yeso': 'plaster'}),
-    'vista/paralela': ('view/parallel', {})}
-OLD_PREFIXES = {"atajos/": "shortcuts/", "espacios/": "workspaces/"}
-
-
-def move_from_parametrico(settings: QSettings | None = None, old: Path | None = None,
-                          data: Path | None = None) -> bool:
-    """The first time Tensela opens, it takes what Parametrico (its name of before) kept: the preferences and the own
-    files (the library of groups, the matcaps). It copies them: Parametrico's are left as they were. Returns whether
-    it moved anything."""
-    settings = settings or QSettings()
-    if settings.allKeys():                       # Tensela already has its own preferences
-        return False
-    config = Path(os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config"))
-    old = old or config / "Parametrico" / "Parametrico.conf"
-    moved = False
-    if old.is_file():
-        before = QSettings(str(old), QSettings.Format.IniFormat)
-        for key in before.allKeys():
-            value = before.value(key)
-            if key == "preferences/navigation" and value == "parametrico":
-                value = "tensela"
-            settings.setValue(key, value)
-        settings.sync()
-        moved = True
-    from .. import places
-    share = data or places.data().parent
-    if (share / "parametrico").is_dir() and not (share / "tensela").exists():
-        import shutil
-        shutil.copytree(share / "parametrico", share / "tensela")
-        moved = True
-    return moved
-
-
 def desktop_entry_installed(name: str = "tensela.desktop") -> bool:
     """Whether the launcher of Tensela is where the desktop looks for applications (XDG_DATA_HOME and XDG_DATA_DIRS)."""
     home = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
@@ -5089,30 +5007,6 @@ def app_icon():
     for side in (16, 24, 32, 48, 64, 128, 256, 512):
         icon.addFile(str(brand / f"tensela-{side}.png"))
     return icon
-
-
-def migrate_preferences(settings: QSettings | None = None) -> None:
-    """The preferences saved with the Spanish keys of before, to the ones of now (once; the old ones are removed).
-    The window layout of before is forgotten: it named the panels in Spanish (the default one comes back)."""
-    settings = settings or QSettings()
-    if not any(settings.contains(k) for k in (*OLD_PREFERENCES, "ventana/disposicion")) \
-            and not any(k.startswith(tuple(OLD_PREFIXES)) for k in settings.allKeys()):
-        return
-    for old, (new, values) in OLD_PREFERENCES.items():
-        if settings.contains(old):
-            if not settings.contains(new):
-                v = settings.value(old)
-                settings.setValue(new, values.get(v, v) if isinstance(v, str) else v)
-            settings.remove(old)
-    for key in settings.allKeys():
-        for old, new in OLD_PREFIXES.items():
-            if key.startswith(old):
-                if not settings.contains(new + key[len(old):]):
-                    settings.setValue(new + key[len(old):], settings.value(key))
-                settings.remove(key)
-    settings.remove("ventana/disposicion")
-    settings.remove("ventana/geometria")              # (no longer used)
-    settings.sync()
 
 
 #: Where the errors of the program are written down (a few hundred kilobytes at most), to send them when reporting.
@@ -5155,13 +5049,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tensela-app", description=tr("The Tensela window."))
     parser.add_argument("files", nargs="*", metavar=tr("FILE"),
                         help=tr("the projects (.tela or .json) opened at the start"))
-    # To check the window hands-free (development); the Spanish names of before still work:
-    parser.add_argument("--move", "--mover", dest="move", action="append", default=[], metavar="NODE.INPUT=VALUE",
+    # To check the window hands-free (development):
+    parser.add_argument("--move", dest="move", action="append", default=[], metavar="NODE.INPUT=VALUE",
                         help=argparse.SUPPRESS)
-    parser.add_argument("--capture", "--captura", dest="capture", help=argparse.SUPPRESS)
-    parser.add_argument("--mode", "--tema", dest="mode", choices=["light", "dark", "claro", "oscuro"], help=argparse.SUPPRESS)
-    parser.add_argument("--style", "--estilo", dest="style_name", help=argparse.SUPPRESS)
-    parser.add_argument("--seconds", "--segundos", dest="seconds", type=float, default=0, help=argparse.SUPPRESS)
+    parser.add_argument("--capture", dest="capture", help=argparse.SUPPRESS)
+    parser.add_argument("--mode", dest="mode", choices=["light", "dark"], help=argparse.SUPPRESS)
+    parser.add_argument("--style", dest="style_name", help=argparse.SUPPRESS)
+    parser.add_argument("--seconds", dest="seconds", type=float, default=0, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
     os.environ.setdefault("QT_LOGGING_RULES", "qt.qpa.wayland.textinput=false")
@@ -5175,11 +5069,9 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("Tensela")
     app.setOrganizationName("Tensela")
     app.setWindowIcon(app_icon())
-    move_from_parametrico()
-    migrate_preferences()
     # The language, before creating anything (the texts are written when creating each part of the window).
     language.LANGUAGE = QSettings().value("preferences/language", language.system_language())
-    mode = {"claro": "light", "oscuro": "dark"}.get(args.mode, args.mode) or QSettings().value("theme/mode", "system")
+    mode = args.mode or QSettings().value("theme/mode", "system")
     theme.apply(app, args.style_name or QSettings().value("theme/name", theme.DEFAULT_BY),
                  None if mode == "system" else mode)
     # Qt's standard buttons (Save, Discard, Cancel…) in Spanish.

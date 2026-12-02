@@ -62,7 +62,7 @@ def test_a_group_gives_a_single_thing():
     with pytest.raises(ShapeError, match="dos o más"):
         group(p.graph, ['centres'], "solo", p.export)
     with pytest.raises(ShapeError, match="nodo de Tensela"):
-        group(p.graph, ROTATION, "Caja", p.export)
+        group(p.graph, ROTATION, "Box", p.export)
 
 
 def test_copying_a_group_node_carries_its_definition():

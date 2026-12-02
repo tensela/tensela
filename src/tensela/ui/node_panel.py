@@ -314,8 +314,7 @@ class PanelNode(Panel):
                 label = QLabel(tr('Analyse'))
                 label.setProperty("role", "secondary")
                 row_analysis.addWidget(label)
-                from .viewer import ANALYSIS, OLD_ANALYSIS
-                analysis = OLD_ANALYSIS.get(analysis, analysis)
+                from .viewer import ANALYSIS
                 selector = Segmented([(a, a, None) for a in ANALYSIS], analysis if analysis in ANALYSIS else "no",
                                       help_texts={'gaussian': 'Gaussian curvature: green, what can be made from flat sheet or board '
                                                            '(planes, cylinders, cones: developable); orange and red, '

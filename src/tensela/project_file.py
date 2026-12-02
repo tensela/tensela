@@ -25,9 +25,6 @@ JSON text, meant to be read and touched up by hand, in a `.tela` file:
   offers all the fixed numbers.
 - `view` (optional): colour and opacity of each exported node.
 - `positions` (optional): where each box is in the node editor.
-
-Files written before the move to English (with Spanish keys) are read too: `in_english` turns them into the
-keys of now.
 """
 
 from __future__ import annotations
@@ -37,7 +34,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .data import ShapeError
-from .legacy_names import OLD_LEVELS, input_in_english
 from .graph import NodeError, Graph, Node
 from .language import tr
 from .nodes import node_kind
@@ -217,79 +213,8 @@ def to_text(project: Project, key: str = KEY) -> str:
     return _write(a_dict(project, key))
 
 
-# --- Files written before the move to English: their Spanish keys, to the ones of now ------------------------
-
-_FILE = {"descripcion": "description", "grupos": "groups", "nodos": "nodes", "exportar": "export",
-            "controles": "controls", "vista": "view", "posiciones": "positions", "miniaturas": "previews",
-            "notas": "notes"}
-_CONTROL = {"valor": "value", "paso": "step", "unidad": "unit", "etiqueta": "label"}
-_VIEW = {"opacity": "opacity", "analizar": "analyze", "curvatura": "curvature_comb", "numerar": "numbers",
-          "bordes": "edges", "segun": "by", "degradado": "gradient"}
-_ANALYSE = {"gaussiana": "gaussian", "media": "mean", "cebra": "zebra", "curvatura": "gaussian"}
-_GRADIENTS = {"claro a oscuro": "light to dark", "frío a cálido": "cool to warm", "sol": "sun", "vegetal": "foliage"}
-_GROUP = {"nodos": "nodes", "entradas": "inputs", "salida": "output", "valores": "values", "posiciones": "positions",
-          "ayuda": "help"}
-
-
-#: The inputs that name a level (also with their Spanish names of before).
-LEVEL_INPUTS = {"level", "along", "level_u", "level_v", "new_level", "rows_level", "columns_level", "faces_level",
-                "nivel", "sobre", "nivel_u", "nivel_v", "nivel_nuevo", "nivel_filas", "nivel_columnas", "nivel_caras"}
-
-
-def level_in_english(value):
-    """«fila» → «row»; «fila, columna» → «row, column»; a name of one's own («quiebrasol»), as it is."""
-    if not isinstance(value, str):
-        return value
-    parts = [x.strip() for x in value.split(",")]
-    if not any(x in OLD_LEVELS for x in parts):
-        return value
-    return ", ".join(OLD_LEVELS.get(x, x) for x in parts)
-
-
-def node_in_english(data_items: dict) -> dict:
-    """A node as a file keeps it: «tipo» → «type», {"nodo": …} → {"node": …} and the level names the program
-    gave before, in English (files of before)."""
-    output = {}
-    for k, v in data_items.items():
-        if k == "tipo":
-            k = "type"
-        if isinstance(v, dict) and "nodo" in v:
-            v = {"node": v["nodo"]}
-        if k in LEVEL_INPUTS:
-            v = level_in_english(v)
-        output[k] = v
-    return output
-
-
-def group_in_english(data_items: dict) -> dict:
-    """A group definition of before (Spanish keys) → as it is written now."""
-    output = {_GROUP.get(k, k): v for k, v in data_items.items()}
-    if isinstance(output.get("nodes"), dict):
-        output["nodes"] = {n: node_in_english(d) for n, d in output["nodes"].items()}
-    return output
-
-
-def in_english(content: dict) -> dict:
-    """A file written before the move to English (Spanish keys) → as it is written now. The rest, as it is."""
-    output = {}
-    for key, value in content.items():
-        key = _FILE.get(key, key)
-        if key == "nodes" and isinstance(value, dict):
-            value = {n: node_in_english(d) if isinstance(d, dict) else d for n, d in value.items()}
-        elif key == "groups" and isinstance(value, dict):
-            value = {n: group_in_english(g) if isinstance(g, dict) else g for n, g in value.items()}
-        elif key == "controls" and isinstance(value, list):
-            value = [{_CONTROL.get(k, k): v for k, v in c.items()} if isinstance(c, dict) else c for c in value]
-        elif key == "view" and isinstance(value, dict):
-            value = {n: {_VIEW.get(k, k): v for k, v in e.items()} if isinstance(e, dict) else e
-                     for n, e in value.items()}
-        output[key] = value
-    for e in output.get("view", {}).values():
-        if isinstance(e, dict) and e.get("analyze") in _ANALYSE:
-            e["analyze"] = _ANALYSE[e["analyze"]]
-        if isinstance(e, dict) and e.get("gradient") in _GRADIENTS:
-            e["gradient"] = _GRADIENTS[e["gradient"]]
-    return output
+#: The inputs that name a level.
+LEVEL_INPUTS = {"level", "along", "level_u", "level_v", "new_level", "rows_level", "columns_level", "faces_level"}
 
 
 def a_dict(project: Project, key: str = KEY) -> dict:
@@ -434,8 +359,6 @@ def paste_fragment(graph: Graph, frag: dict, with_inputs: bool = False) -> dict[
     The connections between the copied nodes are remade between the copies. Those that arrive from outside are kept
     with `with_inputs` (duplicate, in the same project) if that node exists; if not, the input keeps its default value.
     """
-    if isinstance(frag, dict):
-        frag = in_english(frag)
     if not isinstance(frag, dict) or not isinstance(frag.get("nodes"), dict):
         raise ShapeError(tr('What was copied is not Tensela nodes.'))
     _read_groups(graph, frag.get("groups", {}))       # the groups they bring (if there already are some, those of here are used)
@@ -461,16 +384,10 @@ def paste_fragment(graph: Graph, frag: dict, with_inputs: bool = False) -> dict[
     return new
 
 
-#: Inputs that changed name or meaning: (node type, old input) → f(value) gives the (input, value) of now.
+#: Inputs that changed name or meaning since the first published version (0.9.0): (node type, old input) → f(value)
+#: gives the (input, value) of now. Files of any published version must keep opening.
 OLD_INPUTS = {
-    ("Drawn curve", "suave"): lambda v: ("degree", 3 if v is True or v == "sí" else 1),
-    ("Points on curve", "modo"): lambda v: ("mode", 'distance' if v == "metros" else v),
-    ("Points on curve", "mode"): lambda v: ("mode", 'distance' if v == "metros" else v),
-    ("Filter", "invertir"): lambda v: ("keep", v if isinstance(v, dict)
-                                       else ("those that don't" if v is True or v == "sí" else 'those that do')),
-    ("Text", "letter"): lambda v: ("lettering", v),
-    ("Numbers and sheets", "letter"): lambda v: ("lettering", v),
-    ("Project", "amplitude"): lambda v: ("at_height", v),
+    ("Project", "amplitude"): lambda v: ("at_height", v),            # renamed in 0.9.8
 }
 
 
@@ -517,8 +434,6 @@ def from__dict(content, name: str = "") -> Project:
 
 def _from__dict(content, name: str = "") -> Project:
     name = name or tr("the project")
-    if isinstance(content, dict):
-        content = in_english(content)
     if not isinstance(content, dict) or "nodes" not in content:
         raise ShapeError(tr('“{name}” is not a Tensela graph (“nodes” is missing).').format(name=name))
     version = format_version(content)
@@ -549,8 +464,6 @@ def _from__dict(content, name: str = "") -> Project:
                 continue
             if (kind.name, input_) in OLD_INPUTS:   # a file of before: to its input of now
                 input_, value = OLD_INPUTS[kind.name, input_](value)
-            if not any(e.name == input_ for e in kind.inputs):      # an old Spanish name
-                input_, _ = input_in_english(kind.name, input_, None)
             kind.input_(input_)  # a clear error if it does not exist
             if isinstance(value, dict) and "node" in value:
                 connections.append((name, input_, value["node"]))
@@ -660,8 +573,6 @@ def _control_de_json(graph: Graph, c: dict) -> Control:
     n = graph.nodes[node]
     if (n.kind.name, input_) in OLD_INPUTS:                          # an input that changed name
         input_ = OLD_INPUTS[n.kind.name, input_](None)[0]
-    if not any(e.name == input_ for e in n.kind.inputs):            # an old Spanish name
-        input_, _ = input_in_english(n.kind.name, input_, None)
     n.kind.input_(input_)  # a clear error if it does not exist
     if isinstance(n.inputs[input_], Node):
         raise ShapeError(tr('“{key}” comes from another node; only a fixed value can be a control.').format(

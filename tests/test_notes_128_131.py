@@ -219,14 +219,3 @@ def test_the_numbers_of_the_pieces_in_an_installed_font():
     assert font[..., 0].min() >= plain[..., 0].min() - 1e-3 and font[..., 0].max() <= plain[..., 0].max() + 1e-3
     turned = np.asarray(F.numbers_and_sheets(laid, 'numbers', letter='font', reading='turned a quarter').values)
     assert np.isfinite(turned).all()
-
-
-def test_a_project_saved_with_letter_opens_with_lettering():
-    from tensela import project_file
-    content = {"parametrico": project_file.VERSION, "nodes": {
-        "p": {"type": "Point"},
-        "t": {"type": "Text", "at": {"node": "p"}, "letter": "rounded"},
-        "s": {"type": "Numbers and sheets", "letter": "font"}}}
-    graph = project_file.from__dict(content).graph
-    assert graph.nodes["t"].inputs["lettering"] == "rounded"
-    assert graph.nodes["s"].inputs["lettering"] == "font"

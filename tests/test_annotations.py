@@ -29,18 +29,6 @@ def test_changed_settings_are_saved_and_read():
         assert annotations.from__dict(d).a_dict() == d
 
 
-def test_notes_saved_before_are_read():
-    """The notes of the files of before (Spanish keys and values) are read and saved in English."""
-    old = {"tipo": "marco", "x": 0, "y": 0, "color": "violeta", "fondo": "ninguno", "borde": "rojo",
-           "linea": "punteada", "titulo": "texto", "letra": "monoespaciada", "tamaño_titulo": 16,
-           "ancho": 300, "alto": 200, "texto": "Planta"}
-    assert annotations.from__dict(old).a_dict() == {
-        "type": "frame", "x": 0, "y": 0, "color": "violet", "background": "none", "border": "red", "line": "dotted",
-        "title": "text", "typeface": "monospace", "title_size": 16, "width": 300, "height": 200, "text": "Planta"}
-    arrow = annotations.from__dict({"tipo": "flecha", "inicio": "punto", "fin": "suiza", "grosor": "grueso"})
-    assert arrow.settings["start"] == "dot" and arrow.settings["end"] == "swiss" and arrow.settings["weight"] == "thick"
-
-
 def test_an_odd_setting_in_the_file_does_not_break():
     item = annotations.from__dict({"type": "arrow", "x": 0, "y": 0, "end": 3, "weight": "enorme"})
     assert item.settings["end"] == "classic"            # a number where a name goes: the factory one

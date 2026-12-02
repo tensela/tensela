@@ -120,11 +120,6 @@ class NodeType:
         for e in self.inputs:
             if e.name == name:
                 return e
-        from .legacy_names import INPUTS                # an old Spanish name (old project, old code)
-        new_ = INPUTS.get(self.name, {}).get(name)
-        for e in self.inputs:
-            if e.name == new_:
-                return e
         from .values import label_input      # here: values uses this module
         available = ", ".join(label_input(e.name) for e in self.inputs)
         raise ShapeError(tr('“{name}” has no input “{input}”. It has: {available}.').format(
@@ -142,16 +137,13 @@ PROGRAM_NAMES = frozenset({
 
 
 def _register(kind: NodeType) -> None:
-    t = _in_english(kind)
+    t = _prepared(kind)
     CATALOG[t.name] = t
 
 
-def _in_english(t: NodeType) -> NodeType:
-    """A node type as registered: its function receives «from» as «from_» (a Python keyword), and its old Spanish
-    name stays as a synonym (search, old projects)."""
-    from . import legacy_names as R
-    name = R.NODES.get(t.name, t.name)
-    new = list(t.inputs)
+def _prepared(t: NodeType) -> NodeType:
+    """A node type as registered: its function receives «from» as «from_» (a Python keyword), and its name is one
+    of its synonyms (search)."""
     function_raw = t.function
 
     def function(**arguments):
@@ -159,10 +151,8 @@ def _in_english(t: NodeType) -> NodeType:
         arguments = {(k + "_" if keyword.iskeyword(k) else k): v for k, v in arguments.items()}
         return function_raw(**arguments, name=name_data)       # («from» is written «from_» in Python)
 
-    return NodeType(name, R.CATEGORIES.get(t.category, t.category), tuple(new),
-                      R.OUTPUTS.get(t.output, t.output), function, t.help,
-                      tuple(dict.fromkeys((*(old for old, new_ in R.NODES.items() if new_ == name),
-                                           t.name, *t.synonyms))), t.extension)
+    return NodeType(t.name, t.category, tuple(t.inputs), t.output, function, t.help,
+                    tuple(dict.fromkeys((t.name, *t.synonyms))), t.extension)
 
 
 # The essentials (D10): those that come first in the finder and are enough to
@@ -239,9 +229,6 @@ def node_kind(name: str) -> NodeType:
     """Finds a node kind by its name or by a synonym."""
     if name in CATALOG:
         return CATALOG[name]
-    from .legacy_names import NODES                     # an old Spanish name (before its synonyms in other nodes)
-    if NODES.get(name) in CATALOG:
-        return CATALOG[NODES[name]]
     for kind in CATALOG.values():
         if name.lower() in (s.lower() for s in (kind.name, *kind.synonyms)):
             return kind
@@ -2569,10 +2556,14 @@ _register(NodeType(
              visible_if=lambda e: e.get('what') == 'rings'),
      Input('continuous', False, single=True, help='each diagonal from end to end, as a single member (on a tower, '
                                                   'a helix): the two families cross cleanly at the nodes',
+             visible_if=lambda e: e.get('what', 'diagonals') == 'diagonals'),
+     Input('separation', 0.0, single=True, advanced=True,
+             help='the two families in two layers, one resting on the other: the distance between their axes, half '
+                  'to each side along the normal (the height of a member); 0, they cross at the nodes',
              visible_if=lambda e: e.get('what', 'diagonals') == 'diagonals')),
     'diagrid',
-    lambda surface, divisions_u, divisions_v, what, members, rings_along, continuous, name: est.diagrid(
-        surface, divisions_u, divisions_v, what, members, rings_along, name, bool(continuous)),
+    lambda surface, divisions_u, divisions_v, what, members, rings_along, continuous, separation, name: est.diagrid(
+        surface, divisions_u, divisions_v, what, members, rings_along, name, bool(continuous), separation),
     'A grid of diagonal members on a surface, in diamonds: its members, its nodes and the rings that pass through '
     'them. With Pipe, the structure; with Cap on the rings, the floor slabs.',
     ("Diagrid", "Diagonal grid", "Malla diagonal", "Rombos", "Estructura en diagonal", "Torre diagrid",
@@ -2607,10 +2598,14 @@ _register(NodeType(
      Input('angle', 90.0, single=True, help='between the two laths leaving the starting point, in degrees'),
      Input('rotation', 0.0, single=True, help='rotates the two starting laths, in degrees'),
      Input('what', 'all laths', single=True, options=est.WHAT_CHEBYSHEV,
-             help='the laths (all, or one family) or the nodes')),
+             help='the laths (all, or one family) or the nodes'),
+     Input('separation', 0.0, single=True,
+             help='the two families of laths in two layers, as in a real lath roof: the distance between their axes, '
+                  'half to each side along the normal (the height of a lath); 0, they cross at the nodes',
+             visible_if=lambda e: e.get('what', 'all laths') != 'knots')),
     'net',
-    lambda surface, u, v, step, count, angle, rotation, what, name: est.chebyshev_net(
-        surface, u, v, step, count, angle, rotation, what, name),
+    lambda surface, u, v, step, count, angle, rotation, what, separation, name: est.chebyshev_net(
+        surface, u, v, step, count, angle, rotation, what, name, separation),
     'A net of quadrilaterals with four equal sides on a surface: the way a mesh of laths settles when bent (a '
     'lath roof, gridshell) or a fabric when it drapes. The laths keep their length between nodes; what changes is '
     'the angle between them.',

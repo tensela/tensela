@@ -119,7 +119,7 @@ def test_the_grid_of_a_face_starts_bottom_left_seen_from_outside():
 
 def test_faces_clear_errors():
     with pytest.raises(ShapeError, match="No conozco la cara «arriba»"):
-        faces(prism(1, 1, 1), "techo, arriba")
+        faces(prism(1, 1, 1), "roof, arriba")
     with pytest.raises(ShapeError, match="debería ser una caja o un prisma"):
         faces(rectangle(1, 1, name="plano"), 'south')
 

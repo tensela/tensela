@@ -38,9 +38,9 @@ def test_the_order_of_the_nodes_in_the_file_does_not_matter(tmp_path):
     filepath = tmp_path / "desordenado.json"
     filepath.write_text(json.dumps({
         "parametrico": 1,
-        "nodos": {
-            "paneles": {"tipo": "Retícula", "rectangulo": {"nodo": "fachada"}, "columnas": 4, "filas": 2},
-            "fachada": {"tipo": "Rectángulo", "ancho": 8, "alto": 4},
+        "nodes": {
+            "paneles": {"type": "Grid", "rectangle": {"node": "fachada"}, "columns": 4, "rows": 2},
+            "fachada": {"type": "Rectangle", "width": 8, "height": 4},
         },
     }), encoding="utf-8")
     g = open_(filepath).graph
@@ -48,13 +48,13 @@ def test_the_order_of_the_nodes_in_the_file_does_not_matter(tmp_path):
 
 
 @pytest.mark.parametrize('content, message', [
-    ({"nodos": {}}, "es de la versión None del formato"),
+    ({"nodes": {}}, "es de la versión None del formato"),
     ({"parametrico": 1}, "no es un grafo de Tensela"),
-    ({"parametrico": 1, "nodos": {"a": {"ancho": 1}}}, "Al nodo «a» le falta su «type»"),
-    ({"parametrico": 1, "nodos": {"a": {"tipo": "Caja", "largo": 1}}}, "«Caja» no tiene la entrada «largo»"),
-    ({"parametrico": 1, "nodos": {"a": {"tipo": "Centro", "geometria": {"nodo": "b"}}}},
+    ({"parametrico": 1, "nodes": {"a": {"width": 1}}}, "Al nodo «a» le falta su «type»"),
+    ({"parametrico": 1, "nodes": {"a": {"type": "Box", "long": 1}}}, "«Caja» no tiene la entrada «long»"),
+    ({"parametrico": 1, "nodes": {"a": {"type": "Centre", "geometry": {"node": "b"}}}},
      "«a» se conecta a «b», que no existe"),
-    ({"parametrico": 1, "nodos": {}, "exportar": ["x"]}, "Se pide exportar «x», que no existe"),
+    ({"parametrico": 1, "nodes": {}, "export": ["x"]}, "Se pide exportar «x», que no existe"),
 ])
 def test_clear_errors_on_opening(tmp_path, content, message):
     filepath = tmp_path / "malo.json"
@@ -100,7 +100,7 @@ def test_the_command_changes_values(tmp_path, capsys):
 
 def test_the_command_shows_the_error_without_code(tmp_path, capsys):
     code = main([str(EXAMPLES / "caso_01.json"), "--obj", str(tmp_path / "f.obj"),
-                   "--cambiar", 'facade.ancho=20.5'])
+                   "--cambiar", 'facade.width=20.5'])
     output = capsys.readouterr()
     assert code == 1
     assert output.err == "✖ En «panels» (Retícula): El ancho de «facade» (20,5 m) no se divide en celdas de 1 m: sobran 0,5 m.\n"
@@ -133,15 +133,15 @@ def test_controls_and_view_round_trip(tmp_path):
 
 
 @pytest.mark.parametrize("control, message", [
-    ({"valor": "atractor"}, "Un control debe decir «value»"),
-    ({"valor": "nadie.x", "min": 0, "max": 1}, "habla de «nadie», que no existe"),
-    ({"valor": "atractor.w", "min": 0, "max": 1}, "«Punto» no tiene la entrada «w»"),
-    ({"valor": "paneles.rectangulo", "min": 0, "max": 1}, "solo un valor fijo puede ser un control"),
-    ({"valor": "atractor.x", "max": 1}, "Al control «atractor.x» le falta «min»"),
+    ({"value": "atractor"}, "Un control debe decir «value»"),
+    ({"value": "nadie.x", "min": 0, "max": 1}, "habla de «nadie», que no existe"),
+    ({"value": "atractor.w", "min": 0, "max": 1}, "«Punto» no tiene la entrada «w»"),
+    ({"value": "paneles.rectangle", "min": 0, "max": 1}, "solo un valor fijo puede ser un control"),
+    ({"value": "atractor.x", "max": 1}, "Al control «atractor.x» le falta «min»"),
 ])
 def test_badly_written_controls(tmp_path, control, message):
     content = json.loads(save(case_01(), tmp_path / "p.json").read_text(encoding="utf-8"))
-    content["controles"] = [control]
+    content["controls"] = [control]
     (tmp_path / "p.json").write_text(json.dumps(content), encoding="utf-8")
     with pytest.raises(ShapeError, match=message):
         open_(tmp_path / "p.json")
@@ -150,8 +150,8 @@ def test_badly_written_controls(tmp_path, control, message):
 def test_automatic_controls_offer_the_fixed_numbers():
     keys = {c.key for c in automatic_controls(case_01())}
     assert {"fachada.width", "atractor.x", "quiebrasol.depth", "ángulos.to_min"} <= keys
-    assert "paneles.rectangulo" not in keys  # it is a connection
-    assert "fachada.plano" not in keys       # it is a text
+    assert "paneles.rectangle" not in keys   # it is a connection
+    assert "fachada.plane" not in keys       # it is a text
 
 
 def test_the_examples_bring_controls_and_colours():

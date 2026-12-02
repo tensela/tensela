@@ -491,9 +491,12 @@ arriba.
 | **barras** | *rectas* o *curvas* que siguen la superficie |
 | **anillos en** | los anillos a lo largo de *u* o de *v* |
 | **seguidas** | sí: cada diagonal de punta a punta como una sola barra (una hélice en una torre) |
+| **separación de capas** | (avanzada) las dos familias de diagonales en dos capas, una apoyada sobre la otra: la distancia entre sus ejes, la mitad hacia cada lado; `0`, se cruzan en los nudos |
 
 **Trucos.**
 - Con **Tubo** sobre las diagonales, la estructura; con **Tapa** sobre los anillos, las losas.
+- **Diagonales que pasan una sobre la otra**, como en un diagrid de madera: **seguidas** en sí, y **separación de
+  capas** el alto de una barra.
 
 ### Malla espacial
 
@@ -536,9 +539,13 @@ superficie.
 | **cantidad** | nudos a cada lado del inicio |
 | **ángulo**, **giro** | el ángulo entre los dos listones de partida, y su giro |
 | **qué** | todos los listones, una familia, o los nudos |
+| **separación de capas** | las dos familias en dos capas, como en una cubierta de listones real: la distancia entre sus ejes, la mitad hacia cada lado por la normal; `0`, se cruzan en los nudos |
 
 **Trucos.**
 - **Listones que miden todos lo mismo entre nudos:** esa es la gracia de esta red; lo que cambia es el ángulo.
+- **Una cubierta de listones real** lleva una familia encima de la otra: dale a **separación de capas** el alto de un
+  listón (con listones de 5 cm, `0,05`) y los listones a un **Tubo**. Los nudos quedan sobre la superficie: ahí va el
+  perno.
 
 ### Hypar
 

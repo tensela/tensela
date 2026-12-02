@@ -12,7 +12,7 @@ pytest.importorskip("PySide6")
 EXAMPLES = Path(__file__).resolve().parent / "data"
 
 
-@pytest.mark.parametrize("options", [["--seconds", "0.5", "--style", "sobrio"], ["--segundos", "0.5", "--estilo", "sobrio"]])
+@pytest.mark.parametrize("options", [["--seconds", "0.5", "--style", "sober"]])
 def test_the_window_starts_from_its_command(options, tmp_path):
     # In its own process and with its own preferences: the window saves them on closing (recent files, size…).
     env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path), "QT_QPA_PLATFORM": "offscreen"}

@@ -66,9 +66,7 @@ class Definition:
 
     @classmethod
     def de_json(cls, name: str, data_items: dict) -> Definition:
-        from .project_file import group_in_english
         try:
-            data_items = group_in_english(data_items)                 # (a group written before: Spanish keys)
             inputs = {e: [tuple(d) for d in targets] for e, targets in data_items.get("inputs", {}).items()}
             return cls(name, dict(data_items["nodes"]), inputs, data_items["output"], dict(data_items.get("positions", {})),
                        data_items.get("help", ""), dict(data_items.get("values", {})),
@@ -271,8 +269,7 @@ def _kind(name: str) -> NodeType:
 def register(graph: Graph, definition: Definition) -> NodeType:
     """Puts the group among the graph's kinds (and its project's)."""
     from .nodes import CATALOG
-    from .legacy_names import NODES
-    if definition.name in CATALOG or definition.name in NODES:      # (also an old name)
+    if definition.name in CATALOG:
         raise ShapeError(tr('“{name}” is already the name of a Tensela node: choose another one for the group.').format(
                                name=definition.name))
     kind = group_kind(definition, graph.kinds)

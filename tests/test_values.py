@@ -30,15 +30,15 @@ from tensela.values import label_input, unit_of  # noqa: E402
 
 
 def test_labels_with_accents():
-    assert label_input("geometria") == "geometría"
-    assert label_input("ancho_celda") == "ancho celda"
-    assert label_input("posicion") == "posición"
+    assert label_input("geometry") == "geometría"
+    assert label_input("cell_width") == "ancho celda"
+    assert label_input("position") == "posición"
 
 
 def test_units_of_a_new_slider():
     from tensela.project_file import control_for
     from test_graph import case_01
-    assert unit_of("giro") == "°" and unit_of("ancho") == "m" and unit_of("columnas") == ""
+    assert unit_of("rotation") == "°" and unit_of("width") == "m" and unit_of("columns") == ""
     g = case_01()
     c = control_for(g, "quiebrasol", "depth")
     assert c.unit == "m" and c.step <= 0.01 and c.maximum < 1      # a small size: fine step, short range
@@ -72,9 +72,9 @@ def test_it_shows_as_on_a_drawing(metres, text):
 def test_only_lengths_show_in_feet(monkeypatch):
     from tensela import values as values
     monkeypatch.setattr(values, "UNIT", "ft-in")
-    assert values.text_of("ancho", 0.3048) == "1'-0\""
-    assert values.text_of("columnas", 12) == "12"
-    assert values.text_of("giro", 45) == "45"
+    assert values.text_of("width", 0.3048) == "1'-0\""
+    assert values.text_of("columns", 12) == "12"
+    assert values.text_of("rotation", 45) == "45"
 
 
 @pytest.mark.parametrize('unit, decimals, text', [

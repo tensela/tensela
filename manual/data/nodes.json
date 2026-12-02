@@ -8259,6 +8259,19 @@
        "help_es": "cada diagonal de punta a punta, como una sola pieza (en una torre, una hélice): las dos familias se cruzan limpias en los nudos",
        "advanced": false,
        "from": []
+      },
+      {
+       "en": "separation",
+       "es": "separación de capas",
+       "value_en": "0",
+       "value_es": "0",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "the two families in two layers, one resting on the other: the distance between their axes, half to each side along the normal (the height of a member); 0, they cross at the nodes",
+       "help_es": "las dos familias en dos capas, una apoyada sobre la otra: la distancia entre sus ejes, la mitad hacia cada lado por la normal (el alto de una pieza); 0, se cruzan en los nudos",
+       "advanced": true,
+       "from": []
       }
      ],
      "goes": [
@@ -8540,6 +8553,19 @@
        ],
        "help_en": "the laths (all, or one family) or the nodes",
        "help_es": "los listones (todos, o los de una familia) o los nudos",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "separation",
+       "es": "separación de capas",
+       "value_en": "0",
+       "value_es": "0",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "the two families of laths in two layers, as in a real lath roof: the distance between their axes, half to each side along the normal (the height of a lath); 0, they cross at the nodes",
+       "help_es": "las dos familias de listones en dos capas, como en una cubierta de listones real: la distancia entre sus ejes, la mitad hacia cada lado por la normal (el alto de un listón); 0, se cruzan en los nudos",
        "advanced": false,
        "from": []
       }
