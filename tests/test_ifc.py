@@ -1,0 +1,252 @@
+"""The export to IFC (connectors/ifc.py, docs/plan-ifc.md): the file Tensela writes itself, checked here by its text
+and, where IfcOpenShell is at hand (the environment .venv-ifc, tools/ifc-check-requirements.txt, or the interpreter
+TENSELA_IFC_PYTHON names), opened, validated against the schema of IFC4 and its geometry compared with Tensela's."""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from tensela.connectors.ifc import _text, export_ifc, guid
+from tensela.data import ShapeError
+from tensela.project_file import open_
+
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATES = ROOT / "src" / "tensela" / "templates"
+
+
+def checker() -> str | None:
+    """The Python with IfcOpenShell, if there is one."""
+    named = os.environ.get("TENSELA_IFC_PYTHON")
+    if named:
+        return named
+    for candidate in (ROOT / ".venv-ifc" / "bin" / "python", ROOT / ".venv-ifc" / "Scripts" / "python.exe"):
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+def exported(tmp_path, recipe: str) -> tuple[Path, list]:
+    project = open_(str(TEMPLATES / f"{recipe}.tela"))
+    objects = project.visible_objects()
+    return export_ifc(tmp_path / f"{recipe}.ifc", objects, recipe), objects
+
+
+def test_the_ids_are_those_of_ifc():
+    """22 characters of IFC's alphabet; the first carries only 2 bits (0 to 3); none repeats."""
+    ids = {guid() for _ in range(2000)}
+    assert len(ids) == 2000
+    assert all(re.fullmatch(r"[0-3][0-9A-Za-z_$]{21}", i) for i in ids)
+
+
+def test_texts_with_accents_and_quotes_go_as_step_says():
+    assert _text("losa") == "'losa'"
+    assert _text("l'été") == "'l''\\X2\\00E9\\X0\\t\\X2\\00E9\\X0\\'"
+    assert _text("piso 7 · año") == "'piso 7 \\X2\\00B7\\X0\\ a\\X2\\00F1\\X0\\o'"
+
+
+def test_each_element_of_a_list_is_one_element_with_its_place_in_the_name(tmp_path):
+    """The 24 floors of the twisting tower are 24 elements, named after the node and the floor, numbered as Tensela
+    shows them (its Series starts at 0)."""
+    path, _ = exported(tmp_path, "twisting-tower")
+    text = path.read_text(encoding="ascii")
+    assert text.startswith("ISO-10303-21;") and "FILE_SCHEMA(('IFC4'));" in text
+    names = re.findall(r"IFCBUILDINGELEMENTPROXY\('[^']*',\$,'([^']*)'", text)
+    assert len(names) == 24
+    assert names[0] == "slabs floor 0" and names[-1] == "slabs floor 23"
+    for entity in ("IFCPROJECT(", "IFCSITE(", "IFCBUILDING("):
+        assert text.count(entity) == 1
+    assert text.count("IFCBUILDINGSTOREY(") == 24                    # one per floor (its level «floor»)
+
+
+def test_curves_go_as_annotations(tmp_path):
+    """The folds and the numbers of the paper house: lines, not solids."""
+    path, _ = exported(tmp_path, "paper-house")
+    text = path.read_text(encoding="ascii")
+    assert text.count("IFCANNOTATION(") > 10 and "'Curve3D'" in text
+
+
+def test_nothing_to_export_says_so(tmp_path):
+    with pytest.raises(ShapeError, match="IFC"):
+        export_ifc(tmp_path / "empty.ifc", [])
+
+
+@pytest.mark.parametrize("recipe", ["twisting-tower", "breathing-facade", "hanging-vault", "paper-house", "hypar-roof",
+                                    "rib-wall", "voronoi-skin", "sun-study"])
+def test_ifcopenshell_opens_validates_and_builds_it(tmp_path, recipe):
+    """IfcOpenShell (the library Bonsai and FreeCAD read IFC with) opens the file, finds nothing against the schema of
+    IFC4 nor against its EXPRESS rules, builds every element, and the elements take the same room as in Tensela."""
+    python = checker()
+    if not python:
+        pytest.skip("IfcOpenShell is not at hand (.venv-ifc: tools/ifc-check-requirements.txt)")
+    from tensela.connectors.ifc import classes_of, kinds_of, location_of
+    project = open_(str(TEMPLATES / f"{recipe}.tela"))
+    classes = classes_of(project)
+    objects = [o for o in project.visible_objects() if classes.get(o[0]) != "none"]
+    path = export_ifc(tmp_path / f"{recipe}.ifc", objects, recipe, classes, kinds_of(project), location_of(project))
+    corners = np.concatenate([np.asarray(d.values, dtype=float)[np.asarray(d.mask) if d.levels else ...].reshape(-1, 3)
+                              for _, d, _ in objects if d.kind is not None and d.kind.faces is not None])
+    corners = corners[np.isfinite(corners).all(axis=1)]
+    script = r'''
+import json, sys
+import ifcopenshell, ifcopenshell.geom, ifcopenshell.validate
+f = ifcopenshell.open(sys.argv[1])
+logger = ifcopenshell.validate.json_logger()
+ifcopenshell.validate.validate(f, logger, express_rules=True)    # also the rules of the standard
+settings = ifcopenshell.geom.settings()
+settings.set("use-world-coords", True)
+low, high, built = [1e30] * 3, [-1e30] * 3, 0
+for element in f.by_type("IfcBuildingElement"):
+    shape = ifcopenshell.geom.create_shape(settings, element)
+    v = shape.geometry.verts
+    if shape.geometry.faces:
+        built += 1
+    for i in range(0, len(v), 3):
+        for k in range(3):
+            low[k], high[k] = min(low[k], v[i + k]), max(high[k], v[i + k])
+print(json.dumps({"issues": [str(s.get("message", s)) for s in logger.statements], "schema": f.schema,
+                  "elements": len(f.by_type("IfcBuildingElement")), "built": built, "low": low, "high": high}))
+'''
+    done = subprocess.run([python, "-c", script, str(path)], capture_output=True, text=True, timeout=300)
+    assert done.returncode == 0, done.stderr[-3000:]
+    found = json.loads(done.stdout.strip().splitlines()[-1])
+    assert found["schema"] == "IFC4" and found["issues"] == []
+    assert found["built"] == found["elements"] > 0
+    assert np.allclose(found["low"], corners.min(axis=0), atol=1e-4)
+    assert np.allclose(found["high"], corners.max(axis=0), atol=1e-4)
+
+
+def test_tensela_proposes_a_class_by_the_kind_of_node_and_the_shape():
+    """The tower's slabs, the façade's panels, the vault and the hypar as roofs, the hypar's columns, the ribs as
+    members; a shadow is left out, and what it cannot tell (a whole building as one box, a sheet without thickness) is
+    generic."""
+    from tensela.connectors.ifc import classes_of
+    found = {}
+    for recipe in ("twisting-tower", "breathing-facade", "hanging-vault", "hypar-roof", "rib-wall", "voronoi-skin",
+                   "sun-study", "paper-house"):
+        found.update(classes_of(open_(str(TEMPLATES / f"{recipe}.tela"))))
+    assert found["slabs"] == "slab" and found["frames"] == "plate" and found["vault"] == "roof"
+    assert found["roof"] == "roof" and found["columns"] == "column" and found["ribs"] == "member"
+    assert found["panels"] == "plate" and found["shadows"] == "none"
+    assert found["building"] == "proxy" and found["edge"] == "proxy"
+
+
+def test_the_class_chosen_in_the_panel_rules_and_none_leaves_it_out(tmp_path):
+    from tensela.connectors.ifc import classes_of
+    project = open_(str(TEMPLATES / "hypar-roof.tela"))
+    text = export_ifc(tmp_path / "a.ifc", project.visible_objects(), classes=classes_of(project)).read_text()
+    assert "IFCROOF(" in text and text.count("IFCCOLUMN(") >= 1 and "IFCBUILDINGELEMENTPROXY(" not in text
+    project.view.setdefault("columns", {})["ifc"] = "member"
+    project.view.setdefault("roof", {})["ifc"] = "none"
+    text = export_ifc(tmp_path / "b.ifc", project.visible_objects(), classes=classes_of(project)).read_text()
+    assert "IFCMEMBER(" in text and "IFCCOLUMN(" not in text and "IFCROOF(" not in text
+
+
+WINDOW = r"""
+import os, sys
+from PySide6.QtCore import QSettings, QTimer
+from PySide6.QtWidgets import QApplication, QComboBox
+app = QApplication([]); app.setOrganizationName("Tensela"); app.setApplicationName("Tensela")
+QSettings().setValue("preferences/language", "en")
+from tensela import language
+language.LANGUAGE = "en"
+from tensela.ui import window
+w = window.Window(); w._continue_without_saving = lambda: True; w.resize(1400, 900); w.show()
+
+def run():
+    w.open_(sys.argv[1]); w.wait_computation(); app.processEvents()
+    w.editor.select("slabs"); app.processEvents()
+    lists = [c for c in w.panel_node.findChildren(QComboBox) if c.count() and c.itemText(0).startswith("as proposed")]
+    assert lists and lists[0].itemText(0) == "as proposed: a slab", [c.itemText(0) for c in lists]
+    w.panel_node.change_ifc.emit("slabs", "covering"); app.processEvents()
+    assert w.project.view["slabs"]["ifc"] == "covering"
+    w.panel_node.change_ifc.emit("slabs", ""); app.processEvents()
+    assert "ifc" not in w.project.view.get("slabs", {})
+    print("ok", flush=True)
+    os._exit(0)
+
+def safely():
+    try:
+        run()
+    except Exception:
+        import traceback; traceback.print_exc(); os._exit(4)
+QTimer.singleShot(500, safely)
+QTimer.singleShot(60000, lambda: os._exit(3))
+app.exec()
+"""
+
+
+def test_the_panel_says_what_the_node_is_in_ifc(tmp_path):
+    """The panel of a node with faces has «IFC»: the class Tensela proposes, or another, kept in the project."""
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path / "config"), "XDG_DATA_HOME": str(tmp_path / "share"),
+           "QT_QPA_PLATFORM": "offscreen"}
+    script = tmp_path / "panel.py"
+    script.write_text(WINDOW)
+    done = subprocess.run([sys.executable, str(script), str(TEMPLATES / "twisting-tower.tela")], env=env,
+                          capture_output=True, text=True, timeout=120)
+    assert "ok" in done.stdout, done.stdout[-1000:] + done.stderr[-3000:]
+
+
+def test_each_floor_is_a_storey_at_its_height(tmp_path):
+    """The tower's list has a level «floor»: each floor is a storey of the building, named as Tensela shows it, at the
+    height of its slab, and each slab is in its storey with its geometry relative to it."""
+    from tensela.connectors.ifc import classes_of
+    project = open_(str(TEMPLATES / "twisting-tower.tela"))
+    objects = project.visible_objects()
+    data = objects[0][1]
+    text = export_ifc(tmp_path / "t.ifc", objects, classes=classes_of(project)).read_text()
+    storeys = re.findall(r"IFCBUILDINGSTOREY\('[^']*',\$,'([^']*)',\$,\$,#\d+,\$,\$,\.ELEMENT\.,([^)]*)\)", text)
+    assert len(storeys) == 24
+    assert [name for name, _ in storeys] == [f"floor {i}" for i in range(24)]
+    bottoms = np.asarray(data.values, dtype=float)[..., 2].min(axis=-1)
+    assert np.allclose([float(h) for _, h in storeys], np.sort(bottoms), atol=1e-6)
+    assert text.count("IFCRELCONTAINEDINSPATIALSTRUCTURE(") == 24
+
+
+def test_the_colour_and_the_properties_of_each_node_go_in(tmp_path):
+    from tensela.connectors.ifc import classes_of, kinds_of
+    project = open_(str(TEMPLATES / "hypar-roof.tela"))
+    objects = project.visible_objects()
+    text = export_ifc(tmp_path / "h.ifc", objects, classes=classes_of(project), kinds=kinds_of(project)).read_text()
+    colours = re.findall(r"IFCCOLOURRGB\(\$,([^,]+),([^,]+),([^)]+)\)", text)
+    first = objects[0][2]["color"].lstrip("#")
+    assert any(np.allclose([float(c) for c in rgb], [int(first[i:i + 2], 16) / 255 for i in (0, 2, 4)], atol=1e-6)
+               for rgb in colours)
+    assert text.count("IFCSURFACESTYLE(") == 2                       # one per node, the roof and the columns
+    assert "IFCLABEL('Hypar')" in text and "IFCLABEL('Pipe')" in text and "'Tensela'" in text
+
+
+def test_the_site_is_where_the_sun_of_the_project_is(tmp_path):
+    """The sun study is in Montevideo: the site of the file, at its latitude and longitude (south and west, negative)."""
+    from tensela.connectors.ifc import _angle, location_of
+    project = open_(str(TEMPLATES / "sun-study.tela"))
+    lat, lon = location_of(project)
+    assert -35.5 < lat < -34.5 and -56.5 < lon < -55.8
+    text = export_ifc(tmp_path / "s.ifc", project.visible_objects(), location=(lat, lon)).read_text()
+    assert _angle(-34.9) == [-34, -54, 0, 0]
+    site = next(line for line in text.splitlines() if "IFCSITE(" in line)
+    assert "(-34," in site and "(-56," in site
+    assert location_of(open_(str(TEMPLATES / "twisting-tower.tela"))) is None      # without a Sun, no place
+
+
+def test_the_terminal_writes_the_ifc_of_a_project(tmp_path):
+    """tensela project.tela --ifc file.ifc: the project as it is seen, each node of its class (and no OBJ)."""
+    out = tmp_path / "hypar.ifc"
+    done = subprocess.run([sys.executable, "-m", "tensela", str(TEMPLATES / "hypar-roof.tela"), "--ifc", str(out)],
+                          capture_output=True, text=True, timeout=300, cwd=tmp_path,
+                          env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
+    assert done.returncode == 0, done.stderr[-2000:]
+    text = out.read_text()
+    assert "IFCROOF(" in text and "IFCCOLUMN(" in text
+    assert not list(tmp_path.glob("*.obj"))
+    assert "IFC4" in done.stdout
+
+
+def test_the_window_has_export_ifc():
+    """File → Export → IFC (BIM)…, beside the DXF and the OBJ."""
+    source = (ROOT / "src" / "tensela" / "ui" / "window.py").read_text(encoding="utf-8")
+    assert 'tr("&IFC (BIM)…"), QKeySequence(), self._ask_export_ifc' in source

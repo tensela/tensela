@@ -93,6 +93,7 @@ class PanelNode(Panel):
     toggle_see = Signal(str, bool)
     change_color = Signal(str, str)          # node, colour «#rrggbb»
     change_operation = Signal(str, str)      # node, what the cutting file does with it («»: what it brings)
+    change_ifc = Signal(str, str)            # node, its class in IFC («»: the one Tensela proposes)
     change_opacity = Signal(str, float, bool)  # node, opacity (0 to 1), final (on releasing the slider)
     colour_by = Signal(str, str, str)          # node, the node whose value the colour comes from («» = a single colour), gradient
     toggle_number = Signal(str, bool)
@@ -136,7 +137,8 @@ class PanelNode(Panel):
                 color: str | None = None, opacity: float = 1.0, number: bool = False,
                 by: str | None = None, gradient: str = "", candidates: list[str] | None = None,
                 curvature: bool = False, analysis: str = "no", together: int = 1,
-                differing: dict[str, list[str]] | None = None, operation: str = "") -> None:
+                differing: dict[str, list[str]] | None = None, operation: str = "", ifc: str = "",
+                ifc_proposed: str = "") -> None:
         """Shows `node` (or a notice if none is chosen). `together`: how many nodes of its kind are chosen with it (what
         is changed in its inputs changes in all of them); `differing`: the inputs whose value is not the same in all
         of them, {input: ["box A: 1 m", …]} (the panel shows the first one's and marks the row).
@@ -286,6 +288,8 @@ class PanelNode(Panel):
             layer.addWidget(self._row_colour_by(node, by, gradient, candidates or []))
             if _flat_lines(value):                # lines on the ground: what the machine does with them
                 layer.addLayout(self._row_operation(node, value, operation))
+            if ifc_proposed and _with_faces(value):   # a geometry with faces: what it is in a model of a building
+                layer.addLayout(self._row_ifc(node, ifc, ifc_proposed))
             # The order: the number of each point or element (from 0) and, on the curves, where they start and where
             # they go. To know what position to ask for in Pick, or whether a curve has to be flipped.
             # What it shows depends on what it is: the numbers (points, several elements) and, on the curves, their
@@ -444,6 +448,25 @@ class PanelNode(Panel):
                             'goes on a layer of its own colour (cut red, engrave blue, score green, v-groove magenta, '
                             'mountain and valley two greens, dashed).'))
         list_.activated.connect(lambda _: self.change_operation.emit(node.name, list_.currentData() or ""))
+        row.addWidget(list_, 1)
+        return row
+
+    def _row_ifc(self, node: Node, ifc: str, proposed: str) -> QHBoxLayout:
+        """What this node is when exporting to IFC (slab, wall, column…): the class Tensela proposes, or another."""
+        from ..connectors.ifc import CLASSES
+        row = QHBoxLayout()
+        label = QLabel(tr('IFC'))
+        label.setProperty("role", "secondary")
+        row.addWidget(label)
+        list_ = QComboBox()
+        list_.addItem(tr('as proposed: {kind}').format(kind=tr(CLASSES[proposed][1])), "")
+        for key, (_, name) in CLASSES.items():
+            list_.addItem(tr(name), key)
+        list_.setCurrentIndex(max(0, list_.findData(ifc if ifc in CLASSES else "")))
+        list_.setToolTip(tr('What each element of this node is when exporting to IFC, for Revit, ArchiCAD, FreeCAD and '
+                            'the other programs of building models. Tensela proposes one by the kind of node and the '
+                            'shape of its elements.'))
+        list_.activated.connect(lambda _: self.change_ifc.emit(node.name, list_.currentData() or ""))
         row.addWidget(list_, 1)
         return row
 
@@ -986,6 +1009,12 @@ def _icon_gradient(stops) -> "QIcon":
     painter.drawRoundedRect(0, 1, 48, 12, 3, 3)
     painter.end()
     return QIcon(shows)
+
+
+def _with_faces(value) -> bool:
+    """A geometry with faces (not a curve, not points): what goes to IFC as an element of a building."""
+    kind = getattr(value, "kind", None)
+    return kind is not None and kind.faces is not None and not kind.curve
 
 
 def _flat_lines(value) -> bool:

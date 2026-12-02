@@ -61,6 +61,9 @@ def main(argv: list[str] | None = None) -> int:
                         help=tr("DXF with classic meshes, for old programs or SketchUp (slower)"))
     parser.add_argument("--blend", metavar=tr("PATH"), help=tr("also save a Blender .blend (needs Blender)"))
     parser.add_argument("--igz", metavar=tr("PATH"), help=tr("also save an IngeTrazo document (.igz)"))
+    parser.add_argument("--ifc", metavar=tr("PATH"),
+                        help=tr("also save an IFC (for programs of building models: each element with its class, "
+                                "storey and properties)"))
     parser.add_argument("--png", metavar=tr("PATH"), help=tr("also save an image of the 3D view (needs the interface)"))
     parser.add_argument("--size", "--tamaño", default="1920x1080", metavar=tr("WIDTHxHEIGHT"),
                         help=tr("size of the image in pixels (1920x1080 by default)"))
@@ -95,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         output = Path(args.obj) if args.obj else Path(args.file).with_suffix(".obj")
         # The OBJ, when it is asked for, or when nothing else is: «--png» alone writes only the image.
-        wants_obj = bool(args.obj) or not any((args.png, args.dxf, args.igz, args.blend, args.sketch))
+        wants_obj = bool(args.obj) or not any((args.png, args.dxf, args.igz, args.blend, args.sketch, args.ifc))
         # An OBJ does not keep loose points: they are seen in the view, but they do not go to the file.
         with_shape = [n for n in export if graph.value(n).kind is not None and
                      (graph.value(n).kind.faces is not None or graph.value(n).kind.curve)] if wants_obj else []
@@ -121,6 +124,12 @@ def main(argv: list[str] | None = None) -> int:
                 what += ", " + tr("cut at {height} m").format(height=comma(f"{args.dxf_cut:g}"))
             print(tr("Written: {path} (DXF {what}: one layer per node, in {unit})").format(
                 path=filepath, what=what, unit=args.unit))
+        if args.ifc:
+            from .connectors.ifc import classes_of, export_project
+            filepath = export_project(args.ifc, project, name=Path(args.file).stem)
+            classes = classes_of(project)
+            print(tr("Written: {path} (IFC4: {nodes})").format(
+                path=filepath, nodes=", ".join(f"{n}: {tr(_ifc_name(c))}" for n, c in classes.items())))
         if args.igz:
             filepath = export_igz(args.igz, project.visible_objects(), Path(args.file).stem)
             print(tr("Written: {path} (IngeTrazo: one group per node and per piece, in metres)").format(path=filepath))
@@ -203,3 +212,8 @@ def _read_change(text: str) -> tuple[str, str, object]:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def _ifc_name(key: str) -> str:
+    from .connectors.ifc import CLASSES
+    return CLASSES.get(key, CLASSES["proxy"])[1]

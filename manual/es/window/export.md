@@ -10,6 +10,7 @@ Lo que se exporta es lo que se ve: los nodos con su **ojo** encendido.
 | **Imagen (PNG)** | una imagen de la vista 3D, del tamaño que elijas | Ctrl + Mayús + E |
 | **Croquis a mano alzada (PNG, SVG, PDF)** | la vista como un croquis a mano (mira Croquis) | Ctrl + K |
 | **DXF (3D o 2D)** | dibujos y modelos para programas CAD | Ctrl + Mayús + D |
+| **IFC (BIM)** | los programas de modelos de edificios: cada elemento como losa, muro, columna…, con su nivel (abajo) | |
 | **OBJ** | 3D para cualquier programa: render, BIM, otros modeladores | Ctrl + E |
 | **Impresión 3D (STL)**, **Impresión 3D (3MF)** | el laminador de la impresora, en milímetros; revisa antes cada pieza | |
 | **Archivo de corte (DXF o SVG)** | el láser o la fresadora: un archivo por plancha, cada operación en su capa y su color (abajo) | |
@@ -17,6 +18,42 @@ Lo que se exporta es lo que se ve: los nodos con su **ojo** encendido.
 | **IngeTrazo (.igz)** | un modelo de IngeTrazo | Ctrl + Mayús + I |
 
 **Archivo → Abrir en** manda el modelo directo a Blender (Ctrl + B) o a IngeTrazo (Ctrl + I), si están instalados.
+
+## IFC: a los programas de modelos de edificios
+
+**Para qué.** Para llevar un diseño a Revit, ArchiCAD, FreeCAD, Bonsai (Blender), Allplan o cualquier programa que lea
+IFC, la norma abierta de los modelos de edificios, como partes de un edificio y no como una malla suelta: los pisos de
+una torre llegan como losas, los quiebrasoles de una fachada como miembros, cada uno con su nombre, su nivel y su color.
+
+**Cómo.** Archivo → Exportar → **IFC (BIM)**. Va cada nodo visible; qué es cada uno, en su panel: la fila **IFC**.
+Desde una terminal: `tensela proyecto.tela --ifc modelo.ifc`.
+
+**Qué hace.**
+
+- **Cada elemento de una lista es un elemento** del edificio, con el nombre de su nodo y su lugar: `slabs floor 7`,
+  `frames row 3 column 5`.
+- **Su clase**, la que propone Tensela o la que elijas en el panel: una losa, un muro, una cubierta, una columna, una
+  viga, un miembro (quiebrasoles, montantes, costillas), una placa (paneles), un revestimiento, una baranda, o genérico.
+  Tensela propone por el tipo de nodo y la forma de sus elementos (fino y acostado, una losa; esbelto y parado, una
+  columna; una bóveda colgante, una cubierta); lo que no sabe queda genérico. **Se deja afuera** saca a un nodo del
+  archivo (las sombras de un estudio de sol quedan afuera solas).
+- **Los niveles**: si una lista tiene un nivel llamado *piso* (o *nivel*, *planta*, *floor*, *level*), cada piso es un
+  nivel del edificio a la altura de su punto más bajo, con sus elementos adentro. Lo demás va en *Level 0*.
+- **El color** de cada nodo en la vista 3D, y su transparencia.
+- **Propiedades «Tensela»** en cada elemento: su nodo, el tipo de nodo y su lugar en la lista, para volver a
+  encontrarlo.
+- **El terreno**: si el proyecto tiene un **Sol**, el terreno del archivo queda en su latitud y longitud.
+- Las curvas (ejes, contornos) van como anotaciones; los puntos sueltos no van.
+
+El archivo es IFC4, en metros, y lo escribe Tensela misma: no se instala nada más para eso. Sus pruebas abren cada
+archivo con IfcOpenShell y lo revisan contra la norma.
+
+**Trucos.**
+
+- Llama *piso* al nivel de los pisos de tu torre en su Serie: así cada piso es un nivel en Revit o ArchiCAD.
+- Lo que llega es la forma de cada elemento con su clase: en el otro programa una losa es una losa que se elige, se
+  mide, entra en las planillas y recibe un material, pero no una a la que se le edita el espesor ahí (como con las otras
+  herramientas de diseño paramétrico). El cambio se hace en Tensela, y se vuelve a exportar el IFC.
 
 ## El archivo de corte
 

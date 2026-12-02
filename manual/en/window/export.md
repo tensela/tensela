@@ -10,6 +10,7 @@ What is exported is what is shown: the nodes with their **eye** on.
 | **Image (PNG)** | a picture of the 3D view, at the size you choose | Ctrl + Shift + E |
 | **Freehand sketch (PNG, SVG, PDF)** | the view as a hand sketch (see Croquis) | Ctrl + K |
 | **DXF (3D or 2D)** | drawings and models for CAD programs | Ctrl + Shift + D |
+| **IFC (BIM)** | the programs of building models: each element as a slab, a wall, a column…, with its storey (below) | |
 | **OBJ** | 3D for any program: renderers, BIM, other modellers | Ctrl + E |
 | **3D print (STL)**, **3D print (3MF)** | the printer's slicer, in millimetres; it checks each piece first | |
 | **Cutting file (DXF or SVG)** | the laser or the router: one file per sheet, each operation on its own layer and colour (below) | |
@@ -17,6 +18,41 @@ What is exported is what is shown: the nodes with their **eye** on.
 | **IngeTrazo (.igz)** | an IngeTrazo model | Ctrl + Shift + I |
 
 **File → Open in** sends the model straight to Blender (Ctrl + B) or IngeTrazo (Ctrl + I), if they are installed.
+
+## IFC: to the programs of building models
+
+**What for.** To take a design to Revit, ArchiCAD, FreeCAD, Bonsai (Blender), Allplan or any program that reads IFC,
+the open standard of building models, as parts of a building and not as a loose mesh: the floors of a tower arrive as
+slabs, the fins of a façade as members, each with its name, its storey and its colour.
+
+**How.** File → Export → **IFC (BIM)**. Each visible node goes in; what each one is, in its panel: the row **IFC**.
+From a terminal: `tensela project.tela --ifc model.ifc`.
+
+**What it does.**
+
+- **Each element of a list is one element** of the building, named after its node and its place: `slabs floor 7`,
+  `frames row 3 column 5`.
+- **Its class**, the one Tensela proposes or the one chosen in the panel: a slab, a wall, a roof, a column, a beam, a
+  member (fins, mullions, ribs), a plate (panels), a covering, a railing, or generic. Tensela proposes by the kind of
+  node and the shape of its elements (thin and lying, a slab; slender and standing, a column; a hanging vault, a roof);
+  what it cannot tell stays generic. **Left out** keeps a node out of the file (the shadows of a sun study are left out
+  by themselves).
+- **The storeys**: if a list has a level called *floor* (or *storey*, *level*, *piso*, *nivel*), each floor is a
+  storey of the building at the height of its lowest point, with its elements in it. The rest go in *Level 0*.
+- **The colour** of each node in the 3D view, and its transparency.
+- **Properties «Tensela»** on each element: its node, the kind of node and its place in the list, to find it again.
+- **The site**: if the project has a **Sun**, the site of the file is at its latitude and longitude.
+- Curves (axes, outlines) go as annotations; loose points do not go.
+
+The file is IFC4, in metres, and Tensela writes it itself: nothing else is installed for it. Its tests open every file
+with IfcOpenShell and check it against the standard.
+
+**Tips.**
+
+- Name the level of the floors of your tower *floor* in its Series: then each floor is a storey in Revit or ArchiCAD.
+- What arrives is the shape of each element with its class: in the other program a slab is a slab you can select,
+  measure, schedule and give a material, but not one whose thickness is edited there (as with the other parametric
+  design tools). The change is made in Tensela, and the IFC exported again.
 
 ## The cutting file
 

@@ -358,6 +358,7 @@ class Window(QMainWindow):
         self.panel_node.toggle_see.connect(self._toggle_see)
         self.panel_node.change_color.connect(self._change_color)
         self.panel_node.change_operation.connect(self._change_operation)
+        self.panel_node.change_ifc.connect(self._change_ifc)
         self.panel_node.colour_by.connect(self._colour_by)
         self.panel_node.rest.connect(self.calculate_rest)
         self.panel_node.change_opacity.connect(self._change_opacity)
@@ -646,6 +647,9 @@ class Window(QMainWindow):
         export.addSeparator()
         action(export, tr('&DXF (3D or 2D)…'), QKeySequence("Ctrl+Shift+D"), self._ask_dxf,
                'For AutoCAD, BricsCAD, Rhino, ArchiCAD…: the model, or a plan or an elevation')
+        action(export, tr("&IFC (BIM)…"), QKeySequence(), self._ask_export_ifc,
+               'For Revit, ArchiCAD, FreeCAD, Bonsai…: each element as part of a building (a slab, a wall, a '
+               'column…), with its storey, colour and properties')
         action(export, tr("&OBJ…"), QKeySequence("Ctrl+E"), self._ask_export, 'For any 3D program')
         export.addSeparator()
         action(export, tr("3D print (&STL)…"), QKeySequence(), lambda: self._ask_print("stl"),
@@ -2595,6 +2599,26 @@ class Window(QMainWindow):
             return
         self.statusBar().showMessage(tr('Opening IngeTrazo with the scene. To keep it, save it from IngeTrazo (Save as…).'))
 
+    def _ask_export_ifc(self) -> None:
+        """The visible nodes to IFC: each element of the class its panel says (or the one Tensela proposes)."""
+        from ..connectors.ifc import export_project
+        objects = self._objects_a_carry()
+        if objects is None:
+            return
+        suggested = str(self.filepath.with_suffix(".ifc")) if self.filepath else "proyecto.ifc"
+        filepath, _ = QFileDialog.getSaveFileName(self, tr('Export to IFC'), suggested, tr("IFC (*.ifc)"))
+        if not filepath:
+            return
+        if not filepath.lower().endswith(".ifc"):
+            filepath += ".ifc"
+        try:
+            self._aside(tr('Saving the IFC…'),
+                        lambda: export_project(filepath, self.project, objects, self._name_project()))
+        except (ShapeError, OSError) as error:
+            QMessageBox.warning(self, tr('Export to IFC'), str(error))
+            return
+        self.statusBar().showMessage(tr('Exported: {path}').format(path=filepath))
+
     def _ask_export_igz(self) -> None:
         objects = self._objects_a_carry()
         if objects is None:
@@ -2891,7 +2915,8 @@ class Window(QMainWindow):
                                 bool(p.view.get(name, {}).get("curvature_comb", False)),
                                 p.view.get(name, {}).get("analyze", "no"), together=max(1, len(self._together)),
                                 differing=self._differing(self._together),
-                                operation=p.view.get(name, {}).get("operation", ""))
+                                operation=p.view.get(name, {}).get("operation", ""),
+                                ifc=p.view.get(name, {}).get("ifc", ""), ifc_proposed=self._ifc_proposed(name))
         QTimer.singleShot(0, lambda: self._go_a_values(name))   # its sliders, in view in Values
         self._look_again()                      # not calculated yet (not seen until now): it is calculated
 
@@ -3738,6 +3763,30 @@ class Window(QMainWindow):
             return
         self.project.view.setdefault(node, {})["color"] = color
         self.recompute()
+        self._register()
+        QTimer.singleShot(0, lambda: self._display_node(self._selection))
+
+    def _ifc_proposed(self, name: str) -> str:
+        """The class of IFC Tensela proposes for a node, with the result it has (none if it has no result yet)."""
+        from ..connectors.ifc import proposed
+        node = self.project.graph.nodes.get(name) if self.project is not None else None
+        value = getattr(node, "_value", None)
+        if value is None or getattr(value, "kind", None) is None:
+            return ""
+        try:
+            return proposed(node.kind.name, value)
+        except (ValueError, TypeError, AttributeError):
+            return "proxy"
+
+    def _change_ifc(self, node: str, ifc: str) -> None:
+        """What a node is when exporting to IFC («»: the class Tensela proposes)."""
+        if self._inside is not None or self.project is None:
+            return
+        style_name = self.project.view.setdefault(node, {})
+        if ifc:
+            style_name["ifc"] = ifc
+        else:
+            style_name.pop("ifc", None)
         self._register()
         QTimer.singleShot(0, lambda: self._display_node(self._selection))
 
