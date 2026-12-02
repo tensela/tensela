@@ -21,7 +21,19 @@ permissions:
   contents: read
 
 jobs:
+  metainfo:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - name: The AppStream description, validated as the catalogues of Linux apps read it
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends appstream
+          appstreamcli --version
+          appstreamcli validate --no-net packaging/com.tensela.Tensela.metainfo.xml
+
   build:
+    needs: metainfo
     runs-on: ubuntu-22.04
     timeout-minutes: 60
     permissions:
@@ -35,9 +47,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
 
       - name: The tools of the build, from the packages of Ubuntu 22.04
+        # (not its appstream: 0.15 does not know the tags the catalogues read now, developer and vcs-browser; the job
+        # metainfo validates the description with a newer one)
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends zsync appstream binutils
+          sudo apt-get install -y -q --no-install-recommends zsync binutils
 
       - name: Our Python, as the lock names it, checked by its SHA-256 and its attestation
         run: |

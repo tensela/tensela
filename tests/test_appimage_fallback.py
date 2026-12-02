@@ -77,3 +77,15 @@ def test_the_machine_of_github_downloads_what_the_appimage_takes():
     assert sorted(lock_download.APPIMAGE) == sorted(keys)
     downloads = appimage_lock.read()["downloads"]
     assert all(downloads[k]["sha256"] for k in keys)
+
+
+def test_the_appstream_description_validates():
+    """What the catalogues of Linux apps read (and the AppImage carries): valid for the appstreamcli of this computer,
+    if it has one (on GitHub, the job metainfo of appimage.yml validates it with a recent one)."""
+    import shutil
+    import pytest
+    if not shutil.which("appstreamcli"):
+        pytest.skip("appstreamcli is not installed here")
+    metainfo = Path(B.__file__).resolve().parent.parent / "packaging" / "com.tensela.Tensela.metainfo.xml"
+    done = subprocess.run(["appstreamcli", "validate", "--no-net", str(metainfo)], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
