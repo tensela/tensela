@@ -318,9 +318,12 @@ def python(tarball: Path) -> None:
     shutil.rmtree(usr / "share", ignore_errors=True)
     shutil.rmtree(usr / "lib" / "pkgconfig", ignore_errors=True)
     # The static library of Python (to compile programs that carry Python inside): ours, compiled with make install,
-    # brings it with its debugging symbols, and nothing in Tensela links it.
-    for static in lib.glob("config-*/libpython*.a"):
+    # brings it with its debugging symbols (129 MB), and nothing in Tensela links it. And the files compiled for
+    # `python -O` and `-OO`, which Tensela never runs with: only the plain ones stay.
+    for static in [*(usr / "lib").glob("libpython*.a"), *lib.glob("config-*/libpython*.a")]:
         static.unlink()
+    for optimized in lib.rglob("*.opt-[12].pyc"):
+        optimized.unlink()
     say("portable Python")
 
 

@@ -109,7 +109,8 @@ def compile_python(tarball, work, staging):
     say(f"compiling with {jobs} processors (PGO runs the tests of CPython to learn: a while)")
     subprocess.run(["make", f"-j{jobs}"], cwd=source, check=True)
     subprocess.run(["make", "install", f"DESTDIR={staging}"], cwd=source, check=True)
-    for static in (staging / "python" / "lib").glob("python3.13/config-*/libpython*.a"):
+    lib = staging / "python" / "lib"
+    for static in [*lib.glob("libpython*.a"), *lib.glob("python3.13/config-*/libpython*.a")]:
         static.unlink()                          # to compile programs that carry Python inside: not for Tensela
     return staging / "python"
 
