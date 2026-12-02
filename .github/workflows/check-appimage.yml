@@ -13,6 +13,10 @@ on:
         description: "The release to check (v0.9.3); empty: the newest"
         required: false
         default: ""
+      run:
+        description: "Or a run of appimage.yml (its number): what it built, before publishing it"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -21,6 +25,10 @@ jobs:
   check:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read          # the artifact of a run of appimage.yml
+      attestations: read
     env:
       DISPLAY: ":99"
     steps:
@@ -30,12 +38,23 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends xvfb x11-utils xdotool imagemagick \
             libgl1-mesa-dri mesa-utils fuse3 libfuse2 firejail
 
-      - name: The AppImage of the release, checked
+      - name: The AppImage of the release (or of a build), checked
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
+          RUN: ${{ inputs.run }}
         run: |
           mkdir release && cd release
+          if [ -n "$RUN" ]; then
+            echo "Build: run $RUN of appimage.yml"
+            gh run download "$RUN" -R "$GITHUB_REPOSITORY" -n tensela-appimage -D .
+            sha256sum -c SHA256SUMS --ignore-missing
+            gh attestation verify Tensela-*-x86_64.AppImage -R "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/appimage.yml"
+            chmod +x Tensela-*.AppImage
+            mv Tensela-*-x86_64.AppImage ../Tensela.AppImage
+            exit 0
+          fi
           if [ -z "$TAG" ]; then TAG=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName); fi
           echo "Release: $TAG"
           # From this same repository; its fingerprint as SHA256SUMS says (minisign is not among the packages of 22.04)
