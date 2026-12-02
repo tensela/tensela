@@ -55,9 +55,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          read run artifact file < <(python -c "import json; p = json.load(open('tools/appimage.lock.json'))['downloads']['python_windows_built']; print(p['run'], p['artifact'], p['file'])")
+          # (without the \r that Python writes at the end of a line on Windows)
+          read run artifact file < <(python -c "import json; p = json.load(open('tools/appimage.lock.json'))['downloads']['python_windows_built']; print(p['run'], p['artifact'], p['file'])" | tr -d '\r')
           gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$artifact" -D build/python-built
           python=$(find build/python-built -name "$file" | head -1)
+          if [ -z "$python" ]; then echo "$file is not in the artifact $artifact of run $run"; ls -R build/python-built; exit 1; fi
           gh attestation verify "$python" -R "$GITHUB_REPOSITORY" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/python-windows.yml"
           echo "PYTHON_ARCHIVE=$python" >> "$GITHUB_ENV"
