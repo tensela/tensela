@@ -101,6 +101,11 @@ jobs:
           build/env/bin/python tools/build_appimage.py --python "$PYTHON_ARCHIVE" \
             --appimagetool build/downloads/appimagetool-x86_64.AppImage --packages build/downloads $WINDOWS_ARGS
           cat build/appimage/SHA256SUMS
+          # What weighs most inside (to compare builds)
+          cd build/appimage/Tensela.AppDir/usr
+          du -sm bin lib lib/python3.13 lib/python3.13/site-packages lib/python3.13/lib-dynload
+          du -sm lib/python3.13/site-packages/* | sort -rn | head -12
+          du -sm --exclude=site-packages lib/python3.13/* | sort -rn | head -6
 
       - name: Their provenance attestation
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8   # v4.2.2
