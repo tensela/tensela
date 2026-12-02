@@ -250,3 +250,28 @@ def test_the_window_has_export_ifc():
     """File → Export → IFC (BIM)…, beside the DXF and the OBJ."""
     source = (ROOT / "src" / "tensela" / "ui" / "window.py").read_text(encoding="utf-8")
     assert 'tr("&IFC (BIM)…"), QKeySequence(), self._ask_export_ifc' in source
+
+
+def test_the_faces_on_one_plane_are_one_polygon(tmp_path):
+    """The cap of each slab of the tower, one polygon (not its triangles); the façade's frames, a face with its
+    opening as a hole; a curved vault keeps its facets."""
+    from tensela.connectors.ifc import _merged_faces, _polygonal_faces
+    project = open_(str(TEMPLATES / "twisting-tower.tela"))
+    data = project.visible_objects()[0][1]
+    values = np.asarray(data.values[(0,)], dtype=float)
+    faces = _polygonal_faces(data.kind, values)
+    points, merged = _merged_faces(values, faces)
+    assert len(merged) < len(faces)
+    flat = [outline for outline, holes in merged if np.ptp(points[outline][:, 2]) < 1e-9]
+    assert len(flat) == 2                                         # the two caps, each one polygon
+    text = export_ifc(tmp_path / "f.ifc", open_(str(TEMPLATES / "breathing-facade.tela")).visible_objects()).read_text()
+    assert "IFCINDEXEDPOLYGONALFACEWITHVOIDS(" in text
+
+
+def test_the_names_of_the_properties_have_no_spaces_and_floor_slabs_say_so(tmp_path):
+    """NodeKind and MadeWith, as IFC writes its own and as FreeCAD takes them; the slabs of a storey are FLOOR."""
+    from tensela.connectors.ifc import export_project
+    text = export_project(tmp_path / "t.ifc", open_(str(TEMPLATES / "twisting-tower.tela"))).read_text()
+    names = set(re.findall(r"IFCPROPERTYSINGLEVALUE\('([^']*)'", text))
+    assert names == {"Node", "NodeKind", "Place", "MadeWith"}
+    assert text.count(".FLOOR.);") == 24

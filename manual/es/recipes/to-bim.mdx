@@ -1,0 +1,61 @@
+---
+title: "Una torre en un programa de modelos de edificios"
+description: "La torre que gira, de Tensela a FreeCAD, Bonsai, Revit o ArchiCAD como IFC: cada piso una losa en su nivel, con su color y sus propiedades."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![Una torre que gira](/images/manual/recipes/twisting-tower.png)
+
+La [torre que gira](/es/manual/recipes/twisting-tower/), llevada a un programa de modelos de edificios como partes de un
+edificio y no como una malla suelta: sus 24 pisos llegan como 24 losas, cada una en su nivel a su altura, con el color
+de la torre y propiedades que dicen de dónde salió cada una. La abre cualquier programa que lea IFC: FreeCAD, Bonsai
+(Blender), Revit, ArchiCAD, Allplan.
+
+**7 nodos** · [Descargar `twisting-tower.tela`](/examples/recipes/twisting-tower.tela)
+
+## Paso a paso
+
+<Steps>
+
+1. **La torre.** Ábrela desde la pantalla de inicio: **Empezar con una receta → Una torre que gira**, o ármala con su
+   [receta](/es/manual/recipes/twisting-tower/).
+
+2. **Los pisos como niveles.** Su **Serie** llama a su nivel **floor**: eso hace que cada piso sea un nivel del edificio
+   en el archivo. Lo hace un nivel llamado *piso*, *nivel*, *planta*, *floor* o *level*; con cualquier otro nombre, todo
+   va en un solo nivel.
+
+3. **Qué es cada nodo.** Elige **slabs**: en su panel, la fila **IFC** dice *como propone: una losa*. Tensela propone por
+   el tipo de nodo y la forma de sus elementos; si tiene que ser otra cosa, elígela ahí.
+
+4. **El archivo.** **Archivo → Exportar → IFC (BIM)…**, y guárdalo como `torre.ifc`. Desde una terminal, lo mismo:
+   `tensela twisting-tower.tela --ifc torre.ifc`.
+
+5. **En FreeCAD.** **Archivo → Abrir** el archivo. En la ventana de opciones de importación: *Initial import* **All
+   individual IFC objects**, *Representation type* **Load the shape**, y **Preload property sets** marcada. En el árbol:
+   Site → Building → **floor 0** a **floor 23**, cada uno con su losa; elige una, y abajo, su clase **IfcSlab** y el
+   grupo **Tensela** con su nodo y su lugar.
+
+6. **En Bonsai.** **File → Open IFC Project**, con **Import Without IFC Data** sin marcar. Su *Spatial Decomposition*
+   lista los pisos a su altura, cada 3,5 m; elige una losa, y la pestaña **Object Information** muestra su clase, su
+   nivel y el grupo de propiedades **Tensela**.
+
+7. **En Revit o ArchiCAD.** Abre o vincula el IFC: los niveles del archivo se vuelven niveles, y cada losa es una losa
+   de su nivel.
+
+</Steps>
+
+## Para jugar
+
+- **Menos o más pisos**: cambia la cantidad de la Serie y vuelve a exportar. El programa de modelos de edificios toma el
+  archivo nuevo; cada losa mantiene su nombre (`slabs floor 7`), así que se vuelve a encontrar.
+- **Otra clase**: elige *un revestimiento* en la fila **IFC** de las losas, exporta, y mira cómo llegan como
+  revestimientos.
+- **Dónde está**: agrega un **Sol** con el lugar del proyecto: el terreno del archivo queda en su latitud y longitud.
+
+## Para saber
+
+- Lo que llega es la forma de cada elemento con su clase, su nivel, su color y sus propiedades: en el otro programa una
+  losa es una losa que se elige, se mide, entra en las planillas y recibe un material, pero su espesor se cambia en
+  Tensela, y se vuelve a exportar el IFC.
+- Más sobre la exportación, en [Exportar → IFC](/es/manual/window/export/#ifc-a-los-programas-de-modelos-de-edificios).

@@ -2611,9 +2611,10 @@ class Window(QMainWindow):
             return
         if not filepath.lower().endswith(".ifc"):
             filepath += ".ifc"
+        # The name of the project in the file: the project's own; a recipe not saved yet, the name given to the IFC.
+        name = self.filepath.stem if self.filepath else Path(filepath).stem
         try:
-            self._aside(tr('Saving the IFC…'),
-                        lambda: export_project(filepath, self.project, objects, self._name_project()))
+            self._aside(tr('Saving the IFC…'), lambda: export_project(filepath, self.project, objects, name))
         except (ShapeError, OSError) as error:
             QMessageBox.warning(self, tr('Export to IFC'), str(error))
             return

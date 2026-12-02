@@ -1,0 +1,59 @@
+---
+title: "A tower in a program of building models"
+description: "The twisting tower, from Tensela to FreeCAD, Bonsai, Revit or ArchiCAD as an IFC: each floor a slab in its storey, with its colour and properties."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![A tower that turns](/images/manual/recipes/twisting-tower.png)
+
+The [tower that turns](/manual/recipes/twisting-tower/), taken to a program of building models as parts of a building and
+not as a loose mesh: its 24 floors arrive as 24 slabs, each in its storey at its height, with the tower's colour and
+properties that say where each one came from. Any program that reads IFC opens it: FreeCAD, Bonsai (Blender), Revit,
+ArchiCAD, Allplan.
+
+**7 nodes** · [Download `twisting-tower.tela`](/examples/recipes/twisting-tower.tela)
+
+## Step by step
+
+<Steps>
+
+1. **The tower.** Open it from the start screen: **Start with a recipe → A tower that turns**, or build it with its
+   [recipe](/manual/recipes/twisting-tower/).
+
+2. **The floors as storeys.** Its **Series** names its level **floor**: that is what makes each floor a storey of the
+   building in the file. A level called *floor*, *storey*, *level*, *piso* or *nivel* does it; any other name, and
+   everything goes in one storey.
+
+3. **What each node is.** Choose **slabs**: in its panel, the row **IFC** says *as proposed: a slab*. Tensela proposes by
+   the kind of node and the shape of its elements; if it should be something else, choose it there.
+
+4. **The file.** **File → Export → IFC (BIM)…**, and save it as `tower.ifc`. From a terminal, the same:
+   `tensela twisting-tower.tela --ifc tower.ifc`.
+
+5. **In FreeCAD.** **File → Open** the file. In the window of import options: *Initial import* **All individual IFC
+   objects**, *Representation type* **Load the shape**, and **Preload property sets** on. In the tree: Site → Building →
+   **floor 0** to **floor 23**, each with its slab; choose one, and below, its class **IfcSlab** and the group
+   **Tensela** with its node and place.
+
+6. **In Bonsai.** **File → Open IFC Project**, with **Import Without IFC Data** off. Its *Spatial Decomposition* lists the
+   floors at their heights, every 3.5 m; choose a slab, and the tab **Object Information** shows its class, its storey
+   and the property set **Tensela**.
+
+7. **In Revit or ArchiCAD.** Open or link the IFC: the storeys become levels, and each slab is a slab of its level.
+
+</Steps>
+
+## Play with it
+
+- **Fewer or more floors**: change the count of the Series and export again. The program of building models takes the
+  new file; each slab keeps its name (`slabs floor 7`), so it is found again.
+- **Another class**: choose *a covering* in the row **IFC** of the slabs, export, and see them arrive as coverings.
+- **Where it is**: add a **Sun** with the place of the project: the site of the file is at its latitude and longitude.
+
+## What to know
+
+- What arrives is the shape of each element with its class, storey, colour and properties: in the other program a slab
+  is a slab you can select, measure, schedule and give a material, but its thickness is changed in Tensela, and the IFC
+  exported again.
+- More about the export, on [Exporting → IFC](/manual/window/export/#ifc-to-the-programs-of-building-models).

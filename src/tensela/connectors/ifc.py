@@ -278,6 +278,154 @@ def _storey_level(data: Data) -> int | None:
     return None
 
 
+def _welded(values: np.ndarray, faces: list[list[int]]) -> tuple[np.ndarray, list[list[int]]]:
+    """The corners at the same place made one (some shapes repeat them face by face), numbered from 0."""
+    scale = float(np.nanmax(np.abs(values))) if np.isfinite(values).any() else 1.0
+    step = max(scale, 1.0) * 1e-9
+    seen: dict[tuple, int] = {}
+    points: list[np.ndarray] = []
+    mapping = {}
+    for face in faces:
+        for i in face:
+            if i not in mapping:
+                key = tuple(np.round(values[i - 1] / step).astype(np.int64))
+                if key not in seen:
+                    seen[key] = len(points)
+                    points.append(values[i - 1])
+                mapping[i] = seen[key]
+    welded = []
+    for face in faces:
+        clean = []
+        for i in face:
+            j = mapping[i]
+            if not clean or j != clean[-1]:
+                clean.append(j)
+        if len(clean) > 1 and clean[0] == clean[-1]:
+            clean.pop()
+        if len(set(clean)) >= 3:
+            welded.append(clean)
+    return np.array(points, dtype=float).reshape(-1, 3), welded
+
+
+def _plane(points: np.ndarray, face: list[int]) -> tuple[np.ndarray, float] | None:
+    """The plane of a face (Newell's normal, of length 1, and its distance from the origin), or None if it has no
+    area."""
+    corners = points[face]
+    following = np.roll(corners, -1, axis=0)
+    normal = np.array([np.sum((corners[:, 1] - following[:, 1]) * (corners[:, 2] + following[:, 2])),
+                       np.sum((corners[:, 2] - following[:, 2]) * (corners[:, 0] + following[:, 0])),
+                       np.sum((corners[:, 0] - following[:, 0]) * (corners[:, 1] + following[:, 1]))])
+    length = float(np.linalg.norm(normal))
+    if length < 1e-12:
+        return None
+    normal /= length
+    return normal, float(normal @ corners.mean(axis=0))
+
+
+def _loops(edges: set[tuple[int, int]]) -> list[list[int]] | None:
+    """The closed loops that some edges make, or None if a corner has other than two of them (a region that touches
+    itself at a point: then its faces stay as they were)."""
+    neighbours: dict[int, list[int]] = {}
+    for a, b in edges:
+        neighbours.setdefault(a, []).append(b)
+        neighbours.setdefault(b, []).append(a)
+    if any(len(n) != 2 for n in neighbours.values()):
+        return None
+    loops, left = [], set(neighbours)
+    while left:
+        start = left.pop()
+        loop, before, here = [start], None, start
+        while True:
+            nxt = neighbours[here][0] if neighbours[here][0] != before else neighbours[here][1]
+            if nxt == start:
+                break
+            loop.append(nxt)
+            left.discard(nxt)
+            before, here = here, nxt
+        loops.append(loop)
+    return loops
+
+
+def _without_straight_corners(points: np.ndarray, loop: list[int]) -> list[int]:
+    """A loop without the corners that sit on a straight line between their neighbours (the same shape, fewer
+    points)."""
+    kept = list(loop)
+    changed = True
+    while changed and len(kept) > 3:
+        changed = False
+        for k in range(len(kept)):
+            a, b, c = points[kept[k - 1]], points[kept[k]], points[kept[(k + 1) % len(kept)]]
+            ab, bc = b - a, c - b
+            if np.linalg.norm(np.cross(ab, bc)) <= 1e-9 * max(np.linalg.norm(ab) * np.linalg.norm(bc), 1e-30) \
+                    and ab @ bc > 0:
+                del kept[k]
+                changed = True
+                break
+    return kept
+
+
+def _merged_faces(values: np.ndarray, faces: list[list[int]]) -> tuple[np.ndarray, list[tuple[list[int], list]]]:
+    """The faces of an element with those that lie on the same plane and touch made one polygon (the cap of a slab,
+    a straight side): each as (its outline, its holes), numbered from 0 over the points returned. The facets of a curved
+    surface stay as they are: each one is on a plane of its own."""
+    points, welded = _welded(values, faces)
+    planes = [_plane(points, face) for face in welded]
+    size = float(np.ptp(points, axis=0).max()) if len(points) else 1.0
+    by_edge: dict[tuple[int, int], list[int]] = {}
+    for k, face in enumerate(welded):
+        for a, b in zip(face, face[1:] + face[:1]):
+            by_edge.setdefault((min(a, b), max(a, b)), []).append(k)
+
+    def same(k: int, m: int) -> bool:
+        p, q = planes[k], planes[m]
+        return p is not None and q is not None and abs(p[0] @ q[0]) > 1 - 1e-9 and \
+            abs(p[1] - (q[1] if p[0] @ q[0] > 0 else -q[1])) <= 1e-7 * max(size, 1.0)
+
+    group = list(range(len(welded)))                    # union-find of the faces on one plane that touch
+
+    def root(k: int) -> int:
+        while group[k] != k:
+            group[k] = group[group[k]]
+            k = group[k]
+        return k
+    for shared in by_edge.values():
+        if len(shared) == 2 and same(*shared):
+            group[root(shared[0])] = root(shared[1])
+    regions: dict[int, list[int]] = {}
+    for k in range(len(welded)):
+        regions.setdefault(root(k), []).append(k)
+
+    result = []
+    for members in regions.values():
+        if len(members) == 1:
+            result.append((welded[members[0]], []))
+            continue
+        count: dict[tuple[int, int], int] = {}
+        for k in members:
+            face = welded[k]
+            for a, b in zip(face, face[1:] + face[:1]):
+                key = (min(a, b), max(a, b))
+                count[key] = count.get(key, 0) + 1
+        loops = _loops({e for e, c in count.items() if c == 1})
+        reference = next((planes[k] for k in members if planes[k] is not None), None)
+        if not loops or reference is None:
+            result.extend((welded[k], []) for k in members)
+            continue
+        normal = reference[0]
+        if planes[members[0]] is not None and planes[members[0]][0] @ normal < 0:
+            normal = -normal
+
+        def signed_area(loop: list[int]) -> float:
+            corners = points[loop]
+            return 0.5 * float(np.cross(corners, np.roll(corners, -1, axis=0)).sum(axis=0) @ normal)
+        loops = [_without_straight_corners(points, loop) for loop in loops]
+        loops.sort(key=lambda loop: -abs(signed_area(loop)))
+        outer = loops[0] if signed_area(loops[0]) > 0 else loops[0][::-1]
+        holes = [loop if signed_area(loop) < 0 else loop[::-1] for loop in loops[1:]]
+        result.append((outer, holes))
+    return points, result
+
+
 def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: str = "Tensela project",
                classes: dict[str, str] | None = None, kinds: dict[str, str] | None = None,
                location: tuple[float, float] | None = None) -> Path:
@@ -291,7 +439,10 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
       their floor, at the height of its lowest point; the rest, in «Level 0». Their geometry is written relative to
       their storey, as IFC expects.
     - The colour of each node in the 3D view (`style["color"]`, its opacity as transparency).
-    - The properties «Tensela» of each element: its node, the kind of node (`kinds`), its place in the levels.
+    - The properties «Tensela» of each element (Node, NodeKind, Place, MadeWith: names without spaces, as IFC writes
+      its own and as FreeCAD takes them).
+    - The faces of an element that lie on one plane and touch, one polygon (`_merged_faces`); the slabs of a storey,
+      floor slabs (FLOOR).
     - `location`: (latitude, longitude) of the site (`location_of`: the project's Sun)."""
     from .. import __version__
     classes, kinds = classes or {}, kinds or {}
@@ -381,8 +532,8 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
         if name not in shared:
             shared[name] = [
                 f.add("IFCPROPERTYSINGLEVALUE", "Node", UNSET, _typed("IFCLABEL", name), UNSET),
-                f.add("IFCPROPERTYSINGLEVALUE", "Kind of node", UNSET, _typed("IFCLABEL", kinds.get(name, "")), UNSET),
-                f.add("IFCPROPERTYSINGLEVALUE", "Made with", UNSET, _typed("IFCLABEL", "Tensela " + __version__),
+                f.add("IFCPROPERTYSINGLEVALUE", "NodeKind", UNSET, _typed("IFCLABEL", kinds.get(name, "")), UNSET),
+                f.add("IFCPROPERTYSINGLEVALUE", "MadeWith", UNSET, _typed("IFCLABEL", "Tensela " + __version__),
                       UNSET)]
         place = label[len(name):].strip()
         values = list(shared[name])
@@ -412,10 +563,17 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
             faces = _polygonal_faces(data.kind, values)
             if not faces:
                 continue
-            used = sorted({i for face in faces for i in face})
-            renumber = {old: new for new, old in enumerate(used, start=1)}
-            coordinates = f.add("IFCCARTESIANPOINTLIST3D", [[float(c) for c in local[i - 1]] for i in used])
-            polygons = [f.add("IFCINDEXEDPOLYGONALFACE", [renumber[i] for i in face]) for face in faces]
+            # The faces on one plane that touch, one polygon (with its holes, if it has them): the cap of a slab
+            # without the diagonals of its triangles.
+            points, merged = _merged_faces(local, faces)
+            coordinates = f.add("IFCCARTESIANPOINTLIST3D", [[float(c) for c in point] for point in points])
+            polygons = []
+            for outline, holes in merged:
+                if holes:
+                    polygons.append(f.add("IFCINDEXEDPOLYGONALFACEWITHVOIDS", [i + 1 for i in outline],
+                                          [[i + 1 for i in hole] for hole in holes]))
+                else:
+                    polygons.append(f.add("IFCINDEXEDPOLYGONALFACE", [i + 1 for i in outline]))
             face_set = f.add("IFCPOLYGONALFACESET", coordinates, UNSET, polygons, UNSET)
             f.add("IFCSTYLEDITEM", face_set, [surface_style(name, style)], UNSET)
             shape = f.add("IFCSHAPEREPRESENTATION", body, "Body", "Tessellation", [face_set])
@@ -423,8 +581,8 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
             entity = CLASSES.get(classes.get(name, "proxy"), CLASSES["proxy"])[0] or "IFCBUILDINGELEMENTPROXY"
             # (all of them: GlobalId, OwnerHistory, Name, Description, ObjectType, ObjectPlacement, Representation,
             # Tag, PredefinedType)
-            element = f.add(entity, guid(), UNSET, label, UNSET, UNSET, placement, product, UNSET,
-                            _Enum("NOTDEFINED"))
+            kind = "FLOOR" if entity == "IFCSLAB" and key is not None else "NOTDEFINED"   # a slab of a floor
+            element = f.add(entity, guid(), UNSET, label, UNSET, UNSET, placement, product, UNSET, _Enum(kind))
         properties(element, name, label)
         contained[storey_key].append(element)
     if not any(contained.values()):
