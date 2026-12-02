@@ -529,8 +529,8 @@ Unpack this folder wherever you like (your home, /opt…) and open Tensela with:
     ./tensela
 
 The first time, Preferences → General → Applications menu puts it in the menu of your desktop, with its icon, and
-makes .tela files open with a double click. It needs a 64-bit Linux with glibc 2.34 or newer (Ubuntu 22.04,
-Debian 12, Fedora 35, RHEL 9 or newer) and OpenGL. The manual: Help → Manual, or https://tensela.com/manual/.
+makes .tela files open with a double click. It needs a 64-bit Linux with glibc 2.35 or newer (Ubuntu 22.04,
+Debian 12, Fedora 36, RHEL 10 or newer) and OpenGL. The manual: Help → Manual, or https://tensela.com/manual/.
 
 Tensela {version}, portable: descomprime esta carpeta donde quieras y abre Tensela con ./tensela. Preferencias →
 General → Menú de aplicaciones la agrega al menú del escritorio.

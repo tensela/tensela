@@ -113,6 +113,14 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.9.10" date="2026-12-02">
+      <description>
+        <p>Built from source on clean machines: Tensela carries its own Python, compiled from python.org's signed
+          source, and the AppImage and the files for Windows are built on GitHub from what the repository pins, each
+          with a provenance attestation. On Windows, the manual comes inside, as on Linux. It needs glibc 2.35 or
+          newer (Ubuntu 22.04, Debian 12, Fedora 36).</p>
+      </description>
+    </release>
     <release version="0.9.9" date="2026-12-02">
       <description>
         <p>On Windows, a card «Opening Tensela…» shows while Tensela loads (the first time, while the antivirus reads

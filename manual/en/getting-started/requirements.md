@@ -9,7 +9,7 @@ description: The computer, system, memory and graphics Tensela needs, measured o
 
 | | Enough | Better |
 |---|---|---|
-| **System** | Linux, 64-bit, on a PC (x86-64): Ubuntu 22.04, Debian 12, Fedora 35, Linux Mint 21 or newer; or Windows 10 or 11, 64-bit | the latest version of your system |
+| **System** | Linux, 64-bit, on a PC (x86-64): Ubuntu 22.04, Debian 12, Fedora 36, Linux Mint 21 or newer; or Windows 10 or 11, 64-bit | the latest version of your system |
 | **Processor** | 2 cores | 4 cores or more |
 | **Memory (RAM)** | 4 GB | 8 GB or more |
 | **Graphics** | OpenGL 3.2: the graphics built into the processor are enough | any graphics card |
@@ -40,8 +40,8 @@ programs open beside it.
 
 ## The system
 
-- **Linux on a PC (x86-64).** Tensela needs the system libraries of Ubuntu 22.04, Debian 12, Fedora 35, Linux Mint 21
-  or any newer distribution (glibc 2.34). Computers with Arm processors (a Raspberry Pi, a Mac with an Apple
+- **Linux on a PC (x86-64).** Tensela needs the system libraries of Ubuntu 22.04, Debian 12, Fedora 36, Linux Mint 21
+  or any newer distribution (glibc 2.35). Computers with Arm processors (a Raspberry Pi, a Mac with an Apple
   processor) are not supported yet.
 - **Wayland and X11** both work. On GNOME with Wayland, Tensela goes through X11, so its panels can be dragged out
   of the window; the small libraries it needs for that come inside Tensela.
