@@ -2,9 +2,11 @@
 
 It puts together an AppDir and packs it with appimagetool:
 
-- a portable Python (python-build-standalone, built for old systems: glibc 2.17), so the AppImage does not depend on
-  the Python of the computer it was built on;
-- the libraries Tensela uses, copied from the development environment (they are manylinux wheels, built to run
+- a portable Python, so the AppImage does not depend on the Python of the computer it was built on: ours, compiled on
+  GitHub from python.org's signed source (security level 2: tools/build_python_linux.py, python-linux.yml; it asks for
+  glibc 2.35, Ubuntu 22.04), or python-build-standalone's (built for old systems: glibc 2.17);
+- the libraries Tensela uses, copied from the environment that runs this (the development one, or on GitHub a clean
+  one with exactly the wheels of the lock: .github/workflows/appimage.yml; they are manylinux wheels, built to run
   anywhere), leaving out the parts of Qt it does not use (the web engine, 3D, multimedia, the designer tools…);
 - Tensela itself, with the manual that comes with it, made again first if the manual changed (see `manuals`);
 - its launcher, icons and file type (.tela), so the desktop can integrate it.
@@ -135,6 +137,12 @@ def say(text: str) -> None:
 
 class Refused(Exception):
     """Something is not what the lock says: the build stops."""
+
+
+def python_key(path: Path) -> str:
+    """Which Python of the lock an archive is: ours, compiled on GitHub from python.org's source (security level 2,
+    `python-<version>-linux-x86_64.tar.gz`), or python-build-standalone's (`cpython-…`)."""
+    return "python_built" if path.name.startswith("python-") else "python"
 
 
 def verified(path: Path, key: str) -> Path:
@@ -397,7 +405,8 @@ def size(path: Path) -> float:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--python", required=True, type=Path, help="the python-build-standalone archive")
+    parser.add_argument("--python", required=True, type=Path,
+                        help="our Python (python-linux.yml) or the python-build-standalone archive")
     parser.add_argument("--appimagetool", required=True, type=Path, help="appimagetool (an AppImage itself)")
     parser.add_argument("--packages", required=True, type=Path,
                         help="the folder with the packages of Ubuntu 22.04 of the lock (libxcb-cursor0…)")
@@ -412,7 +421,7 @@ def main() -> int:
 
 
 def build(args) -> int:
-    verified(args.python, "python")
+    verified(args.python, python_key(args.python))
     verified(args.appimagetool, "appimagetool")
     changed = appimage_lock.check()
     if changed:

@@ -213,6 +213,15 @@
       },
       "sha256": "abb0102e6d4ae027509bcb82327d9dd85515b44a3ba8ad538cfc5e9847029f68",
       "checked": "2026-12-02: the signer and key ID on python.org's pages; on GitHub (run 46772748661) the signature checked against this fingerprint, and gave this SHA-256"
+    },
+    "python_built": {
+      "what": "Our Python 3.13.18 for Linux, compiled from python.org's signed source on GitHub (.github/workflows/python-linux.yml, tools/build_python_linux.py): the artifact python-linux of that run, with its provenance attestation",
+      "run": 46780239717,
+      "artifact": "python-linux",
+      "file": "python-3.13.18-linux-x86_64.tar.gz",
+      "workflow": ".github/workflows/python-linux.yml",
+      "sha256": "761958a720aa1808f731af77f4125f8e37077659b920475e7ec7ecadb65f1025",
+      "checked": "2026-12-02: the tests of CPython and the 1315 of Tensela passed with it on that run; its attestation is in the repository's"
     }
   },
   "libraries": {

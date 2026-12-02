@@ -64,3 +64,16 @@ def test_every_fallback_library_is_pinned_and_named_after_one_of_its_files():
             pinned = downloads[key]
             assert pinned["url"].startswith("http://archive.ubuntu.com/ubuntu/pool/main/")
             assert len(pinned["sha256"]) == 64 and len(pinned["file_sha256"]) == 64
+
+
+def test_the_machine_of_github_downloads_what_the_appimage_takes():
+    """tools/lock_download.py --appimage (the AppImage built on GitHub) takes appimagetool and exactly the libraries of
+    the system that tools/build_appimage.py puts in: none missing, none more."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("lock_download", Path(B.__file__).with_name("lock_download.py"))
+    lock_download = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lock_download)
+    keys = ["appimagetool"] + B.SYSTEM_LIBRARIES + [k for keys in B.FALLBACK_LIBRARIES.values() for k in keys]
+    assert sorted(lock_download.APPIMAGE) == sorted(keys)
+    downloads = appimage_lock.read()["downloads"]
+    assert all(downloads[k]["sha256"] for k in keys)

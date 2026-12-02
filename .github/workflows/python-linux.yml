@@ -58,6 +58,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: python-linux
+          retention-days: 90     # the lock names this run's artifact: after 90 days, a new run (and the lock again)
           path: |
             build/python/python-*-linux-x86_64.tar.gz
             build/python/staging/python/BUILD-INFO.json

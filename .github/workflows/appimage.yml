@@ -1,0 +1,106 @@
+name: AppImage
+
+# The AppImage and the portable folder of Linux, built on a clean Ubuntu 22.04 (security level 2: docs/plan-nivel-2.md)
+# from what the lock pins and nothing else: our Python (the artifact of python-linux.yml that the lock names, checked by
+# its SHA-256 and by its provenance attestation), the wheels of the lock by their hashes, appimagetool and the packages
+# of Ubuntu by theirs, and the manual of tensela.com. With the run of windows-folder.yml of the same version, its
+# installer and .zip go beside, so SHA256SUMS covers the five. Each file that comes out gets its provenance
+# attestation; SHA256SUMS is signed afterwards by hand (tools/sign_release.py). Started by hand.
+#
+# The actions are pinned by the fingerprint of their commit, not by a name that could be moved.
+
+on:
+  workflow_dispatch:
+    inputs:
+      windows_run:
+        description: "The run of windows-folder.yml of this version (its number), to put Windows beside; empty: Linux only"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read          # the artifacts of other runs (our Python, the files of Windows)
+      id-token: write        # the attestations (Sigstore)
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: The tools of the build, from the packages of Ubuntu 22.04
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends zsync appstream binutils
+
+      - name: Our Python, as the lock names it, checked by its SHA-256 and its attestation
+        run: |
+          read run artifact file < <(python3 -c "import json; p = json.load(open('tools/appimage.lock.json'))['downloads']['python_built']; print(p['run'], p['artifact'], p['file'])")
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$artifact" -D build/python-built
+          python=$(find build/python-built -name "$file" | head -1)
+          gh attestation verify "$python" -R "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/python-linux.yml"
+          echo "PYTHON_ARCHIVE=$python" >> "$GITHUB_ENV"
+
+      - name: A clean environment with exactly the wheels of the lock
+        run: |
+          mkdir -p build/python-env && tar -xzf "$PYTHON_ARCHIVE" -C build/python-env
+          build/python-env/python/bin/python3 -m venv build/env
+          # Each by its hash, and nothing pip would add on its own (PySide6 asks for PySide6_Addons, left out).
+          build/env/bin/python -m pip install --quiet --require-hashes --only-binary=:all: --no-deps \
+            -r tools/appimage-requirements.txt
+
+      - name: The manual inside, from tensela.com
+        run: |
+          for lang in en es; do
+            curl -fsSL "https://tensela.com/downloads/tensela-manual-$lang.html" -o "src/tensela/help/tensela-manual-$lang.html"
+          done
+          sha256sum src/tensela/help/tensela-manual-*.html
+
+      - name: appimagetool and the packages of Ubuntu, by the lock
+        run: python3 tools/lock_download.py build/downloads --appimage
+
+      - name: The files of Windows of this version
+        if: inputs.windows_run != ''
+        run: |
+          # (by the API, as a zip: the artifact also holds a picture under the runner's temporary folder, which
+          # gh run download refuses as a path that goes out of its folder)
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ inputs.windows_run }}/artifacts" \
+            -q '.artifacts[] | select(.name == "tensela-windows-folder") | .id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > build/windows-run.zip
+          mkdir -p build/windows
+          unzip -j build/windows-run.zip '*windows-x64-setup.exe' '*windows-x64.zip' -d build/windows
+          for f in build/windows/*; do
+            gh attestation verify "$f" -R "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/windows-folder.yml"
+          done
+          echo "WINDOWS_ARGS=--windows build/windows" >> "$GITHUB_ENV"
+
+      - name: The AppImage and the portable folder
+        run: |
+          build/env/bin/python tools/build_appimage.py --python "$PYTHON_ARCHIVE" \
+            --appimagetool build/downloads/appimagetool-x86_64.AppImage --packages build/downloads $WINDOWS_ARGS
+          cat build/appimage/SHA256SUMS
+
+      - name: Their provenance attestation
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8   # v4.2.2
+        with:
+          subject-path: |
+            build/appimage/Tensela-*-x86_64.AppImage
+            build/appimage/Tensela-*-x86_64.AppImage.zsync
+            build/appimage/Tensela-*-x86_64.tar.gz
+            build/appimage/SHA256SUMS
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: tensela-appimage
+          path: |
+            build/appimage/Tensela-*
+            build/appimage/SHA256SUMS
+            build/appimage/release.json
