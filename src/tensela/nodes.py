@@ -2051,6 +2051,10 @@ _register(NodeType(
      Input('section', 'IPE 300', single=True,
              help='IPE 300 · HEA 200 · HEB 160 · rect 200x400 · tube 200x100x8 · pipe 168x8 · round 50 (in mm), or a '
                   'number: its place in the catalogue (0 = IPE 80 … 55 = HEB 600), for a slider'),
+     Input('buckling_length', 1.0, single=True, advanced=True,
+           help='the factor on the length of each member for its buckling: 1, both ends held sideways (the usual, in a '
+                'braced structure) · 2, a cantilever column (clamped at its foot, free at its top) · 0.7 or 0.5, with '
+                'clamped ends'),
      Input('gravity', (0.0, 0.0, -1.0), single=True, advanced=True, help='where the weight goes'),
      Input('scale', 0.0, single=True, help='how many times the moves are drawn in the deformed shape; 0: automatic '
                                            '(the largest, a twentieth of the size, so it always looks as large: to '
@@ -2058,18 +2062,23 @@ _register(NodeType(
      Input('show', 'deformed', single=True, options=fra.SHOW,
              help='deformed: the bars bent (exaggerated) · displacements: how much each joint moves, in m · axial '
                   'forces: in N, tension +, compression − · moments: the largest of each bar, in N·m · utilization: '
-                  'how hard each bar works, in % of its strength · reactions: the force at each support · largest '
-                  'displacement, largest utilization, total weight (kg): a single number, for Find the best…')),
+                  'how hard each bar works, in % of what it takes: its strength and, in compression, its buckling · '
+                  'buckling: in % of what each bar in compression takes before it buckles · slenderness: buckling length '
+                  '÷ radius of gyration · reactions: the force at each support · largest displacement, largest '
+                  'utilization, total weight (kg): a single number, for Find the best… · buckling factor: how many '
+                  'times its loads may grow before the whole structure buckles (below 3 to 5, beware) · buckling '
+                  'shape: how it would buckle')),
     'bars',
     lambda shape, spans, diagonals, supports, support, loads, load, load_per_metre, self_weight, material, section,
-    gravity, scale, show, name: fra.bar_analysis(shape, spans, supports, support, loads, load, load_per_metre,
-                                                 bool(self_weight), material, section, gravity, scale, show, name,
-                                                 diagonals),
+    buckling_length, gravity, scale, show, name: fra.bar_analysis(shape, spans, supports, support, loads, load,
+                                                                  load_per_metre, bool(self_weight), material, section,
+                                                                  gravity, scale, show, name, diagonals,
+                                                                  buckling_length),
     'How much a structure of bars bends, and how hard each bar works: beams, columns, porticos, trusses, '
     'gridshells. Give the bars, the supports, the loads, the material and the section (IPE, HEA, HEB, tubes…): it '
     'gives the deformed shape, the forces in each bar, how much of its strength it uses, and the weight. A first '
-    'sizing: it does not check buckling nor the joints, and applies no safety factors or building codes: an '
-    'approximation for design, to be checked by a structural engineer.',
+    'sizing: it checks the strength and the buckling of each bar, not the joints, and applies no safety factors or '
+    'building codes: an approximation for design, to be checked by a structural engineer.',
     ("Karamba", "Frame", "Pórtico", "Beam", "Viga", "Columna", "Column", "Truss", "Cercha", "Celosía", "FEM", "FEA",
      "Elementos finitos", "Estructura", "Structure", "Cálculo estructural", "Deflection", "Flecha", "Deformada",
      "Momento", "Moment", "Axil", "Utilization", "Aprovechamiento", "IPE", "HEA", "HEB", "Perfil", "Section",

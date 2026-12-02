@@ -18991,8 +18991,8 @@
      "slug": "bar-analysis",
      "help_en": "How much a structure of bars bends, and how hard each bar works",
      "help_es": "Cuánto se deforma una estructura de barras y cuánto trabaja cada barra",
-     "about_en": "How much a structure of bars bends, and how hard each bar works: beams, columns, porticos, trusses, gridshells. Give the bars, the supports, the loads, the material and the section (IPE, HEA, HEB, tubes…): it gives the deformed shape, the forces in each bar, how much of its strength it uses, and the weight. A first sizing: it does not check buckling nor the joints, and applies no safety factors or building codes: an approximation for design, to be checked by a structural engineer.",
-     "about_es": "Cuánto se deforma una estructura de barras y cuánto trabaja cada barra: vigas, pilares, pórticos, cerchas, gridshells. Das las barras, los apoyos, las cargas, el material y el perfil (IPE, HEA, HEB, tubos…): da la deformada, los esfuerzos de cada barra, cuánto de su resistencia usa y el peso. Un primer dimensionado: no revisa el pandeo ni las uniones, y no aplica coeficientes de seguridad ni normas: una aproximación para diseñar, que revisa un ingeniero estructural.",
+     "about_en": "How much a structure of bars bends, and how hard each bar works: beams, columns, porticos, trusses, gridshells. Give the bars, the supports, the loads, the material and the section (IPE, HEA, HEB, tubes…): it gives the deformed shape, the forces in each bar, how much of its strength it uses, and the weight. A first sizing: it checks the strength and the buckling of each bar, not the joints, and applies no safety factors or building codes: an approximation for design, to be checked by a structural engineer.",
+     "about_es": "Cuánto se deforma una estructura de barras y cuánto trabaja cada barra: vigas, pilares, pórticos, cerchas, gridshells. Das las barras, los apoyos, las cargas, el material y el perfil (IPE, HEA, HEB, tubos…): da la deformada, los esfuerzos de cada barra, cuánto de su resistencia usa y el peso. Un primer dimensionado: revisa la resistencia y el pandeo de cada barra, no las uniones, y no aplica coeficientes de seguridad ni normas: una aproximación para diseñar, que revisa un ingeniero estructural.",
      "image": true,
      "output_en": "bars",
      "output_es": "barras",
@@ -19228,6 +19228,19 @@
        ]
       },
       {
+       "en": "buckling length",
+       "es": "largo de pandeo",
+       "value_en": "1",
+       "value_es": "1",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "the factor on the length of each member for its buckling: 1, both ends held sideways (the usual, in a braced structure) · 2, a cantilever column (clamped at its foot, free at its top) · 0.7 or 0.5, with clamped ends",
+       "help_es": "el factor sobre el largo de cada pieza para su pandeo: 1, los dos extremos sostenidos de costado (lo habitual, en una estructura arriostrada) · 2, una columna en voladizo (empotrada al pie, libre arriba) · 0,7 o 0,5, con los extremos empotrados",
+       "advanced": true,
+       "from": []
+      },
+      {
        "en": "gravity",
        "es": "gravedad",
        "value_en": "0 0 -1",
@@ -19265,10 +19278,14 @@
         "axial forces",
         "moments",
         "utilization",
+        "buckling",
+        "slenderness",
         "reactions",
         "largest displacement",
         "largest utilization",
-        "total weight"
+        "total weight",
+        "buckling factor",
+        "buckling shape"
        ],
        "options_es": [
         "deformada",
@@ -19276,13 +19293,17 @@
         "axiles",
         "momentos",
         "aprovechamiento",
+        "pandeo",
+        "esbeltez",
         "reacciones",
         "mayor desplazamiento",
         "mayor aprovechamiento",
-        "peso total"
+        "peso total",
+        "factor de pandeo",
+        "forma de pandeo"
        ],
-       "help_en": "deformed: the bars bent (exaggerated) · displacements: how much each joint moves, in m · axial forces: in N, tension +, compression − · moments: the largest of each bar, in N·m · utilization: how hard each bar works, in % of its strength · reactions: the force at each support · largest displacement, largest utilization, total weight (kg): a single number, for Find the best…",
-       "help_es": "deformada: las barras dobladas (exagerado) · desplazamientos: cuánto se mueve cada nudo, en m · axiles: en N, tracción +, compresión − · momentos: el mayor de cada barra, en N·m · aprovechamiento: cuánto trabaja cada barra, en % de su resistencia · reacciones: la fuerza en cada apoyo · mayor desplazamiento, mayor aprovechamiento, peso total (kg): un solo número, para Buscar el mejor…",
+       "help_en": "deformed: the bars bent (exaggerated) · displacements: how much each joint moves, in m · axial forces: in N, tension +, compression − · moments: the largest of each bar, in N·m · utilization: how hard each bar works, in % of what it takes: its strength and, in compression, its buckling · buckling: in % of what each bar in compression takes before it buckles · slenderness: buckling length ÷ radius of gyration · reactions: the force at each support · largest displacement, largest utilization, total weight (kg): a single number, for Find the best… · buckling factor: how many times its loads may grow before the whole structure buckles (below 3 to 5, beware) · buckling shape: how it would buckle",
+       "help_es": "deformada: las barras dobladas (exagerado) · desplazamientos: cuánto se mueve cada nudo, en m · axiles: en N, tracción +, compresión − · momentos: el mayor de cada barra, en N·m · aprovechamiento: cuánto trabaja cada barra, en % de lo que aguanta: su resistencia y, a compresión, su pandeo · pandeo: en % de lo que aguanta cada barra comprimida antes de pandearse · esbeltez: largo de pandeo ÷ radio de giro · reacciones: la fuerza en cada apoyo · mayor desplazamiento, mayor aprovechamiento, peso total (kg): un solo número, para Buscar el mejor… · factor de pandeo: cuántas veces pueden crecer sus cargas antes de que la estructura entera se pandee (menos de 3 a 5, cuidado) · forma de pandeo: cómo se pandearía",
        "advanced": false,
        "from": []
       }

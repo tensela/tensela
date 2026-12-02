@@ -48,8 +48,8 @@ gives the shape already at rest: change a support or a load and it hangs again.
 ![Bar analysis](/images/manual/nodes/bar-analysis.png)
 
 **What for.** How much a structure of bars bends and how hard each bar works: beams, columns, porticos, trusses,
-gridshells. A first sizing: it does not check buckling nor the joints, and applies no safety factors or building
-codes: an approximation for design, to be checked by a structural engineer.
+gridshells. A first sizing: it checks the strength and the buckling of each bar, not the joints, and applies no
+safety factors or building codes: an approximation for design, to be checked by a structural engineer.
 
 **How.** Connect the bars to **shape** (lines, or a mesh: each edge a bar), the points held to **supports** and
 the points loaded to **loads**. Choose the **material** and write the **section**.
@@ -66,15 +66,34 @@ the points loaded to **loads**. Choose the **material** and write the **section*
 | **self weight** | add the weight of the bars |
 | **material** | steel, timber, glulam, concrete or aluminium |
 | **section** | `IPE 300`, `HEA 200`, `rect 200x400`, `tube 200x100x8`, `pipe 168x8`… in mm; or a number, its place in the catalogue, for a slider |
+| **buckling length** | (advanced) the factor on the length of each member for its buckling: `1` both ends held sideways (the usual, in a braced structure), `2` a cantilever column, `0.7` or `0.5` ends clamped |
 | **gravity** | where the weight goes |
 | **scale** | how many times the moves are drawn exaggerated; `0`: automatic |
-| **show** | the *deformed* shape, *displacements*, *axial forces*, *moments*, *utilization*, *reactions*, the *largest* of each, or the *total weight* |
+| **show** | the *deformed* shape, *displacements*, *axial forces*, *moments*, *utilization* (the worse of strength and buckling), *buckling* and *slenderness* of each bar, *reactions*, the *largest* of each, the *total weight*, or the *buckling factor* and *buckling shape* of the whole structure |
 
 **Tips.**
 - **Utilization** above 1 (100 %) means the bar is too weak: a larger section, or more support. Below 1 is not a
   guarantee: it is a first check.
 - **To find the right section with a slider:** give **section** a number from a **Number** and drag it: it goes
   through the catalogue, IPE 80 to HEB 600.
+- **Show → buckling** paints how much each bar in compression works against what it carries before it buckles. A
+  slender column can be at 30 % of its strength and over 100 % of its buckling: then a stockier section (a tube, an
+  HEB) does more than a heavier one.
+- **The buckling factor** says how many times the loads can grow before the whole structure buckles at once: a
+  gridshell, a dome of bars, a frame that sways. Below 3 to 5 is a warning, even when every bar passes. **Buckling
+  shape** draws how it would go.
+- **A column divided in spans buckles whole**, not span by span: bars in a straight line through a joint where nothing
+  else arrives count as one member. Dividing a bar does not make it look safer.
+- **Columns standing free at the top** (a cantilever, a sign, a pergola without bracing): set **buckling length** to
+  `2`. The buckling factor of the whole structure does not need it: it finds the sway by itself.
+
+**How it calculates.** Each member buckles about its weak axis at Euler's load, N cr = π² · E · I ÷ (k · L)², where k
+is the **buckling length**. A real bar, with its imperfections, carries less: the factor χ of the buckling curves of
+the Eurocodes, by material and section (steel curves a, b or c of Eurocode 3: tubes and pipes a, I sections b or c;
+timber and glulam of Eurocode 5; aluminium of Eurocode 9; concrete roughly, with its stiffness at 0.4 E). Buckling and
+bending add up: |N| ÷ (χ · A · f) + |M| ÷ (W · f) for each axis. The whole structure: the linear buckling, the loads
+times the factor at which the stiffness with the forces in the bars (the geometric stiffness) is lost, each bar in
+four pieces inside. Lateral-torsional buckling of beams and local buckling of the plates of a section are not checked.
 
 ## Topology optimization
 

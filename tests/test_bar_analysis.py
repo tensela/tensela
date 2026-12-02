@@ -160,3 +160,102 @@ def test_from_a_number_to_the_deformed_shape_it_is_seen_in_the_window(tmp_path):
     done = subprocess.run([sys.executable, str(script), str(tmp_path / "beam.json")], env=env, capture_output=True,
                           text=True, timeout=120)
     assert "ok" in done.stdout, done.stderr[-3000:]
+
+
+def _column(spans=0, factor=2.0, section_="HEA 200", material="steel S275", show="buckling", load=300e3):
+    """A column of 4 m, clamped at its foot and free at its top, pushed down at its top."""
+    line = Data(np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 4.0]]), (), None, kind=geo.CURVE)
+    return F.bar_analysis(line, spans=spans, supports=_points((0, 0, 0)), support="clamped",
+                          loads=_points((0, 0, 4)), load=load, self_weight=False, material=material,
+                          section_=section_, show=show, buckling_length=factor)
+
+
+def _chi(relative, alpha, plateau=0.2):
+    phi = 0.5 * (1 + alpha * (relative - plateau) + relative ** 2)
+    return min(1.0, 1 / (phi + np.sqrt(phi ** 2 - relative ** 2)))
+
+
+def test_a_column_in_compression_buckles_as_euler_and_the_curve_of_the_code_say():
+    """A cantilever column (buckling length 2 × 4 m): its use is P ÷ (χ A f), with χ of curve c about the weak axis of
+    a HEA (Eurocode 3) and curve b about the strong one; its slenderness, 8 m over its radius of gyration."""
+    sec = section("HEA 200")
+    le, fy = 8.0, 275e6
+    chi = min(_chi(np.sqrt(sec.area * fy * le ** 2 / (np.pi ** 2 * E * sec.weak)), 0.49),
+              _chi(np.sqrt(sec.area * fy * le ** 2 / (np.pi ** 2 * E * sec.strong)), 0.34))
+    used = _column().values
+    assert np.allclose(used, 100 * 300e3 / (chi * sec.area * fy), rtol=1e-6)
+    assert float(used.max()) > 100 * 300e3 / (sec.area * fy) * 2         # far more than its strength alone says
+    assert np.allclose(_column(show="slenderness").values, le / np.sqrt(sec.weak / sec.area))
+    assert float(_column(show="utilization").values.max()) == pytest.approx(float(used.max()))
+
+
+def test_a_column_in_ten_spans_buckles_as_one():
+    """Divided in ten bars, the column is still one member: the same buckling, not ten short bars."""
+    assert np.allclose(_column(spans=10).values, float(_column().values.max()), rtol=1e-6)
+    assert np.allclose(_column(spans=10, show="slenderness").values, float(_column(show="slenderness").values.max()))
+
+
+def test_the_buckling_length_factor_counts():
+    assert float(_column(factor=1.0).values.max()) < float(_column(factor=2.0).values.max())
+    with pytest.raises(ShapeError, match="buckling length"):
+        _column(factor=0)
+
+
+def test_without_compression_nothing_changes():
+    """A beam clamped at both ends under a load and a bar hanging from its top: no compression, no buckling, and the
+    utilization is that of their strength, as before."""
+    beam = Data(np.array([[0.0, 0.0, 0.0], [6.0, 0.0, 0.0]]), (), None, kind=geo.CURVE)
+    kw = dict(supports=_points((0, 0, 0), (6, 0, 0)), support="clamped", loads=_points((3, 0, 0)), load=20e3,
+              self_weight=False, section_="IPE 300", spans=2)
+    assert np.allclose(F.bar_analysis(beam, show="buckling", **kw).values, 0.0)
+    hanging = Data(np.array([[0.0, 0.0, 0.0], [0.0, 0.0, -3.0]]), (), None, kind=geo.CURVE)
+    pulled = F.bar_analysis(hanging, supports=_points((0, 0, 0)), support="clamped", loads=_points((0, 0, -3)),
+                            load=50e3, self_weight=False, section_="pipe 168x8", show="utilization")
+    sec = section("pipe 168x8")
+    assert float(pulled.values.max()) == pytest.approx(100 * 50e3 / (sec.area * 275e6), rel=1e-6)
+
+
+def test_timber_buckles_by_its_own_curve():
+    """A timber column: Eurocode 5, with E 0.05 (2/3 of the mean) and β c = 0.2 for solid timber."""
+    sec, fc, e05 = section("rect 200x200"), 24e6, 11e9 * 0.67
+    relative = np.sqrt(sec.area * fc * 8.0 ** 2 / (np.pi ** 2 * e05 * sec.weak))
+    k = 0.5 * (1 + 0.2 * (relative - 0.3) + relative ** 2)
+    chi = 1 / (k + np.sqrt(k ** 2 - relative ** 2))
+    used = _column(section_="rect 200x200", material="timber C24", load=50e3).values
+    assert np.allclose(used, 100 * 50e3 / (chi * sec.area * fc), rtol=1e-6)
+
+
+def test_the_whole_buckles_at_the_load_of_euler():
+    """The buckling factor of a cantilever column: its critical load (π² E I ÷ (2 L)², about its weak axis) over its
+    load, whether it is one bar or ten; double the load, half the factor."""
+    sec = section("HEA 200")
+    exact = np.pi ** 2 * E * sec.weak / (4 * 4.0 ** 2) / 100e3
+    for spans in (0, 10):
+        assert float(_column(spans=spans, show="buckling factor", load=100e3).values) == pytest.approx(exact, rel=1e-3)
+    assert float(_column(show="buckling factor", load=200e3).values) == pytest.approx(exact / 2, rel=1e-3)
+
+
+def test_the_buckling_shape_is_drawn_and_a_pulled_structure_does_not_buckle():
+    shape = _column(spans=4, show="buckling shape")
+    assert shape.kind.curve and shape.values.shape[0] == 4
+    top = shape.values[-1, -1]
+    assert np.hypot(top[0], top[1]) > 0.05                       # its top goes sideways, the foot stays
+    assert np.allclose(shape.values[0, 0], [0, 0, 0], atol=1e-9)
+    hanging = Data(np.array([[0.0, 0.0, 0.0], [0.0, 0.0, -3.0]]), (), None, kind=geo.CURVE)
+    with pytest.raises(ShapeError, match="compression"):
+        F.bar_analysis(hanging, supports=_points((0, 0, 0)), support="clamped", loads=_points((0, 0, -3)),
+                       load=50e3, self_weight=False, show="buckling factor")
+
+
+def test_a_frame_that_sways_buckles_sooner_than_its_columns_alone():
+    """A portal frame clamped at its feet, loaded at the top of both columns: it buckles swaying sideways, with a
+    factor between that of a column free at its top (k = 2) and one held at it (k = 0.7)."""
+    sec = section("HEA 200")
+    frame = Data(np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 4.0], [6.0, 0.0, 4.0], [6.0, 0.0, 0.0]]), (), None,
+                 kind=geo.CURVE)
+    factor = float(F.bar_analysis(frame, spans=0, supports=_points((0, 0, 0), (6, 0, 0)), support="clamped",
+                                  loads=_points((0, 0, 4), (6, 0, 4)), load=100e3, self_weight=False,
+                                  section_="HEA 200", show="buckling factor").values)
+    cantilever = np.pi ** 2 * E * sec.weak / (2.0 * 4.0) ** 2 / 100e3
+    held = np.pi ** 2 * E * sec.weak / (0.7 * 4.0) ** 2 / 100e3
+    assert cantilever * 0.95 < factor < held

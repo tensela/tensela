@@ -49,8 +49,8 @@ superficie**). Siempre da la forma ya en reposo: cambias un apoyo o una carga y 
 ![Análisis de barras](/images/manual/nodes/bar-analysis.png)
 
 **Para qué.** Cuánto se deforma una estructura de barras y cuánto trabaja cada barra: vigas, columnas, pórticos,
-cerchas, gridshells. Un primer dimensionado: no revisa pandeo ni uniones, y no aplica coeficientes de seguridad ni
-normas: una aproximación para diseñar, que revisa un ingeniero estructural.
+cerchas, gridshells. Un primer dimensionado: revisa la resistencia y el pandeo de cada barra, no las uniones, y no
+aplica coeficientes de seguridad ni normas: una aproximación para diseñar, que revisa un ingeniero estructural.
 
 **Cómo.** Conecta las barras a **forma** (líneas, o una malla: cada arista una barra), los puntos sostenidos a
 **apoyos** y los cargados a **cargas**. Elige el **material** y escribe la **sección**.
@@ -67,15 +67,35 @@ normas: una aproximación para diseñar, que revisa un ingeniero estructural.
 | **peso propio** | sumar el peso de las barras |
 | **material** | acero, madera, madera laminada, hormigón o aluminio |
 | **sección** | `IPE 300`, `HEA 200`, `rect 200x400`, `tube 200x100x8`, `pipe 168x8`… en mm; o un número, su lugar en el catálogo, para un deslizador |
+| **largo de pandeo** | (avanzada) el factor sobre el largo de cada pieza para su pandeo: `1` los dos extremos sostenidos de costado (lo habitual, en una estructura arriostrada), `2` una columna en voladizo, `0,7` o `0,5` extremos empotrados |
 | **gravedad** | hacia dónde va el peso |
 | **escala** | cuántas veces se dibujan exagerados los movimientos; `0`: automática |
-| **mostrar** | la *deformada*, los *desplazamientos*, los *axiles*, los *momentos*, el *aprovechamiento*, las *reacciones*, el *mayor* de cada uno, o el *peso total* |
+| **mostrar** | la *deformada*, los *desplazamientos*, los *axiles*, los *momentos*, el *aprovechamiento* (lo peor entre resistencia y pandeo), el *pandeo* y la *esbeltez* de cada barra, las *reacciones*, el *mayor* de cada uno, el *peso total*, o el *factor de pandeo* y la *forma de pandeo* de toda la estructura |
 
 **Trucos.**
 - Un **aprovechamiento** sobre 1 (100 %) quiere decir que la barra no alcanza: una sección mayor, o más apoyos. Por
   debajo de 1 no es una garantía: es una primera revisión.
 - **Para encontrar la sección justa con un deslizador:** dale a **sección** un número de un **Número** y arrástralo:
   recorre el catálogo, de IPE 80 a HEB 600.
+- **Mostrar → pandeo** pinta cuánto trabaja cada barra comprimida respecto de lo que aguanta antes de pandearse. Una
+  columna esbelta puede estar al 30 % de su resistencia y por encima del 100 % de su pandeo: ahí una sección más
+  robusta (un tubo, un HEB) rinde más que una más pesada.
+- **El factor de pandeo** dice cuántas veces pueden crecer las cargas antes de que toda la estructura se pandee a la
+  vez: un gridshell, una cúpula de barras, un pórtico que se desplaza de costado. Menos de 3 a 5 es una alerta, aunque
+  cada barra pase. **Forma de pandeo** dibuja cómo se iría.
+- **Una columna dividida en tramos se pandea entera**, no tramo por tramo: las barras en línea recta por un nudo donde
+  no llega nada más cuentan como una pieza. Dividir una barra no la hace parecer más segura.
+- **Columnas libres arriba** (un voladizo, un cartel, una pérgola sin arriostrar): pon **largo de pandeo** en `2`. El
+  factor de pandeo de toda la estructura no lo necesita: encuentra el desplazamiento de costado solo.
+
+**Cómo calcula.** Cada pieza se pandea por su eje débil con la carga de Euler, N cr = π² · E · I ÷ (k · L)², donde k es
+el **largo de pandeo**. Una barra real, con sus imperfecciones, aguanta menos: el factor χ de las curvas de pandeo de
+los Eurocódigos, por material y sección (acero, curvas a, b o c del Eurocódigo 3: tubos y caños a, perfiles I b o c;
+madera maciza y laminada del Eurocódigo 5; aluminio del Eurocódigo 9; hormigón de forma aproximada, con su rigidez a
+0,4 E). El pandeo y la flexión se suman: |N| ÷ (χ · A · f) + |M| ÷ (W · f) por cada eje. Toda la estructura: el pandeo
+lineal, las cargas por el factor en que se pierde la rigidez con los esfuerzos de las barras (la rigidez geométrica),
+cada barra en cuatro piezas por dentro. No revisa el vuelco lateral de las vigas ni el pandeo local de las chapas de un
+perfil.
 
 ## Optimización topológica
 
