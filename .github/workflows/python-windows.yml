@@ -1,0 +1,62 @@
+name: Python for Windows
+
+# The Python of Tensela for Windows, compiled by us from the same source of python.org as Linux's, checked by its
+# SHA-256 and by the signature of its release manager, with CPython's own tools for Windows; what it builds with,
+# each folder by its fingerprint in the lock (tools/build_python_windows.py, security level 2: docs/plan-nivel-2.md).
+# Then the libraries of Tensela installed by their hashes and imported with it, and its provenance attestation.
+# Started by hand.
+#
+# The actions are pinned by the fingerprint of their commit, not by a name that could be moved.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      id-token: write        # the attestation (Sigstore)
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0 (only to run the scripts)
+        with:
+          python-version: "3.13"
+
+      - name: Checked by the lock and the signature of python.org, compiled, laid out and tested
+        shell: pwsh
+        run: python tools/build_python_windows.py build/python
+
+      - name: The libraries of Tensela, by their hashes, imported with it
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $python = "build/python/python/python.exe"
+          & $python -m venv build/env
+          if ($LASTEXITCODE -ne 0) { throw "no venv" }
+          build/env/Scripts/python.exe -m pip install --quiet --require-hashes --only-binary=:all: --no-deps `
+            -r tools/windows-requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw "the libraries did not install" }
+          $env:PYTHONPATH = "$PWD/src"
+          build/env/Scripts/python.exe -c "import numpy, matplotlib, PIL, ezdxf, manifold3d, vtkmodules.vtkRenderingOpenGL2, pyvista; from PySide6 import QtCore, QtWidgets; import tensela, tensela.graph, tensela.nodes; print('numpy', numpy.__version__, 'Qt', QtCore.qVersion())"
+          if ($LASTEXITCODE -ne 0) { throw "they do not import" }
+
+      - name: Its provenance attestation
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8   # v4.2.2
+        with:
+          subject-path: build/python/python-*-windows-x64.tar.gz
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: python-windows
+          retention-days: 90     # the lock names this run's artifact: after 90 days, a new run (and the lock again)
+          path: |
+            build/python/python-*-windows-x64.tar.gz
+            build/python/python/BUILD-INFO.json

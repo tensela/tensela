@@ -17,7 +17,6 @@ On a clean Ubuntu 22.04 of GitHub (.github/workflows/python-linux.yml), so that 
 It needs, from the packages of Ubuntu: build-essential, pkg-config, patchelf, gnupg and the -dev packages of OpenSSL,
 libffi, zlib, bzip2, xz, SQLite and uuid (the workflow installs them).
 """
-import hashlib
 import json
 import os
 import re
@@ -25,12 +24,11 @@ import shutil
 import subprocess
 import sys
 import tarfile
-import tempfile
-import urllib.request
 from pathlib import Path
 
+from python_source import checked_source, say, sha256
+
 ROOT = Path(__file__).resolve().parent.parent
-LOCK = ROOT / "tools" / "appimage.lock.json"
 #: What every Linux with a desktop has: not copied (the C library, and the small libraries of compression and uuid).
 SYSTEM = re.compile(r"^(ld-linux.*|libc|libm|libpthread|libdl|librt|libutil|libz|liblzma|libbz2|libuuid|libgcc_s)\.so")
 #: What the modules of Tensela and its libraries import: all must be there.
@@ -43,56 +41,6 @@ MUST_IMPORT = ["ssl", "sqlite3", "ctypes", "lzma", "bz2", "zlib", "uuid", "hashl
 TESTS = ["test_ssl", "test_sqlite3", "test_ctypes", "test_lzma", "test_bz2", "test_zlib", "test_hashlib",
          "test_decimal", "test_json", "test_zipfile", "test_tarfile", "test_uuid", "test_math", "test_struct",
          "test_venv"]
-
-
-def say(text):
-    print("==>", text, flush=True)
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def fetch(url, target):
-    say(f"downloading {url}")
-    with urllib.request.urlopen(url, timeout=120) as answer, open(target, "wb") as out:
-        shutil.copyfileobj(answer, out)
-
-
-def checked_source(work):
-    """The source, by the SHA-256 of the lock and by the signature of its release manager."""
-    pinned = json.loads(LOCK.read_text(encoding="utf-8"))["downloads"]["python_source"]
-    tarball = work / pinned["url"].rsplit("/", 1)[1]
-    signature = work / (tarball.name + ".asc")
-    fetch(pinned["url"], tarball)
-    fetch(pinned["signature"], signature)
-    found = sha256(tarball)
-    if pinned["sha256"] and found != pinned["sha256"]:
-        raise SystemExit(f"{tarball.name}: SHA-256 {found}, the lock says {pinned['sha256']}")
-    home = Path(tempfile.mkdtemp(prefix="gnupg-"))
-    os.chmod(home, 0o700)
-    gpg = ["gpg", "--homedir", str(home), "--batch", "--no-tty"]
-    key = work / "release-manager.asc"
-    fetch(pinned["signer"]["key"], key)
-    subprocess.run(gpg + ["--import", str(key)], check=True, capture_output=True)
-    wanted = pinned["signer"]["fingerprint"].replace(" ", "").upper()
-    status = subprocess.run(gpg + ["--status-fd", "1", "--verify", str(signature), str(tarball)],
-                            capture_output=True, text=True)
-    good = [line.split() for line in status.stdout.splitlines() if line.startswith("[GNUPG:] VALIDSIG ")]
-    # VALIDSIG <the fingerprint of the key that signed> ... <the fingerprint of its primary key>
-    if status.returncode != 0 or not good or wanted not in (good[0][2], good[0][-1]):
-        print(status.stdout, status.stderr, sep="\n")
-        raise SystemExit(f"{tarball.name}: not signed by {wanted} ({pinned['signer']['who']})")
-    say(f"{tarball.name}: signed by {pinned['signer']['who'].split(',')[0]} ({wanted})")
-    if not pinned["sha256"]:
-        say(f"SHA-256 {found}: to be written in the lock (downloads.python_source.sha256)")
-    else:
-        say(f"SHA-256 {found}, as the lock says")
-    return tarball, found
 
 
 def compile_python(tarball, work, staging):
