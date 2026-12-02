@@ -95,7 +95,9 @@ def test_something_python_cannot_interrupt_is_closed_and_another_helper_starts()
         first = h._process.pid
         t = time.time()
         with pytest.raises(ShapeError, match="0.5"):
-            h.run("result = 2 ** (10 ** 9) % 7", {}, seconds=0.5)      # one single operation, for minutes
+            # One single operation that takes seconds: 3 to a power of a hundred million (with 2 it is only a shift
+            # of bits, which an optimized Python finishes before half a second).
+            h.run("result = 3 ** (10 ** 8) % 7", {}, seconds=0.5)
         assert time.time() - t < 8
         assert float(h.run("result = 3", {}).values) == 3                # a new helper, without asking
         assert h._process.pid != first
