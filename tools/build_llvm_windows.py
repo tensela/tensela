@@ -69,13 +69,15 @@ def checked_source(work: Path) -> Path:
 
 
 def unpacked(tarball: Path, work: Path) -> Path:
-    """Of the whole llvm-project, what LLVM itself builds with: llvm/, cmake/ and third-party/."""
+    """Of the whole llvm-project, what LLVM itself builds with: llvm/, cmake/, third-party/ and libc/ (LLVM 23 shares
+    some of libc's code)."""
     source = work / "src"
     shutil.rmtree(source, ignore_errors=True)
-    say("unpacking llvm, cmake and third-party")
+    say("unpacking llvm, cmake, third-party and libc")
     with tarfile.open(tarball) as t:
         top = t.next().name.split("/")[0]
-        wanted = [m for m in t.getmembers() if m.name.split("/")[1:2] in (["llvm"], ["cmake"], ["third-party"])]
+        wanted = [m for m in t.getmembers()
+                  if m.name.split("/")[1:2] in (["llvm"], ["cmake"], ["third-party"], ["libc"])]
         t.extractall(work, members=wanted, filter="data")
     (work / top).rename(source)
     return source
