@@ -2,14 +2,14 @@
 two files Tensela carries in python\\mesa (opengl32.dll and libgallium_wgl.dll).
 
 1. Each piece checked as tools/appimage.lock.json pins it: the source of Mesa by its SHA-256 and the signature of a
-   release maintainer of Mesa; the official LLVM for Windows by its SHA-256, its provenance attestation from
-   llvm/llvm-project and the signature of its release managers; win_flex_bison by its SHA-256.
+   release maintainer of Mesa; our LLVM (compiled by .github/workflows/llvm-windows.yml, whose attestation the
+   workflow checks before: LLVM_ARCHIVE) by the SHA-256 of `llvm_windows_built`; win_flex_bison by its SHA-256.
 2. Compiled with MSVC and meson, statically against LLVM, with the runtime of MSVC LLVM was built with (/MT), without
    anything meson would download, and with what makes it reproducible: /Brepro (no time stamps in the files), always
    the same folders.
 3. Built twice, from scratch, in the same folder: the two builds must give the same files, byte by byte.
 
-    python tools/build_mesa_windows.py build/mesa      (on Windows, with Visual Studio; GH_TOKEN for the attestation)
+    LLVM_ARCHIVE=…/llvm-23.1.7-windows-x64.tar.gz python tools/build_mesa_windows.py build/mesa   (Windows, VS)
 
 At the end, build/mesa/out holds the two files, and their SHA-256 are printed.
 """
@@ -86,7 +86,7 @@ def checked_attestation(name: str, path: Path, bundle: Path) -> None:
 
 
 def pieces(work: Path) -> tuple[Path, Path, Path]:
-    """The three pieces, downloaded and checked: (Mesa's tarball, LLVM's tarball, win_flex_bison's zip)."""
+    """The three pieces, downloaded and checked: (Mesa's tarball, our LLVM's tar.gz, win_flex_bison's zip)."""
     work.mkdir(parents=True, exist_ok=True)
     mesa = pinned("mesa_source")
     tarball = work / mesa["url"].rsplit("/", 1)[1]
@@ -94,14 +94,10 @@ def pieces(work: Path) -> tuple[Path, Path, Path]:
     fetch(mesa["signature"], work / (tarball.name + ".sig"))
     checked_hash("mesa_source", tarball)
     checked_signature("mesa_source", tarball, work / (tarball.name + ".sig"))
-    llvm = pinned("llvm_windows")
-    archive = work / llvm["url"].rsplit("/", 1)[1].replace("+", "_")
-    fetch(llvm["url"], archive)
-    fetch(llvm["attestation"], archive.with_name(archive.name + ".jsonl"))
-    fetch(llvm["signature"], archive.with_name(archive.name + ".sig"))
-    checked_hash("llvm_windows", archive)
-    checked_attestation("llvm_windows", archive, archive.with_name(archive.name + ".jsonl"))
-    checked_signature("llvm_windows", archive, archive.with_name(archive.name + ".sig"))
+    if not os.environ.get("LLVM_ARCHIVE"):
+        raise SystemExit("LLVM_ARCHIVE: the LLVM compiled by llvm-windows.yml (its attestation checked before)")
+    archive = Path(os.environ["LLVM_ARCHIVE"])
+    checked_hash("llvm_windows_built", archive)
     tools = pinned("winflexbison_windows")
     flexbison = work / tools["url"].rsplit("/", 1)[1]
     fetch(tools["url"], flexbison)
@@ -117,13 +113,9 @@ def unpacked(tarball: Path, archive: Path, flexbison: Path, work: Path) -> tuple
     with tarfile.open(tarball) as t:
         t.extractall(work, filter="data")
     (work / tarball.name.removesuffix(".tar.xz")).rename(source)
-    # Of LLVM, what Mesa needs (llvm-config, the headers, the libraries): not its 4 GB of tools.
-    with tarfile.open(archive) as t:
+    with tarfile.open(archive) as t:                    # our LLVM: llvm-config, the headers, the libraries
         top = t.next().name.split("/")[0]
-        wanted = [m for m in t.getmembers()
-                  if m.name.startswith((f"{top}/include/", f"{top}/lib/")) and not m.name.startswith(f"{top}/lib/clang")
-                  or m.name == f"{top}/bin/llvm-config.exe"]
-        t.extractall(work, members=wanted, filter="data")
+        t.extractall(work, filter="data")
     (work / top).rename(llvm)
     with zipfile.ZipFile(flexbison) as z:
         z.extractall(tools)

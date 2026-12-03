@@ -258,25 +258,41 @@
       "sha256": "4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961",
       "checked": "2026-12-03: the key in Mesa's own list of release maintainers and on keys.openpgp.org, the same fingerprint (the copy in the repository still says it expired in 2020; the one on the keyserver carries its renewal to 2030); the signature of 2026-11-18 good with it, and this SHA-256"
     },
-    "llvm_windows": {
-      "what": "The official LLVM 23.1.7 for Windows of the LLVM project (static libraries, Release, without assertions, built with /MT): what Mesa's llvmpipe compiles against (docs/plan-mesa-windows.md)",
-      "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-x86_64-pc-windows-msvc.tar.xz",
-      "attestation": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-x86_64-pc-windows-msvc.tar.xz.jsonl",
-      "attestation_repository": "llvm/llvm-project",
-      "signature": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/clang+llvm-23.1.7-x86_64-pc-windows-msvc.tar.xz.sig",
-      "signer": {
-        "who": "Douglas Yung, release manager of LLVM (releases.llvm.org/release-keys.asc)",
-        "key": "https://releases.llvm.org/release-keys.asc",
-        "fingerprint": "FFB3368980F3E6BB5737145A316C56D064CACBA5"
-      },
-      "sha256": "3e54d03209f260e806a303304766ce1c8451b931f846fbfb94938416c632eac0",
-      "checked": "2026-12-03, on GitHub (tensela/tensela run 47225219371): the digest GitHub publishes for the asset, its provenance attestation from llvm/llvm-project verified, and the signature good by the key of the release managers; 252 static libraries, llvm-config 23.1.7, Release, assertions OFF, the runtime libcmt (/MT)"
-    },
     "winflexbison_windows": {
       "what": "win_flex_bison 2.5.25 (lexxmark/winflexbison, GPL-3.0 for the tools; the scanners and parsers they write are not covered): flex and bison for Windows, which Mesa's GLSL compiler is generated with",
       "url": "https://github.com/lexxmark/winflexbison/releases/download/v2.5.25/win_flex_bison-2.5.25.zip",
       "sha256": "8d324b62be33604b2c45ad1dd34ab93d722534448f55a16ca7292de32b6ac135",
       "checked": "Its project does not sign its releases and GitHub publishes no digest for this one (of 2022): pinned by the SHA-256 the first build on GitHub printed (tensela/tensela run 47226312572, 2026-12-03)"
+    },
+    "llvm_source": {
+      "what": "The source of LLVM 23.1.7 from the LLVM project (llvm-project), to compile on GitHub only what Mesa's llvmpipe needs, without zlib, zstd and libxml2 (the official LLVM for Windows asks for those three and does not bring them): tools/build_llvm_windows.py, .github/workflows/llvm-windows.yml",
+      "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/llvm-project-23.1.7.src.tar.xz",
+      "attestation": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/llvm-project-23.1.7.src.tar.xz.jsonl",
+      "attestation_repository": "llvm/llvm-project",
+      "signature": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/llvm-project-23.1.7.src.tar.xz.sig",
+      "signer": {
+        "who": "one of the release managers of LLVM (releases.llvm.org/release-keys.asc)",
+        "key": "https://releases.llvm.org/release-keys.asc",
+        "fingerprints": [
+          "D574BD5D1D0E98895E3BF90044F2485E45D59042",
+          "474E22316ABF4785A88C6E8EA2C794A986419D8A",
+          "B6C8F98282B944E3B0D5C2530FC3042E345AD05D",
+          "0FB96824606D15FDD54C3D092FFC629D3F563BDC",
+          "71046D1E9C6656BDD61171873E83BABF4A4F9E85",
+          "FFB3368980F3E6BB5737145A316C56D064CACBA5"
+        ]
+      },
+      "sha256": "dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c",
+      "checked": "2026-12-03: the SHA-256 GitHub publishes for the asset; the build checks it again, with its attestation from llvm/llvm-project and the signature of a release manager (the official LLVM for Windows of the same version had passed the three checks on run 47225219371)"
+    },
+    "llvm_windows_built": {
+      "what": "Our LLVM 23.1.7 for Windows, compiled from LLVM's signed source on GitHub (.github/workflows/llvm-windows.yml, tools/build_llvm_windows.py): only the X86 target, static, /MT, without zlib, zstd and libxml2; the artifact llvm-windows of that run, with its provenance attestation",
+      "run": 0,
+      "artifact": "llvm-windows",
+      "file": "llvm-23.1.7-windows-x64.tar.gz",
+      "workflow": ".github/workflows/llvm-windows.yml",
+      "sha256": "",
+      "checked": "to be written after its first run"
     }
   },
   "libraries": {

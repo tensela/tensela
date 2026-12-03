@@ -1,0 +1,55 @@
+name: LLVM for Windows
+
+# The LLVM that Mesa's llvmpipe compiles against on Windows (docs/plan-mesa-windows.md, security level 2), compiled by
+# us from the signed source of the LLVM project: only the X86 target, static, Release, with the static runtime of
+# MSVC (/MT), without zlib, zstd and libxml2 (the official LLVM for Windows asks for those three and does not bring
+# them). tools/build_llvm_windows.py checks the source by its SHA-256 in the lock, its attestation from
+# llvm/llvm-project and the signature of a release manager of LLVM. Then the provenance attestation of the package
+# and the artifact, which lasts 90 days (named in the lock as llvm_windows_built). Started by hand.
+#
+# The actions are pinned by the fingerprint of their commit, not by a name that could be moved.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 330
+    permissions:
+      contents: read
+      id-token: write        # the attestation (Sigstore)
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0   # v7.1.0 (only to run the build)
+        with:
+          python-version: "3.13"
+
+      - name: The tools of the build, by their hashes
+        shell: pwsh
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: --no-deps -r tools/mesa-requirements.txt
+
+      - name: Checked and compiled
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tools/build_llvm_windows.py "${{ runner.temp }}\llvm"
+
+      - name: The provenance attestation of the package
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8   # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/llvm/out/llvm-*-windows-x64.tar.gz
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: llvm-windows
+          path: ${{ runner.temp }}/llvm/out/
+          retention-days: 90
+          if-no-files-found: error
