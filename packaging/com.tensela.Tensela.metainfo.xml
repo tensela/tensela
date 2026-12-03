@@ -113,6 +113,16 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.0.0" date="2026-12-02">
+      <description>
+        <p>Tensela 1.0. Export to IFC for BIM programs: each element of a list becomes a building element (a slab, a
+          wall, a roof, a column, a beam…) in its storey, with its colour and its properties, and opens in FreeCAD,
+          Bonsai and other BIM programs. Bar analysis now checks buckling: each member by its buckling length and the
+          buckling curves of the Eurocodes, and the buckling factor and shape of the whole structure. Laths in two
+          layers in the Chebyshev net and the Diagrid. The 3D view without extra lines on the bodies nodes make.
+          Projects from every 0.9 version open as before.</p>
+      </description>
+    </release>
     <release version="0.9.10" date="2026-12-02">
       <description>
         <p>Built from source on clean machines: Tensela carries its own Python, compiled from python.org's signed
