@@ -1,0 +1,78 @@
+name: Mesa for Windows
+
+# Mesa's OpenGL drawn by the processor (llvmpipe) for Windows, compiled by us from the signed source of Mesa
+# (docs/plan-mesa-windows.md, security level 2). Started by hand.
+#
+# Stage «check-llvm» (package 1): the official LLVM for Windows of the LLVM project, checked by the digest GitHub
+# publishes, by its provenance attestation from llvm/llvm-project and by the signature of its release managers; and
+# what it brings for Mesa (llvm-config, the libraries, the runtime of MSVC they were built with). Its fingerprint then
+# goes to the lock.
+#
+# The actions are pinned by the fingerprint of their commit, not by a name that could be moved.
+
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "check-llvm: only check LLVM (package 1)"
+        required: true
+        default: check-llvm
+
+permissions:
+  contents: read
+
+jobs:
+  check-llvm:
+    if: inputs.stage == 'check-llvm'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+
+      - name: The official LLVM for Windows, checked three ways
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          V=23.1.7
+          F="clang+llvm-$V-x86_64-pc-windows-msvc.tar.xz"
+          U="https://github.com/llvm/llvm-project/releases/download/llvmorg-$V"
+          WANT=3e54d03209f260e806a303304766ce1c8451b931f846fbfb94938416c632eac0   # the digest GitHub publishes
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o "$F" "$U/$F"
+          curl -fsSL -o "$F.jsonl" "$U/$F.jsonl"
+          curl -fsSL -o "$F.sig" "$U/$F.sig"
+          GOT=$(sha256sum "$F" | cut -d' ' -f1)
+          echo "SHA-256 $GOT"
+          [ "$GOT" = "$WANT" ] || { echo "not the digest GitHub publishes"; exit 1; }
+          echo "== the provenance attestation of llvm/llvm-project"
+          gh attestation verify "$F" --bundle "$F.jsonl" --repo llvm/llvm-project
+          echo "== the signature of the release managers (releases.llvm.org/release-keys.asc)"
+          curl -fsSL -o keys.asc https://releases.llvm.org/release-keys.asc
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
+          gpg --batch --import keys.asc
+          gpg --batch --verify "$F.sig" "$F"
+
+      - name: What it brings for Mesa
+        shell: bash
+        run: |
+          set -uo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir llvm
+          tar -xf clang+llvm-*-x86_64-pc-windows-msvc.tar.xz -C llvm --strip-components=1
+          du -sh llvm
+          ls llvm/bin | grep -i -E "llvm-config|llvm-readobj|llvm-ar" || true
+          echo "libraries: $(ls llvm/lib/*.lib | wc -l)"
+          ls llvm/lib | grep -E "^LLVM(Core|MCJIT|OrcJIT|X86CodeGen|Passes)\.lib$" || echo "missing some libraries Mesa needs"
+          if [ -f llvm/bin/llvm-config.exe ]; then
+            llvm/bin/llvm-config.exe --version --build-mode --assertion-mode --shared-mode --system-libs
+            llvm/bin/llvm-config.exe --cxxflags
+          fi
+          # The runtime of MSVC the libraries were built with (/MT: libcmt; /MD: msvcrt): Mesa must use the same.
+          mkdir member && cd member
+          ../llvm/bin/llvm-ar.exe x ../llvm/lib/LLVMCore.lib 2>/dev/null || true
+          first=$(ls | head -1)
+          if [ -n "$first" ] && [ -f ../llvm/bin/llvm-readobj.exe ]; then
+            ../llvm/bin/llvm-readobj.exe --coff-directives "$first" | grep -i -o "defaultlib[:=][^ ]*" | sort -u
+          fi

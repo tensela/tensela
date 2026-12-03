@@ -245,6 +245,18 @@
       "workflow": ".github/workflows/python-windows.yml",
       "sha256": "416c87ffa400977d2c88117bdcf580b235643b0df430e85691c80a9a8a22f5a0",
       "checked": "2026-12-02: the tests of CPython passed with it on that run, and the libraries of Tensela installed by their hashes and imported"
+    },
+    "mesa_source": {
+      "what": "The source of Mesa 26.3.1 from archive.mesa3d.org, to compile the OpenGL drawn by the processor (llvmpipe) for Windows ourselves (docs/plan-mesa-windows.md)",
+      "url": "https://archive.mesa3d.org/mesa-26.3.1.tar.xz",
+      "signature": "https://archive.mesa3d.org/mesa-26.3.1.tar.xz.sig",
+      "signer": {
+        "who": "Dylan Baker, release maintainer of Mesa (docs/release-maintainers-keys.asc in the Mesa repository; renewed on keys.openpgp.org until 2030-03-02)",
+        "key": "https://keys.openpgp.org/vks/v1/by-fingerprint/71C4B75620BC75708B4BDB254C95FAAB3EB073EC",
+        "fingerprint": "71C4B75620BC75708B4BDB254C95FAAB3EB073EC"
+      },
+      "sha256": "4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961",
+      "checked": "2026-12-03: the key in Mesa's own list of release maintainers and on keys.openpgp.org, the same fingerprint (the copy in the repository still says it expired in 2020; the one on the keyserver carries its renewal to 2030); the signature of 2026-11-18 good with it, and this SHA-256"
     }
   },
   "libraries": {
