@@ -78,8 +78,8 @@ def manifests(version: str, sha256: str, released: str) -> dict[str, str]:
             "  Tensela is a parametric design program for architects. A design is built with nodes joined by cables,\n"
             "  lists with names and the language of the trade: say a tower has 24 floors and each one turns 6 degrees\n"
             "  more than the one below, and the whole tower appears; change one number and all of it answers. It\n"
-            "  exports drawings (DXF), 3D models (OBJ, Blender), 3D printing (STL, 3MF) and cutting files for a laser\n"
-            "  or a router, in English and Spanish, with its manual inside.\n"
+            "  exports drawings (DXF), 3D models (OBJ, Blender), building models for BIM programs (IFC), 3D printing\n"
+            "  (STL, 3MF) and cutting files for a laser or a router, in English and Spanish, with its manual inside.\n"
             "Moniker: tensela\n"
             "Tags:\n" + "".join(f"- {t}\n" for t in tags) + (
             f"ReleaseNotesUrl: {RELEASES}/tag/v{version}\n"
@@ -100,8 +100,8 @@ def manifests(version: str, sha256: str, released: str) -> dict[str, str]:
             "  Tensela es un programa de diseño paramétrico para arquitectos. Un diseño se arma con nodos unidos por\n"
             "  cables, listas con nombre y el lenguaje del oficio: dices que una torre tiene 24 pisos y que cada uno\n"
             "  gira 6 grados más que el de abajo, y aparece la torre entera; cambias un número y responde toda. Exporta\n"
-            "  planos (DXF), modelos 3D (OBJ, Blender), impresión 3D (STL, 3MF) y archivos de corte para láser o\n"
-            "  fresadora, en español e inglés, con su manual adentro.\n"
+            "  planos (DXF), modelos 3D (OBJ, Blender), modelos de edificio para programas BIM (IFC), impresión 3D\n"
+            "  (STL, 3MF) y archivos de corte para láser o fresadora, en español e inglés, con su manual adentro.\n"
             "Tags:\n" + "".join(f"- {t}\n" for t in tags_es) + (
             "Documentations:\n"
             "- DocumentLabel: Manual\n"
