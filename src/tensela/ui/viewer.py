@@ -768,6 +768,13 @@ class Viewer(QWidget):
         self._radius_occlusion = self._margin_occlusion = 1.0   # the occlusion, by the size of the scene
         self._theme_background = COLOR_DEPTH
         self.outlines = True                         # the thin lines at the edges in Studio and Model
+        # The shadows of the project's Sun (docs/plan-sombras-vista.md): the switch, its ray (None: no Sun, or night),
+        # the actors drawn for them and what they were drawn with.
+        self.sun_shadows = False
+        self._sun_ray = None
+        self._sun_actors: set[str] = set()
+        self._sun_drawn = None
+        self.sun_status = ""                         # why there are none, for the status bar
         self.put_style_name("solid")                 # Studio from the start: its light, occlusion and background
 
     def display(self, name: str, data: Data, color: str = COLOR_GEOMETRY, opacity: float = 1.0,
@@ -941,6 +948,79 @@ class Viewer(QWidget):
             arrange_legends(self.view)
             self.view.render()
 
+    # --- The shadows of the project's Sun (docs/plan-sombras-vista.md) ----------------------------------------------
+
+    SUN_GROUND = "·sun shadow"
+    SUN_FACES = "·sun shade"
+
+    def put_sun(self, ray) -> None:
+        """The ray of the project's Sun now (None: no Sun, or night); the shadows follow it at the next paint."""
+        self._sun_ray = None if ray is None else np.asarray(ray, dtype=float)
+
+    def put_sun_shadows(self, yes: bool) -> None:
+        """Shows or hides the shadows of the project's Sun."""
+        self.sun_shadows = bool(yes)
+        light_up(self.view, with_camera=self.style_name == "occlusion", style=self.style_name)
+        self._aim_key_light()
+        self.update_sun_shadows()
+        self.view.render()
+
+    def _aim_key_light(self) -> None:
+        """With the sun's shadows, the main light of the view comes from the Sun."""
+        if not (self.sun_shadows and self._sun_ray is not None):
+            return
+        for light in self.view.renderer.lights:
+            if light.LightTypeIsSceneLight():         # the key light: the first of the scene
+                light.position, light.focal_point = tuple(-self._sun_ray), (0.0, 0.0, 0.0)
+                break
+
+    def update_sun_shadows(self) -> None:
+        """The shadow on the ground and the faces in shadow of what is shown, for the ray of the Sun (only if
+        something changed: the ray or a result)."""
+        from ..meshes import _triangles
+        from ..shadows import VIEW_LIMIT, scene_shadows
+        shown = [(name, data) for name, (data, *_rest) in self._data_items.items()
+                 if name in self._actors and data.kind is not None and data.kind.faces is not None
+                 and not data.kind.curve and not getattr(data, "shade", False)]
+        on = self.sun_shadows and self._sun_ray is not None
+        key = (tuple(self._sun_ray) if on else None, tuple((n, id(d)) for n, d in shown), self.style_name)
+        if key == self._sun_drawn:
+            return
+        self._sun_drawn = key
+        for name in self._sun_actors:
+            self.view.remove_actor(name, render=False)
+        self._sun_actors.clear()
+        self.sun_status = ""
+        if not on:
+            return
+        meshes = [_triangles(d) for _, d in shown]
+        result = scene_shadows(meshes, self._sun_ray) if meshes else None
+        if result is None:
+            if meshes and sum(len(m) for m in meshes) > VIEW_LIMIT:
+                self.sun_status = tr('Too many faces for the sun\'s shadows in the view ({n}): the node Shadow '
+                                     'computes them.').format(n=sum(len(m) for m in meshes))
+            return
+        ground, shades = result
+        corners = np.concatenate([m.reshape(-1, 3) for m in meshes])
+        size = float(np.ptp(corners, axis=0).max()) or 1.0
+        dark = "#26282e" if self.style_name != "model" else "#5c5a55"
+
+        def add(name: str, triangles: np.ndarray, opacity: float) -> None:
+            n = len(triangles)
+            mesh = pv.PolyData(triangles.reshape(-1, 3), np.column_stack([np.full(n, 3), np.arange(3 * n).reshape(-1, 3)]).ravel())
+            actor = self.view.add_mesh(mesh, color=dark, opacity=opacity, lighting=False, name=name, pickable=False,
+                                       reset_camera=False)
+            actor.mapper.SetResolveCoincidentTopologyToPolygonOffset()
+            actor.mapper.SetRelativeCoincidentTopologyPolygonOffsetParameters(-1.0, -40.0)
+            self._sun_actors.add(name)
+
+        if len(ground):
+            add(self.SUN_GROUND, ground + np.array([0.0, 0.0, 2e-4 * size]), 0.42)
+        lift = -self._sun_ray * 2e-4 * size                # a hair towards the sun: on the face itself it would flicker
+        for (name, _), triangles, shade in zip(shown, meshes, shades):
+            if shade.any():
+                add(name + self.SUN_FACES, triangles[shade] + lift, 0.38)
+
     def put_outlines(self, yes: bool) -> None:
         """Shows or hides the outlines of Studio and Model (everything is painted again)."""
         self.outlines = bool(yes)
@@ -1003,6 +1083,7 @@ class Viewer(QWidget):
         self.style_name = style_name
         self._smooth_edges()
         light_up(self.view, with_camera=style_name == "occlusion", style=style_name)
+        self._aim_key_light()
         self._apply_background()
         if style_name in ("solid", "model"):           # their occlusion follows what is seen (_paint_before)
             self._radius_occlusion, self._margin_occlusion = self._occlusion_for_scene(style_name)
@@ -1019,6 +1100,7 @@ class Viewer(QWidget):
                                    blur=True)
         for name, (data, color, opacity, edges) in list(self._data_items.items()):
             self.display(name, data, color, opacity, edges, force=True, paint=False)
+        self.update_sun_shadows()
         self.view.render()
 
     def _parallel_camera_outside_in(self) -> None:
@@ -1117,6 +1199,9 @@ class Viewer(QWidget):
         self.drawing.finish()
         self.view.clear()
         light_up(self.view, with_camera=self.style_name == "occlusion", style=self.style_name)   # clear() takes the lights away
+        self._aim_key_light()
+        self._sun_actors.clear()
+        self._sun_drawn = None
         self._actors.clear()
         self._order.clear()
         self._data_items.clear()

@@ -39,6 +39,28 @@ Elige el esquema al que estás acostumbrado en **Preferencias → Interacción �
 
 El estilo se cambia en la cabecera de la vista o con un clic derecho sobre ella.
 
+## Sombras del Sol
+
+**Para qué.** Para ver el proyecto con las sombras de su Sol, el día y la hora que dice su nodo **Sol**, mientras se
+diseña: la sombra de la torre en la plaza, el alero sobre la fachada, los quiebrasoles sobre los vidrios.
+
+**Cómo.** Agrega un **Sol** con el lugar, el día y la hora, y prende **Sombras del Sol** en el menú del estilo (en la
+cabecera de la vista, o con un clic derecho sobre ella). Funciona con todos los estilos, y se guarda con el proyecto.
+
+**Qué hace.**
+
+- **La sombra en el suelo**, a la altura del punto más bajo del proyecto, exacta, con sus huecos.
+- **Las caras a la sombra**, más oscuras: las que miran al otro lado del Sol y las que algo tapa.
+- **La luz principal viene del Sol.** Mover la hora del Sol (su deslizador, o el ▶ que recorre el día) mueve las
+  sombras.
+
+**Trucos.**
+
+- Se miden como las mide el nodo **Sombra**: lo que se ve es lo que calcula el estudio de sol.
+- Cada cara queda entera a la luz o a la sombra, según lo que ve desde su centro: una cara grande que una sombra cruza
+  a medias queda de un solo tono. Una superficie con más celdas muestra una sombra más fina.
+- Si el Sol tiene varias horas, la vista muestra la primera; para sumar varias horas, el nodo Sombra.
+
 ## Lo que se ve
 
 Cada nodo que hace geometría tiene un **ojo** en su tarjeta: encendido, se ve y se exporta.

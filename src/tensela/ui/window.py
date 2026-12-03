@@ -1377,6 +1377,41 @@ class Window(QMainWindow):
         if getattr(self, "_action_outlines", None) is not None:
             self._action_outlines.setChecked(bool(yes))
 
+    def put_sun_shadows(self, yes: bool) -> None:
+        """The shadows of the project's Sun in the view: for this project (saved with it), and for the new ones."""
+        QSettings().setValue("view/sun_shadows", bool(yes))
+        if self.project is not None and self.project.look.get("sun_shadows", False) != bool(yes):
+            self.project.look["sun_shadows"] = bool(yes)
+            self._modified_look()
+        self._show_sun_shadows(yes)
+        if yes:
+            from ..shadows import sun_of
+            if self.project is None or sun_of(self.project.graph) is None:
+                self.statusBar().showMessage(tr('The sun\'s shadows need a Sun node in the project: add one (it '
+                                                'says the place, the day and the hour).'), 8000)
+            elif self.viewer.sun_status:
+                self.statusBar().showMessage(self.viewer.sun_status, 8000)
+
+    def _show_sun_shadows(self, yes: bool) -> None:
+        if self.viewer.sun_shadows != bool(yes):
+            self.viewer.put_sun_shadows(yes)
+        for action in getattr(self, "_actions_sun_shadows", []):
+            try:
+                action.setChecked(bool(yes))
+            except RuntimeError:                     # a context menu already closed
+                pass
+
+    def _add_sun_shadows_action(self, menu) -> QAction:
+        """The switch of the shadows of the project's Sun, under the outlines."""
+        action = QAction(tr('Sun shadows'), menu, checkable=True, checked=self.viewer.sun_shadows)
+        action.setStatusTip(tr('The shadows of the project\'s Sun, the day and hour its node says: on the ground and '
+                               'on the faces'))
+        action.setToolTip(action.statusTip())
+        action.triggered.connect(self.put_sun_shadows)
+        menu.addAction(action)
+        self.__dict__.setdefault("_actions_sun_shadows", []).append(action)
+        return action
+
     def _add_outlines_action(self, menu) -> QAction:
         """The switch of the outlines, under the styles."""
         menu.addSeparator()
@@ -1520,6 +1555,7 @@ class Window(QMainWindow):
             self._action_items_style_name[key] = action
         self._menu_matcap(menu)
         self._action_outlines = self._add_outlines_action(menu)
+        self._add_sun_shadows_action(menu)
         saved_outlines = QSettings().value("view/outlines", True, type=bool)
         self._show_outlines(self.project.look.get("outlines", saved_outlines) if self.project is not None
                             else saved_outlines)
@@ -1670,8 +1706,10 @@ class Window(QMainWindow):
         look = self.project.look
         look.setdefault("style", QSettings().value("view/style", "solid"))
         look.setdefault("outlines", QSettings().value("view/outlines", True, type=bool))
+        look.setdefault("sun_shadows", QSettings().value("view/sun_shadows", False, type=bool))
         self._show_style(look["style"])
         self._show_outlines(look["outlines"])
+        self._show_sun_shadows(look["sun_shadows"])
         self.recompute()
         if d.get("camera") is not None:
             self.viewer.view.camera_position = d["camera"]
@@ -4586,6 +4624,12 @@ class Window(QMainWindow):
         for i, name in enumerate(inside):
             self.viewer.display(self.INSIDE_KEY + name, self._canvas.nodes[name]._value,
                                 color=COLOURS[(i + 3) % len(COLOURS)], opacity=1.0, paint=False)
+        # The shadows of the project's Sun (if they are on): its ray now, and the shadows of what was drawn.
+        from ..shadows import sun_of, sun_ray
+        sun = sun_of(g)
+        self.viewer.put_sun(sun_ray(sun) if sun is not None else None)
+        self.viewer._aim_key_light()
+        self.viewer.update_sun_shadows()
         self.viewer.frame_si_appears()
         if self._drawing is not None:                # the curvature comb and the knots, with the new curve
             self.viewer.drawing.paint_comb()
@@ -4865,6 +4909,7 @@ class Window(QMainWindow):
             a.triggered.connect(lambda _=False, k=key: self.put_style_name_view(k))
         self._menu_matcap(style_names)
         self._add_outlines_action(style_names)
+        self._add_sun_shadows_action(style_names)
         views = menu.addMenu(tr('Look from'))
         for text, view, opposite in (('Front (south)', "front", False), ('Back (north)', "front", True),
                                       ('Right (east)', "right", False), ('Left (west)', "right", True),

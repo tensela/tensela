@@ -26,6 +26,7 @@ SHOW = ('shadow', 'outline', 'area', 'sunlit', 'in shadow', 'faces')
 ON_GROUND = ('shadow', 'outline', 'area')                    # what «show» offers on the ground…
 ON_SURFACES = ('shadow', 'sunlit', 'in shadow', 'faces')     # …and on surfaces
 _MM = 1000.0                    # the 2D union works in millimetres, as whole numbers are kinder to it
+BATCH = 2000                    # triangles joined at once on the ground (then the batches, together)
 
 
 def rays_of(ray) -> np.ndarray:
@@ -82,7 +83,14 @@ def ground_shadow(triangles: np.ndarray, ray: np.ndarray, height: float):
         contours.append((p if area > 0 else p[::-1]) * _MM)
     if not contours:
         return [], 0.0, np.zeros((0, 3, 3))
-    region = CrossSection(contours, FillRule.NonZero)          # overlapping triangles: one region, with its holes
+    # Overlapping triangles: one region, with its holes. In batches, joined at the end: many thousands of tiny
+    # triangles at once took ten times longer (the rib wall, 3 s against 0.3 s), for the same region.
+    if len(contours) > BATCH:
+        from manifold3d import OpType
+        region = CrossSection.batch_boolean([CrossSection(contours[i:i + BATCH], FillRule.NonZero)
+                                             for i in range(0, len(contours), BATCH)], OpType.Add)
+    else:
+        region = CrossSection(contours, FillRule.NonZero)
     rings = [np.asarray(r, float) / _MM for r in region.to_polygons() if len(r) >= 3]
     mesh = region.extrude(1.0).to_mesh()
     vertices = np.asarray(mesh.vert_properties, float)[:, :3]
@@ -166,3 +174,76 @@ def _flat_mesh(triangles: np.ndarray, name, shade: bool = True) -> Data:
     out = Data(triangles.reshape(-1, 3), (), name, kind=kind_mesh(np.arange(3 * len(triangles)).reshape(-1, 3), topology=False))
     out.shade = shade                    # a shadow: the view keeps its colour in every style (a white model too)
     return out
+
+
+# --- The shadows of the 3D view (docs/plan-sombras-vista.md) ---------------------------------------------------------
+
+#: Above this many triangles the view does not compute the sun's shadows (it would freeze the window).
+VIEW_LIMIT = 150_000
+
+
+def sun_of(graph):
+    """The node Sun of a project the view takes its light from: the first visible one, or else the first one."""
+    suns = [n for n in graph.nodes.values() if n.kind.name == "Sun"]
+    if not suns:
+        return None
+    export = set(getattr(graph, "export", ()) or ())
+    return next((n for n in suns if n.name in export), suns[0])
+
+
+def sun_ray(node) -> np.ndarray | None:
+    """The way the light goes (a unit vector) of a node Sun, whatever its «show»: with the values its inputs have now
+    (a connected one, the result its node already has; None if it has none yet). With several hours, the first.
+    None if the sun is down."""
+    from .graph import Node
+    from . import sun as sn
+    arguments = {}
+    for input_ in node.kind.inputs:
+        v = node.inputs[input_.name]
+        if isinstance(v, Node):
+            v = v._value
+            if v is None:
+                return None
+        if isinstance(v, Data):
+            v = v.values if v.levels or v.values.size != 1 else v.values.reshape(-1)[0]
+        arguments[input_.name] = v
+    arguments["show"] = "ray"
+    try:
+        ray = sn.sun(**arguments)
+    except (ShapeError, TypeError, ValueError):
+        return None
+    v = np.asarray(ray.values, dtype=float).reshape(-1, 3)[0]
+    length = float(np.linalg.norm(v))
+    if length < 1e-12 or v[2] / length > -1e-6:
+        return None
+    return v / length
+
+
+def scene_shadows(meshes: list[np.ndarray], ray: np.ndarray):
+    """The shadows of a scene of meshes (each its triangles, k × 3 × 3) with one ray of sun: (the shadow on the
+    ground at the height of the lowest point, as triangles; for each mesh, which of its faces are in shadow). None if
+    the scene has more than VIEW_LIMIT triangles or nothing."""
+    meshes = [np.asarray(m, dtype=float).reshape(-1, 3, 3) for m in meshes]
+    meshes = [m[np.isfinite(m).all(axis=(1, 2))] for m in meshes]
+    total = sum(len(m) for m in meshes)
+    if total == 0 or total > VIEW_LIMIT:
+        return None
+    from .measures import _closed
+    everything = np.concatenate([m for m in meshes if len(m)])
+    height = float(everything[..., 2].min())
+    # On a closed body the faces looking away from the sun are in shadow already, and their shadow on the ground is
+    # inside that of the faces looking at it: only those cast and are asked. An open surface, both sides.
+    away = []
+    for m in meshes:
+        n = np.cross(m[:, 1] - m[:, 0], m[:, 2] - m[:, 0])
+        closed = len(m) > 0 and _closed(m, float(np.ptp(m.reshape(-1, 3), axis=0).max()))
+        away.append((n @ ray > 0) if closed else np.zeros(len(m), dtype=bool))
+    away_all = np.concatenate(away)
+    _, _, ground = ground_shadow(everything[~away_all], ray, height)
+    shade = away_all.copy()
+    asked = ~away_all
+    if asked.any():
+        tree_shade = shaded_faces(everything[asked], everything[~asked], ray[None]) > 0
+        shade[asked] = tree_shade
+    split = np.cumsum([len(m) for m in meshes])[:-1]
+    return ground, np.split(shade, split)
