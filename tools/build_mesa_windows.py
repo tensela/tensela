@@ -147,8 +147,10 @@ def built(source: Path, llvm: Path, tools: Path, folder: Path, env: dict) -> dic
     """One build from scratch in `folder`: {file: its path}."""
     shutil.rmtree(folder, ignore_errors=True)
     run_env = dict(env)
-    run_env["PATH"] = os.pathsep.join([str(llvm / "bin"), str(tools), str(Path(sys.executable).parent / "Scripts"),
-                                       run_env.get("PATH", "")])
+    # Windows calls it «Path» (vcvars too): one key only, whatever its case, or the compiler's folders are lost.
+    key = next((k for k in run_env if k.upper() == "PATH"), "PATH")
+    run_env[key] = os.pathsep.join([str(llvm / "bin"), str(tools), str(Path(sys.executable).parent / "Scripts"),
+                                    run_env.get(key, "")])
     run_env["SOURCE_DATE_EPOCH"] = "1794960000"            # (2026-11-18: Mesa 26.3.1 day; no clock in the files)
     meson = [sys.executable, "-m", "mesonbuild.mesonmain"]
     say("configuring Mesa")

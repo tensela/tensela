@@ -275,8 +275,8 @@
     "winflexbison_windows": {
       "what": "win_flex_bison 2.5.25 (lexxmark/winflexbison, GPL-3.0 for the tools; the scanners and parsers they write are not covered): flex and bison for Windows, which Mesa's GLSL compiler is generated with",
       "url": "https://github.com/lexxmark/winflexbison/releases/download/v2.5.25/win_flex_bison-2.5.25.zip",
-      "sha256": "",
-      "checked": "Its project does not sign its releases and GitHub publishes no digest for this one (of 2022): pinned by the SHA-256 the first build on GitHub prints"
+      "sha256": "8d324b62be33604b2c45ad1dd34ab93d722534448f55a16ca7292de32b6ac135",
+      "checked": "Its project does not sign its releases and GitHub publishes no digest for this one (of 2022): pinned by the SHA-256 the first build on GitHub printed (tensela/tensela run 47226312572, 2026-12-03)"
     }
   },
   "libraries": {
