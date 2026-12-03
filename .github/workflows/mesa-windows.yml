@@ -47,12 +47,14 @@ jobs:
           echo "SHA-256 $GOT"
           [ "$GOT" = "$WANT" ] || { echo "not the digest GitHub publishes"; exit 1; }
           echo "== the provenance attestation of llvm/llvm-project"
-          gh attestation verify "$F" --bundle "$F.jsonl" --repo llvm/llvm-project
+          gh attestation verify "$F" --bundle "$F.jsonl" --repo llvm/llvm-project 2>&1
+          echo "attestation: verified"
           echo "== the signature of the release managers (releases.llvm.org/release-keys.asc)"
           curl -fsSL -o keys.asc https://releases.llvm.org/release-keys.asc
-          export GNUPGHOME="$RUNNER_TEMP/gnupg"; mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
+          export GNUPGHOME="$(cygpath -u "$RUNNER_TEMP")/gnupg"   # (the gpg of Git for Windows reads /d/…)
+          mkdir -p "$GNUPGHOME"; chmod 700 "$GNUPGHOME"
           gpg --batch --import keys.asc
-          gpg --batch --verify "$F.sig" "$F"
+          gpg --batch --verify "$F.sig" "$F" 2>&1
 
       - name: What it brings for Mesa
         shell: bash
