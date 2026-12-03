@@ -72,9 +72,13 @@ jobs:
           echo "libraries: $(ls llvm/lib/*.lib | wc -l)"
           ls llvm/lib | grep -E "^LLVM(Core|MCJIT|OrcJIT|X86CodeGen|Passes)\.lib$" || echo "missing some libraries Mesa needs"
           if [ -f llvm/bin/llvm-config.exe ]; then
-            llvm/bin/llvm-config.exe --version --build-mode --assertion-mode --shared-mode --system-libs
+            llvm/bin/llvm-config.exe --version --build-mode --assertion-mode --shared-mode
+            echo "system-libs: [$(llvm/bin/llvm-config.exe --system-libs --link-static)]"
             llvm/bin/llvm-config.exe --cxxflags
           fi
+          echo "== what LLVM's CMake says it links with (zlib, zstd, libxml2)"
+          grep -h -o -i -E "[^\"; ]*(zstd|zlib|libxml|zs\.lib)[^\"; ]*" llvm/lib/cmake/llvm/LLVMExports*.cmake llvm/lib/cmake/llvm/LLVMConfig.cmake 2>/dev/null | sort -u | head -20
+          ls llvm/lib | grep -i -E "zstd|zlib|^zs" || echo "no zstd or zlib library in lib"
           # The runtime of MSVC the libraries were built with (/MT: libcmt; /MD: msvcrt): Mesa must use the same.
           mkdir member && cd member
           ../llvm/bin/llvm-ar.exe x ../llvm/lib/LLVMCore.lib 2>/dev/null || true
