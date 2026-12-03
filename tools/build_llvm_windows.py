@@ -103,7 +103,9 @@ def compiled(source: Path, work: Path, env: dict) -> Path:
         "-DLLVM_ENABLE_LIBXML2=OFF", "-DLLVM_ENABLE_LIBEDIT=OFF", "-DLLVM_ENABLE_LIBPFM=OFF",
         "-DLLVM_ENABLE_DIA_SDK=OFF", "-DLLVM_ENABLE_PDB=OFF", "-DLLVM_APPEND_VC_REV=OFF",
         "-DLLVM_INCLUDE_TESTS=OFF", "-DLLVM_INCLUDE_EXAMPLES=OFF", "-DLLVM_INCLUDE_BENCHMARKS=OFF",
-        "-DLLVM_INCLUDE_DOCS=OFF", "-DLLVM_BUILD_TOOLS=OFF", "-DLLVM_INCLUDE_UTILS=OFF",
+        "-DLLVM_INCLUDE_DOCS=OFF", "-DLLVM_INCLUDE_UTILS=OFF",
+        # Tools on (llvm-config needs its install target), but only what the distribution names is compiled.
+        "-DLLVM_BUILD_TOOLS=ON",
         "-DLLVM_DISTRIBUTION_COMPONENTS=llvm-libraries;llvm-headers;llvm-config;cmake-exports",
     ]
     say("configuring LLVM")
