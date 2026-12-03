@@ -32,6 +32,7 @@ import numpy as np
 from ..data import Data, ShapeError
 from ..geometry import real_faces
 from ..language import tr
+from ..quantities import element_quantities
 
 #: The characters of IFC's compressed GUIDs (22 of them for the 128 bits of a UUID).
 _GUID_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$"
@@ -545,6 +546,19 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
         pset = f.add("IFCPROPERTYSET", guid(), UNSET, "Tensela", UNSET, values)
         f.add("IFCRELDEFINESBYPROPERTIES", guid(), UNSET, UNSET, UNSET, [element], pset)
 
+    measure_entity = {"LENGTH": "IFCQUANTITYLENGTH", "AREA": "IFCQUANTITYAREA", "VOLUME": "IFCQUANTITYVOLUME"}
+
+    def quantities(element: _Ref, cls: str, kind, points) -> None:
+        """Its group of quantities (Qto_SlabBaseQuantities…), measured on its geometry (quantities.py)."""
+        found = element_quantities(cls, kind, points)
+        if found is None:
+            return
+        group, values = found
+        items = [f.add(measure_entity[measure], name, UNSET, UNSET, float(value), UNSET)
+                 for name, measure, value in values]
+        qto = f.add("IFCELEMENTQUANTITY", guid(), UNSET, group, UNSET, "BaseQuantities", items)
+        f.add("IFCRELDEFINESBYPROPERTIES", guid(), UNSET, UNSET, UNSET, [element], qto)
+
     contained: dict[str, list[_Ref]] = {key: [] for key in storeys}
     for name, data, style, label, values, key in items:
         storey_key = key if key is not None else "Level 0"
@@ -588,6 +602,7 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
             # Tag, PredefinedType)
             kind = "FLOOR" if entity == "IFCSLAB" and key is not None else "NOTDEFINED"   # a slab of a floor
             element = f.add(entity, guid(), UNSET, label, UNSET, UNSET, placement, product, UNSET, _Enum(kind))
+            quantities(element, classes.get(name, "proxy"), data.kind, values)
         properties(element, name, label)
         contained[storey_key].append(element)
     if not any(contained.values()):

@@ -294,3 +294,54 @@ def test_odd_values_do_not_break_the_file(tmp_path):
     assert "\\X2\\D800\\X0\\" in text
     with pytest.raises(ValueError):
         ifc._real(float("nan"))
+
+
+QUANTITY_SCRIPT = r'''
+import json, sys
+import ifcopenshell, ifcopenshell.util.element, ifcopenshell.util.pset
+f = ifcopenshell.open(sys.argv[1])
+template = ifcopenshell.util.pset.get_template("IFC4")
+out, unknown = [], []
+for element in f.by_type("IfcBuildingElement"):
+    qtos = ifcopenshell.util.element.get_psets(element, qtos_only=True)
+    for group, values in qtos.items():
+        known = template.get_by_name(group)
+        names = {p.Name for p in known.HasPropertyTemplates} if known else set()
+        unknown += [f"{group}.{n}" for n in values if n != "id" and n not in names]
+        if known is None:
+            unknown.append(group)
+    out.append({"name": element.Name, "class": element.is_a(), "qtos": qtos})
+print(json.dumps({"elements": out, "unknown": unknown}))
+'''
+
+
+def test_each_element_carries_its_quantities_with_the_names_of_ifc4(tmp_path):
+    """The 24 slabs of the tower each with its Qto_SlabBaseQuantities, its NetVolume the one of the node Volume and
+    its NetArea the area of its top; in every recipe, every group and quantity is one IFC4 knows."""
+    python = checker()
+    if not python:
+        pytest.skip("IfcOpenShell is not at hand (.venv-ifc: tools/ifc-check-requirements.txt)")
+    from tensela.connectors.ifc import classes_of, kinds_of, location_of
+    from tensela.measures import volume
+    for recipe in ("twisting-tower", "breathing-facade", "hanging-vault", "paper-house", "hypar-roof", "rib-wall",
+                   "voronoi-skin", "sun-study"):
+        project = open_(str(TEMPLATES / f"{recipe}.tela"))
+        classes = classes_of(project)
+        objects = [o for o in project.visible_objects() if classes.get(o[0]) != "none"]
+        path = export_ifc(tmp_path / f"{recipe}.ifc", objects, recipe, classes, kinds_of(project),
+                          location_of(project))
+        done = subprocess.run([python, "-c", QUANTITY_SCRIPT, str(path)], capture_output=True, text=True,
+                              timeout=300)
+        assert done.returncode == 0, done.stderr[-3000:]
+        found = json.loads(done.stdout.strip().splitlines()[-1])
+        assert found["unknown"] == [], (recipe, found["unknown"])
+        assert any(e["qtos"] for e in found["elements"]), recipe
+        if recipe == "twisting-tower":
+            slabs = [e for e in found["elements"] if e["class"] == "IfcSlab"]
+            assert len(slabs) == 24
+            got = sorted(e["qtos"]["Qto_SlabBaseQuantities"]["NetVolume"] for e in slabs)
+            data = dict((n, d) for n, d, _ in objects)["slabs"]
+            want = sorted(np.asarray(volume(data).values, dtype=float).ravel())
+            assert np.allclose(got, want, rtol=1e-9)
+            first = slabs[0]["qtos"]["Qto_SlabBaseQuantities"]
+            assert first["NetVolume"] == pytest.approx(first["NetArea"] * first["Width"], rel=1e-9)

@@ -38,7 +38,8 @@ ArchiCAD, Allplan.
 
 6. **In Bonsai.** **File → Open IFC Project**, with **Import Without IFC Data** off. Its *Spatial Decomposition* lists the
    floors at their heights, every 3.5 m; choose a slab, and the tab **Object Information** shows its class, its storey
-   and the property set **Tensela**.
+   and the property set **Tensela**; the tab of quantities, its **Qto_SlabBaseQuantities**: 35 cm thick, about 370 m²
+   and 130 m³.
 
 7. **In Revit or ArchiCAD.** Open or link the IFC: the storeys become levels, and each slab is a slab of its level.
 
@@ -50,6 +51,9 @@ ArchiCAD, Allplan.
   new file; each slab keeps its name (`slabs floor 7`), so it is found again.
 - **Another class**: choose *a covering* in the row **IFC** of the slabs, export, and see them arrive as coverings.
 - **Where it is**: add a **Sun** with the place of the project: the site of the file is at its latitude and longitude.
+- **How much concrete**: each slab brings its volume. A schedule of the slabs in the BIM program adds up the tower:
+  about 3,110 m³ for its 24 floors. In Tensela, the same number comes from a **Volume** of the slabs and a
+  **Summarise** with *sum*.
 
 ## What to know
 

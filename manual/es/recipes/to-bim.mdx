@@ -38,7 +38,8 @@ de la torre y propiedades que dicen de dónde salió cada una. La abre cualquier
 
 6. **En Bonsai.** **File → Open IFC Project**, con **Import Without IFC Data** sin marcar. Su *Spatial Decomposition*
    lista los pisos a su altura, cada 3,5 m; elige una losa, y la pestaña **Object Information** muestra su clase, su
-   nivel y el grupo de propiedades **Tensela**.
+   nivel y el grupo de propiedades **Tensela**; la pestaña de cantidades, su **Qto_SlabBaseQuantities**: 35 cm de
+   espesor, unos 370 m² y 130 m³.
 
 7. **En Revit o ArchiCAD.** Abre o vincula el IFC: los niveles del archivo se vuelven niveles, y cada losa es una losa
    de su nivel.
@@ -52,6 +53,9 @@ de la torre y propiedades que dicen de dónde salió cada una. La abre cualquier
 - **Otra clase**: elige *un revestimiento* en la fila **IFC** de las losas, exporta, y mira cómo llegan como
   revestimientos.
 - **Dónde está**: agrega un **Sol** con el lugar del proyecto: el terreno del archivo queda en su latitud y longitud.
+- **Cuánto hormigón**: cada losa lleva su volumen. Una planilla de las losas en el programa BIM suma la torre: unos
+  3.110 m³ para sus 24 pisos. En Tensela, el mismo número sale de un **Volumen** de las losas y un **Resumir** con
+  *suma*.
 
 ## Para saber
 

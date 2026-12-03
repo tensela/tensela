@@ -41,6 +41,22 @@ From a terminal: `tensela project.tela --ifc model.ifc`.
   storey of the building at the height of its lowest point, with its elements in it. The rest go in *Level 0*.
 - **The colour** of each node in the 3D view, and its transparency.
 - **Properties «Tensela»** on each element: its node, the kind of node and its place in the list, to find it again.
+- **Its quantities**, with the names of the standard (`Qto_SlabBaseQuantities`, `Qto_WallBaseQuantities`…), which BIM
+  programs list and add up for a take-off:
+
+  | Class | Quantities |
+  |---|---|
+  | Slab | thickness, length and width in plan, perimeter, area, volume |
+  | Wall | length, thickness, height, area in plan, area of one face, volume |
+  | Roof | area, area in plan |
+  | Column, beam, member | length, area of the section, outer surface, volume |
+  | Plate, covering | thickness, perimeter, area, volume |
+  | Railing | length |
+  | Generic | surface, volume |
+
+  They are measured on the shape as it is, with its holes (net quantities), with the same volume and area as the
+  nodes **Volume** and **Area**. The volume only when the element is a closed body: a surface without thickness has its
+  area.
 - **The site**: if the project has a **Sun**, the site of the file is at its latitude and longitude.
 - Curves (axes, outlines) go as annotations; loose points do not go.
 
@@ -50,6 +66,8 @@ with IfcOpenShell and check it against the standard.
 **Tips.**
 
 - Name the level of the floors of your tower *floor* in its Series: then each floor is a storey in Revit or ArchiCAD.
+- **The concrete of the slabs, at once:** in the BIM program, a schedule of the slabs with their *NetVolume* adds up
+  the cubic metres of the whole tower.
 - What arrives is the shape of each element with its class: in the other program a slab is a slab you can select,
   measure, schedule and give a material, but not one whose thickness is edited there (as with the other parametric
   design tools). The change is made in Tensela, and the IFC exported again.

@@ -42,6 +42,22 @@ Desde una terminal: `tensela proyecto.tela --ifc modelo.ifc`.
 - **El color** de cada nodo en la vista 3D, y su transparencia.
 - **Propiedades «Tensela»** en cada elemento: su nodo, el tipo de nodo y su lugar en la lista, para volver a
   encontrarlo.
+- **Sus cantidades**, con los nombres de la norma (`Qto_SlabBaseQuantities`, `Qto_WallBaseQuantities`…), que los
+  programas BIM listan y suman para un cómputo:
+
+  | Clase | Cantidades |
+  |---|---|
+  | Losa | espesor, largo y ancho en planta, perímetro, área, volumen |
+  | Muro | largo, espesor, alto, área en planta, área de una cara, volumen |
+  | Cubierta | área, área en planta |
+  | Columna, viga, miembro | largo, área de la sección, superficie exterior, volumen |
+  | Placa, revestimiento | espesor, perímetro, área, volumen |
+  | Baranda | largo |
+  | Genérico | superficie, volumen |
+
+  Se miden sobre la forma tal como es, con sus huecos (cantidades netas), con el mismo volumen y área que los nodos
+  **Volumen** y **Área**. El volumen, solo cuando el elemento es un cuerpo cerrado: una superficie sin espesor lleva su
+  área.
 - **El terreno**: si el proyecto tiene un **Sol**, el terreno del archivo queda en su latitud y longitud.
 - Las curvas (ejes, contornos) van como anotaciones; los puntos sueltos no van.
 
@@ -51,6 +67,8 @@ archivo con IfcOpenShell y lo revisan contra la norma.
 **Trucos.**
 
 - Llama *piso* al nivel de los pisos de tu torre en su Serie: así cada piso es un nivel en Revit o ArchiCAD.
+- **El hormigón de las losas, de una vez:** en el programa BIM, una planilla de las losas con su *NetVolume* suma los
+  metros cúbicos de toda la torre.
 - Lo que llega es la forma de cada elemento con su clase: en el otro programa una losa es una losa que se elige, se
   mide, entra en las planillas y recibe un material, pero no una a la que se le edita el espesor ahí (como con las otras
   herramientas de diseño paramétrico). El cambio se hace en Tensela, y se vuelve a exportar el IFC.
