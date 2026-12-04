@@ -83,6 +83,10 @@ def sign(key: Path) -> int:
     if not SUMS.exists():
         sys.exit(f"There is no {SUMS.relative_to(ROOT)}: build the AppImage first (tools/build_appimage.py).")
     version = json.loads((BUILD / "release.json").read_text(encoding="utf-8"))["version"]
+    named = SUMS.read_text(encoding="utf-8")
+    if f"Tensela-{version}-" not in named:              # release.json of another version (1.0.2 signed as 1.0.1)
+        sys.exit(f"{(BUILD / 'release.json').relative_to(ROOT)} says {version}, and {SUMS.name} has other files: "
+                 "copy the release.json of this version next to it first.")
     say(f"Signing the fingerprints of Tensela {version}: minisign asks for the password of the key")
     done = subprocess.run([minisign(), "-S", "-s", str(key), "-m", str(SUMS), "-t", f"Tensela {version}"])
     if done.returncode:
