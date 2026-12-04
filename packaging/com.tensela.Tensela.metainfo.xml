@@ -113,6 +113,16 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.0.1" date="2026-12-04">
+      <description>
+        <p>Sun shadows in the 3D view: turn them on in the style menu and the project's Sun casts its shadows, the day
+          and hour its node says, exact on the ground and face by face on the objects, as the node Shadow computes
+          them. The IFC export now carries the quantities of each element (the thickness, area and volume of a slab,
+          the length and section of a beam…), with the names of the standard, for a take-off in BIM programs. On
+          Windows, the OpenGL drawn by the processor (Mesa) is now compiled by us from its signed source,
+          reproducibly.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-02">
       <description>
         <p>Tensela 1.0. Export to IFC for BIM programs: each element of a list becomes a building element (a slab, a
