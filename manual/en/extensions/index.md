@@ -43,13 +43,16 @@ Install the new `.zip` over it. Its card says what happens: **it updates the one
 older** (in amber: you go back to an earlier version) or **it is the same**. If it was on, it stays on; if it was
 off, it stays off.
 
-## The two of Tensela
+## Those of Tensela
 
 - **Animation** comes with Tensela, off. Turned on, **Extensions → Animation** opens its panel: a slider from one value
   to another in a number of frames, the 3D view as it is seen at each one, as a GIF or PNG images.
 - **AI connection** comes apart (on the Extensions page). An AI program of your choice looks at the open project and
   changes it. Tensela talks with it inside your computer; what that program does with what it reads depends on it.
   Each step is undone with Ctrl + Z, and Code nodes and files ask you first.
+- **Packaging** comes apart (on the Extensions page). The boxes a printer or an online shop asks for, by their
+  code: the die-cut blank, the box folding in 3D, and the dieline for the printer. Its manual is
+  [Packaging](/manual/extensions/packaging/).
 
 ## Tips
 

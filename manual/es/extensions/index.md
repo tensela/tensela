@@ -43,13 +43,16 @@ Instala el `.zip` nuevo encima. Su ficha dice qué pasa: **actualiza la instalad
 ámbar: vuelves a una versión anterior) o **es la misma**. Si estaba encendida, sigue encendida; si estaba apagada,
 sigue apagada.
 
-## Las dos de Tensela
+## Las de Tensela
 
 - **Animación** viene con Tensela, apagada. Encendida, **Extensiones → Animación** abre su panel: un deslizador de un
   valor a otro en un número de cuadros, la vista 3D como se ve en cada uno, como GIF o imágenes PNG.
 - **Conexión con IA** viene aparte (en la página Extensiones). Un programa de IA que tú elijas mira el proyecto
   abierto y lo cambia. Tensela habla con él dentro de tu computadora; lo que ese programa haga con lo que lee depende
   de él. Cada paso se deshace con Ctrl + Z, y los nodos Código y los archivos te preguntan antes.
+- **Packaging** viene aparte (en la página Extensiones). Las cajas que pide una imprenta o una tienda en línea, por
+  su código: el troquel, la caja plegándose en 3D y el troquel para la imprenta. Su manual es
+  [Packaging](/es/manual/extensions/packaging/).
 
 ## Trucos
 
