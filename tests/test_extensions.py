@@ -566,3 +566,46 @@ def test_f1_and_the_play_tile_for_the_nodes_of_an_extension(home):
     g.kinds["Gone"] = gone
     g.node("Gone", "x")
     assert not has_moment(g.nodes["x"])              # an extension that is not here: nothing to play
+
+
+def test_two_nodes_of_an_extension_not_here_with_different_inputs(home):
+    """Two nodes of the same kind that keep different inputs (one its «turns», the other its «height») open where
+    their extension is not: the kind kept for them has every input (it said «has no input “height”»)."""
+    import json
+    E.load(E.install(zipped(SPIRAL, home / "spiral.zip")))
+    g = Graph()
+    g.node("Spiral", "a", turns=5)
+    g.node("Spiral", "b", height=2)
+    content = json.loads(to_text(Project(g, ["a", "b"])))
+    E.unload("spiral")
+    content["nodes"]["a"].pop("height", None)
+    content["nodes"]["b"].pop("turns", None)
+    p = from__text(json.dumps(content))
+    assert p.graph.nodes["a"].inputs["turns"] == 5 and p.graph.nodes["b"].inputs["height"] == 2
+    again = json.loads(to_text(p))                     # saved as it was
+    assert again["nodes"]["a"]["turns"] == 5 and again["nodes"]["b"]["height"] == 2
+    from tensela.project_file import paste_fragment
+    paste_fragment(p.graph, {"nodes": {"c": {"type": "Spiral", "extension": "spiral", "radius": 7}}})
+    assert any(n.inputs.get("radius") == 7 for n in p.graph.nodes.values())
+
+
+def test_the_command_line_computes_the_nodes_of_the_extensions_turned_on(home, capsys):
+    from tensela import cli, places
+    E.load(E.install(zipped(SPIRAL, home / "spiral.zip")))
+    g = Graph()
+    g.node("Spiral", "s", turns=2)
+    project = home / "spiral.tela"
+    project.write_text(to_text(Project(g, ["s"])), encoding="utf-8")
+    E.unload("spiral")
+    settings = places.preferences()
+    before = settings.value("extensions/on", [])
+    try:
+        settings.setValue("extensions/on", [])
+        assert cli.main([str(project), "--obj", str(home / "off.obj")]) != 0      # off: its node is not here
+        settings.setValue("extensions/on", ["spiral"])
+        settings.sync()
+        assert cli.main([str(project), "--obj", str(home / "s.obj")]) == 0
+        assert (home / "s.obj").stat().st_size > 0
+    finally:
+        settings.setValue("extensions/on", before)
+        settings.sync()

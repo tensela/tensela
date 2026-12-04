@@ -251,6 +251,31 @@ def a_dict(project: Project, key: str = KEY) -> dict:
     return content
 
 
+def _missing_kinds(graph, nodes: dict) -> None:
+    """The kinds of the nodes of extensions that are not here, each with every input any of its nodes brings (two
+    Cartons may keep different inputs: one its «copies», the other its «moment»), also those of before in the graph."""
+    from .nodes import CATALOG
+    wanted: dict[str, dict] = {}
+    for data_items in nodes.values():
+        if not isinstance(data_items, dict) or not data_items.get("extension") or "type" not in data_items:
+            continue
+        type_ = data_items["type"]
+        kind = graph.kinds.get(type_)
+        if kind is not None and CATALOG.get(type_) is kind:
+            continue                                   # its extension is here
+        if kind is None:
+            try:
+                node_kind(type_)
+                continue
+            except ShapeError:
+                pass
+        union = wanted.setdefault(type_, {"type": type_, "extension": data_items["extension"],
+                                          **({e.name: None for e in kind.inputs} if kind is not None else {})})
+        union.update({k: None for k in data_items if k not in union})
+    for type_, union in wanted.items():
+        graph.kinds[type_] = missing_kind(union)
+
+
 def missing_kind(data_items: dict):
     """A kind of node of an extension that is not installed (or is off): it keeps its inputs and connections, so the
     project is saved as it was, and says which extension it needs."""
@@ -366,12 +391,8 @@ def paste_fragment(graph: Graph, frag: dict, with_inputs: bool = False) -> dict[
     for name in frag["nodes"]:
         new[name] = _copy_name(graph, name, set(new.values()))
     connections = []
+    _missing_kinds(graph, frag["nodes"])             # copied where its extension is not: kept, as on opening
     for name, data_items in frag["nodes"].items():
-        if data_items.get("extension") and data_items["type"] not in graph.kinds:
-            try:
-                node_kind(data_items["type"])
-            except ShapeError:                         # copied where its extension is: kept, as on opening
-                graph.kinds[data_items["type"]] = missing_kind(data_items)
         fixed = {}
         for input_, value in data_items.items():
             if input_ in ("type", "extension"):        # which extension it comes from is not an input
@@ -451,18 +472,11 @@ def _from__dict(content, name: str = "") -> Project:
     connections: list[tuple[str, str, str]] = []
     # First all the nodes with their fixed values; then the connections,
     # so the order of the nodes in the file does not matter.
+    _missing_kinds(graph, content["nodes"])        # those whose extension is not here: kept, not lost on saving
     for name, data_items in content["nodes"].items():
         if "type" not in data_items:
             raise ShapeError(tr('Node “{name}” is missing its “type”.').format(name=name))
-        kind = graph.kinds.get(data_items["type"])
-        if kind is None:
-            try:
-                kind = node_kind(data_items["type"])
-            except ShapeError:
-                if not data_items.get("extension"):
-                    raise
-                kind = missing_kind(data_items)      # its extension is not here: kept, not lost on saving
-                graph.kinds[kind.name] = kind
+        kind = graph.kinds.get(data_items["type"]) or node_kind(data_items["type"])
         fixed = {}
         for input_, value in data_items.items():
             if input_ in ("type", "extension"):

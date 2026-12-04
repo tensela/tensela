@@ -76,6 +76,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--by-element", "--por-elemento", action="store_true",
                         help=tr("each element as its own group (Split By Group in Blender)"))
     args = parser.parse_args(argv)
+    from . import extensions
+    # The extensions the window has on: their nodes compute here too (one that fails is said, and the rest goes on).
+    extensions.load_these(extensions.turned_on(), lambda text: print(text, file=sys.stderr))
 
     try:
         project = open_(args.file)

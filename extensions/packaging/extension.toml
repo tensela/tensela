@@ -2,16 +2,16 @@ id = "packaging"
 name = "Packaging"
 version = "0.1.0"
 author = "Tensela"
-description = "The boxes a printer or an online shop asks for, by their code: from the measures of what has to go in, the die-cut blank ready for the cutting file and the box folding in 3D."
+description = "The boxes a printer or an online shop asks for, by their code: from the measures of what has to go in, the die-cut blank ready for the cutting file, the box folding in 3D and the dieline for the printer."
 tensela = "1.0"
 licence = "GPL-3.0-or-later"
-website = "https://tensela.com/extensions/packaging/"
+website = "https://tensela.com/manual/extensions/packaging/"
 issues = "https://github.com/tensela/tensela/issues"
 source = "https://github.com/tensela/tensela/tree/main/extensions/packaging"
 
 [es]
 name = "Packaging"
-description = "Las cajas que pide una imprenta o una tienda en línea, por su código: desde las medidas de lo que tiene que entrar, el troquel listo para el archivo de corte y la caja plegándose en 3D."
+description = "Las cajas que pide una imprenta o una tienda en línea, por su código: desde las medidas de lo que tiene que entrar, el troquel listo para el archivo de corte, la caja plegándose en 3D y el troquel para la imprenta."
 
 [translations.es]
 "Carton" = "Caja de cartón"

@@ -1,4 +1,12 @@
 """What every test shares."""
+import os
+import tempfile
+
+# The preferences, extensions and cache of the tests, in folders of their own for the whole run, before anything reads
+# them: never those of whoever runs them (the command line loads the extensions turned on there).
+_HOME = tempfile.mkdtemp(prefix="tensela-tests-")
+for _variable, _sub in (("XDG_CONFIG_HOME", "config"), ("XDG_DATA_HOME", "share"), ("XDG_CACHE_HOME", "cache")):
+    os.environ[_variable] = os.path.join(_HOME, _sub)
 
 
 def pytest_sessionfinish(session, exitstatus):

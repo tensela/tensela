@@ -462,7 +462,7 @@ for _ in range(600):
     time.sleep(0.01)
 assert w._playing is None and seen and seen[0] == 0.0 and seen[-1] == 1.0, seen
 graph.change = original
-assert H.node_url(graph.nodes["mailer"].kind).toString() == "https://tensela.com/extensions/packaging/"   # F1
+assert H.node_url(graph.nodes["mailer"].kind).toString() == "https://tensela.com/manual/extensions/packaging/"   # F1
 print("ok")
 """
 
