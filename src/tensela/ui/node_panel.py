@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QFontMetrics
+from shiboken6 import isValid
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout, QLineEdit, QPushButton, QScrollArea, QSlider,
     QToolButton, QVBoxLayout, QWidget,
@@ -48,6 +49,7 @@ class SeveralFields(QObject):
     def _mark(self, names: list[str]) -> None:
         self.group = names if len(names) > 1 else []
         accent = theme.color("accent", "#7c5cff")
+        self.fields = [(f, n) for f, n in self.fields if isValid(f)]   # those Qt already deleted (closing) go
         for field, name in self.fields:
             field.setStyleSheet(f"QLineEdit {{ border: 1px solid {accent}; }}" if name in self.group else "")
 
@@ -82,7 +84,7 @@ class SeveralFields(QObject):
         return False
 
     def group_fields(self) -> list[tuple[QLineEdit, str]]:
-        return [(f, n) for f, n in self.fields if n in self.group]
+        return [(f, n) for f, n in self.fields if n in self.group and isValid(f)]
 
 
 class PanelNode(Panel):
