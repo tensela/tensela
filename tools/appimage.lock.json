@@ -287,12 +287,12 @@
     },
     "llvm_windows_built": {
       "what": "Our LLVM 23.1.7 for Windows, compiled from LLVM's signed source on GitHub (.github/workflows/llvm-windows.yml, tools/build_llvm_windows.py): only the X86 target, static, /MT, without zlib, zstd and libxml2; the artifact llvm-windows of that run, with its provenance attestation",
-      "run": 0,
+      "run": 47231021488,
       "artifact": "llvm-windows",
       "file": "llvm-23.1.7-windows-x64.tar.gz",
       "workflow": ".github/workflows/llvm-windows.yml",
-      "sha256": "",
-      "checked": "to be written after its first run"
+      "sha256": "9f0e2a3203934180dac73592185877b2ae3954f160191cac3dc2417941ed746c",
+      "checked": "2026-12-04: compiled on that run from the source checked by its SHA-256, its attestation from llvm/llvm-project and the signature of Douglas Yung; llvm-config 23.1.7, Release, assertions OFF, system libraries only Windows' own (psapi, shell32, ole32, uuid, advapi32, ws2_32, ntdll); 132 MB"
     }
   },
   "libraries": {
