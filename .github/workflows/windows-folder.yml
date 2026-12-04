@@ -64,6 +64,19 @@ jobs:
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/python-windows.yml"
           echo "PYTHON_ARCHIVE=$python" >> "$GITHUB_ENV"
 
+      - name: Our Mesa, as the lock names it, checked by the attestation of each file
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read run artifact < <(python -c "import json; p = json.load(open('tools/appimage.lock.json'))['downloads']['mesa_windows_built']; print(p['run'], p['artifact'])" | tr -d '\r')
+          gh run download "$run" -R "$GITHUB_REPOSITORY" -n "$artifact" -D build/mesa-built
+          for f in opengl32.dll libgallium_wgl.dll; do
+            gh attestation verify "build/mesa-built/$f" -R "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/mesa-windows.yml"
+          done
+          echo "MESA_FOLDER=$(cygpath -w "$PWD/build/mesa-built")" >> "$GITHUB_ENV"
+
       - name: The manual inside, from tensela.com
         shell: bash
         run: |

@@ -7,7 +7,7 @@ lock (tools/appimage.lock.json) and is checked against it before it is used:
   it, `python_windows_built` in the lock), or python-build-standalone's (`python_windows`), checked by its SHA-256;
 - the libraries, the same versions as the AppImage, their wheels for Windows by their hashes
   (tools/windows-requirements.txt, written by `tools/appimage_lock.py --windows`);
-- Mesa (`mesa_windows`): the OpenGL drawn by the processor, in python/mesa/, which Tensela loads only when the
+- Mesa (`mesa_windows_built`, ours): the OpenGL drawn by the processor, in python/mesa/, which Tensela loads only when the
   computer has no OpenGL 3.2 of its own (ui/opengl_choice.py).
 
 The folder:
@@ -146,21 +146,21 @@ def tensela(site: Path) -> str:
 
 
 def mesa(home: Path) -> None:
-    """Mesa's two files of OpenGL, each checked by its own SHA-256, in python/mesa."""
-    item = pinned("mesa_windows")
-    archive = downloaded("mesa_windows")
+    """Our Mesa's two files of OpenGL (mesa-windows.yml; the workflow checks their attestation before and leaves them
+    in MESA_FOLDER), each checked by its own SHA-256 in the lock (`mesa_windows_built`), in python/mesa."""
+    item = pinned("mesa_windows_built")
+    source = os.environ.get("MESA_FOLDER")
+    if not source:
+        raise SystemExit("MESA_FOLDER: our Mesa, the artifact mesa-windows of the run the lock names "
+                         "(windows-folder.yml downloads it and checks its attestation)")
     folder = home / "mesa"
     folder.mkdir()
-    out = BUILD / "mesa-files"
-    shutil.rmtree(out, ignore_errors=True)
-    subprocess.run(["7z", "e", "-y", f"-o{out}", str(archive), *item["files"]], check=True,
-                   stdout=subprocess.DEVNULL)
     for name, fingerprint in item["files"].items():
-        path = out / Path(name).name
-        if sha256(path) != fingerprint:
+        path = Path(source) / name
+        if not path.is_file() or sha256(path) != fingerprint:
             raise SystemExit(f"Mesa: {name} is not the file of the lock")
-        shutil.copy2(path, folder / path.name)
-    say("Mesa, for computers without OpenGL 3.2")
+        shutil.copy2(path, folder / name)
+    say("Mesa (ours, compiled from its signed source), for computers without OpenGL 3.2")
 
 
 def launchers(folder: Path, home: Path, version: str) -> None:
