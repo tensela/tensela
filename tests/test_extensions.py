@@ -527,3 +527,42 @@ def test_one_being_written_loads_from_its_folder_and_reloads(home):
     result = subprocess.run([sys.executable, str(script), str(folder)], env=env, capture_output=True, text=True,
                             timeout=120)
     assert "ok" in result.stdout, result.stdout[-2000:] + result.stderr[-4000:]
+
+
+def test_f1_and_the_play_tile_for_the_nodes_of_an_extension(home):
+    """F1 on a node of an extension opens the page of the extension (or the chapter on extensions of the manual), and
+    the ▶ of its moment is there for any node with a «moment» shown, with nothing more to ask."""
+    from PySide6.QtWidgets import QApplication
+    from tensela.nodes import CATALOG, Input, has_moment
+    from tensela.project_file import missing_kind
+    from tensela.ui import help as H
+    QApplication.instance() or QApplication([])
+    for ext_id, website in (("mover", "https://example.org/mover/"), ("bare", ""), ("sly", "javascript:alert(1)")):
+        api = E.Api(E.Extension(id=ext_id, name=ext_id.title(), website=website))
+        api.node(f"{ext_id} node", "Curves",
+                 (Input("show", "flat", single=True, options=("flat", "moving")),
+                  Input("moment", 1.0, single=True, visible_if=lambda e: e.get("show", "flat") == "moving")),
+                 "thing", lambda show, moment, name=None: None)
+        E.LOADED[ext_id] = (__import__("types").SimpleNamespace(__name__=f"tensela_extension_{ext_id}"), api)
+    assert H.node_url(CATALOG["mover node"]).toString() == "https://example.org/mover/"
+    for ext_id in ("bare", "sly"):                   # no page, or not a real address: the chapter on extensions
+        url = H.node_url(CATALOG[f"{ext_id} node"])
+        assert "extensions" in url.toString() and "javascript" not in url.toString()
+    assert "nodes" in H.node_url(CATALOG["Arc"]).toString()        # those of Tensela, their part of the manual
+
+    g = Graph()
+    g.node("mover node", "m")
+    assert not has_moment(g.nodes["m"])              # its moment hidden: no ▶
+    g.change("m", "show", "moving")
+    assert has_moment(g.nodes["m"])
+    g.node("Fold net", "f")
+    assert not has_moment(g.nodes["f"])
+    g.change("f", "what", "folded")
+    assert has_moment(g.nodes["f"])
+    g.node("Topology optimization", "t")
+    g.node("Arc", "a")
+    assert has_moment(g.nodes["t"]) and not has_moment(g.nodes["a"])
+    gone = missing_kind({"type": "Gone", "extension": "gone", "moment": 0.5})
+    g.kinds["Gone"] = gone
+    g.node("Gone", "x")
+    assert not has_moment(g.nodes["x"])              # an extension that is not here: nothing to play

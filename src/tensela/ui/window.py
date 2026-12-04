@@ -1125,7 +1125,8 @@ class Window(QMainWindow):
         item('&About Tensela', self.about)
 
     def help_node(self) -> None:
-        """The part of the manual about the chosen node; with none chosen, the page of all the nodes."""
+        """The part of the manual about the chosen node (the page of its extension, for one of an extension); with
+        none chosen, the page of all the nodes."""
         from . import help as module_help
         names = self._selected_names() if self.project is not None else []
         kind = None
@@ -1136,8 +1137,7 @@ class Window(QMainWindow):
         if kind is None:
             module_help.open_url(module_help.manual_url("nodes"))
             return
-        page, heading = module_help.node_place(kind)
-        module_help.open_url(module_help.manual_url(page, heading))
+        module_help.open_url(module_help.node_url(kind))
 
     def about(self) -> None:
         from . import help as module_help

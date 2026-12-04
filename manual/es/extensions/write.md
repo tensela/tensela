@@ -119,7 +119,7 @@ Para compartirla con todos: [Publicar una extensión](/es/manual/extensions/publ
 | `name`, `version`, `author`, `description` | lo que dice la ficha |
 | `tensela` | la Tensela más vieja con la que funciona (`"0.9"`) |
 | `licence` | su licencia, por su nombre SPDX (`"GPL-3.0-or-later"`, `"MIT"`…) |
-| `website`, `issues`, `source`, `contact` | sus enlaces: dónde se cuenta, dónde reportar un problema, su código |
+| `website`, `issues`, `source`, `contact` | sus enlaces: dónde se cuenta (F1 sobre uno de sus nodos lo abre), dónde reportar un problema, su código |
 | `[permissions]` | qué puede hacer además de calcular, y para qué: `network`, `files`, `programs`, `local` |
 | `[es]`, `[es.permissions]` | la ficha en español |
 | `[translations.es]` | sus textos en español |
@@ -157,6 +157,8 @@ Para compartirla con todos: [Publicar una extensión](/es/manual/extensions/publ
   panel.
 - Una tarea larga en una acción bloquea la ventana: divídela, o di qué hace en la barra de abajo mientras trabaja.
 - El icono se tiñe con el color del tema: dibújalo con líneas (`stroke`), sin colores fijos.
+- Una entrada llamada `moment`, de 0 a 1, tiene el ▶ del panel, que la recorre: para ver algo plegarse, crecer o
+  asentarse. Ocúltala con `visible_if` cuando el nodo muestra otra cosa, y el ▶ se va con ella.
 - Las extensiones Animación y Conexión con IA también son ejemplos: su código está en el repositorio de Tensela.
 
 ## Cómo corre

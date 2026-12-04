@@ -3604,6 +3604,14 @@ TEXTS = {
         'Plegándose…',
     'Watch it fold':
         'Verla plegarse',
+    'Play the moment':
+        'Reproducir el instante',
+    'Playing…':
+        'Reproduciendo…',
+    'From 0 to 1, in {s} s':
+        'De 0 a 1, en {s} s',
+    'Its «moment» from 0 to 1, in a few seconds.':
+        'Su «instante» de 0 a 1, en unos segundos.',
     'From flat to the body, in {s} s':
         'De plana al cuerpo, en {s} s',
     'From the flat net to the body, in a few seconds (its «moment» from 0 to 1): each face turns about its fold.':

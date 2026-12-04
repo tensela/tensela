@@ -35,6 +35,6 @@ The window has two main areas and a few panels around them.
 
 ## Help
 
-**Help → Manual** opens this manual from your computer, without internet. With a node chosen, **F1** opens it at the part about that node. **Help → About Tensela** shows its version, its licence, the people to thank and the libraries it is built with.
+**Help → Manual** opens this manual from your computer, without internet. With a node chosen, **F1** opens it at the part about that node (for a node of an extension, the page of the extension). **Help → About Tensela** shows its version, its licence, the people to thank and the libraries it is built with.
 
 ![About Tensela: the version, the licence, the thanks and the libraries](/images/manual/app/about-en.png)

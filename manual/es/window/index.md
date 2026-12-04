@@ -36,6 +36,6 @@ La ventana tiene dos áreas principales y algunos paneles alrededor.
 
 ## Ayuda
 
-**Ayuda → Manual** abre este manual desde tu computadora, sin internet. Con un nodo elegido, **F1** lo abre en la parte de ese nodo. **Ayuda → Acerca de Tensela** muestra su versión, su licencia, a quién agradecer y las bibliotecas con las que está hecha.
+**Ayuda → Manual** abre este manual desde tu computadora, sin internet. Con un nodo elegido, **F1** lo abre en la parte de ese nodo (para un nodo de una extensión, la página de la extensión). **Ayuda → Acerca de Tensela** muestra su versión, su licencia, a quién agradecer y las bibliotecas con las que está hecha.
 
 ![Acerca de Tensela: la versión, la licencia, los agradecimientos y las bibliotecas](/images/manual/app/about-es.png)

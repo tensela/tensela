@@ -113,6 +113,13 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.0.2" date="2026-12-04">
+      <description>
+        <p>For the nodes of the extensions: they can be copied, pasted and duplicated; F1 on one opens the page of its
+          extension; and any node with a moment from 0 to 1 gets the play tile of the panel, to watch it fold or settle
+          as the Fold net does.</p>
+      </description>
+    </release>
     <release version="1.0.1" date="2026-12-04">
       <description>
         <p>Sun shadows in the 3D view: turn them on in the style menu and the project's Sun casts its shadows, the day

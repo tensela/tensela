@@ -94,6 +94,21 @@ def node_place(kind) -> tuple[str | None, str | None]:
     return f"nodes/{page}", anchor(tr(kind.name))
 
 
+def node_url(kind) -> QUrl:
+    """Where the help about a kind of node is (F1): its part of the manual; for a node of an extension, the page of
+    the extension (its «website»), or the chapter on extensions of the manual if it has none."""
+    ext_id = getattr(kind, "extension", "")
+    if ext_id:
+        from ..extensions import LOADED
+        loaded = LOADED.get(ext_id)
+        website = loaded[1].extension.website.strip() if loaded else ""
+        if website.lower().startswith(("https://", "http://")):
+            return QUrl(website)
+        return manual_url("extensions")
+    page, heading = node_place(kind)
+    return manual_url(page, heading)
+
+
 def open_url(url: QUrl | str) -> None:
     """Opens an address in the browser. A page of the manual on this computer with a heading (`…html#section`) goes
     through a small page that jumps there: the desktop opens local files by their path, and the part after «#» would

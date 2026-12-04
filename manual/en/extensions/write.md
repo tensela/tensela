@@ -118,7 +118,7 @@ To share it with everyone: [Publish an extension](/manual/extensions/publish/).
 | `name`, `version`, `author`, `description` | what the card says |
 | `tensela` | the oldest Tensela it works with (`"0.9"`) |
 | `licence` | its licence, by its SPDX name (`"GPL-3.0-or-later"`, `"MIT"`…) |
-| `website`, `issues`, `source`, `contact` | its links: where it is told about, where to report a problem, its code |
+| `website`, `issues`, `source`, `contact` | its links: where it is told about (F1 on one of its nodes opens it), where to report a problem, its code |
 | `[permissions]` | what it may do besides computing, and why: `network`, `files`, `programs`, `local` |
 | `[es]`, `[es.permissions]` | the card in Spanish |
 | `[translations.es]` | its texts in Spanish |
@@ -155,6 +155,8 @@ To share it with everyone: [Publish an extension](/manual/extensions/publish/).
 - Keep the function of a node pure: no files, no network, no window. What needs them goes in an action or a panel.
 - A long task in an action blocks the window: split it, or say what it does in the status bar while it works.
 - The icon is tinted with the colour of the theme: draw it with lines (`stroke`), without fixed colours.
+- An input named `moment`, from 0 to 1, gets the ▶ of the panel, which plays it: to watch something fold, grow or
+  settle. Hide it with `visible_if` when the node shows something else, and the ▶ goes with it.
 - The animation and the AI connection extensions are also examples: their code is in the repository of Tensela.
 
 ## How it runs

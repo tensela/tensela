@@ -168,6 +168,17 @@ ESSENTIALS = (
 )
 
 
+def has_moment(node) -> bool:
+    """Whether a node has a «moment» to play from 0 to 1 (the ▶ of the panel): an input named so, shown on the card
+    (a Fold net only when it shows the body folded). Those of the extensions too, with nothing more to ask."""
+    if CATALOG.get(node.kind.name) is not node.kind:    # one of an extension that is not here: nothing to play
+        return False
+    for input_ in node.kind.inputs:
+        if input_.name == "moment":
+            return visible_input(node, input_)
+    return False
+
+
 def visible_input(node, input_: Input) -> bool:
     """Whether the input is shown on the card and in the panel (the variables e … h, only if they are used). One
     that is connected is always shown: hidden, its wire would end in the air."""

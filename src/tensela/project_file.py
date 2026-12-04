@@ -367,9 +367,14 @@ def paste_fragment(graph: Graph, frag: dict, with_inputs: bool = False) -> dict[
         new[name] = _copy_name(graph, name, set(new.values()))
     connections = []
     for name, data_items in frag["nodes"].items():
+        if data_items.get("extension") and data_items["type"] not in graph.kinds:
+            try:
+                node_kind(data_items["type"])
+            except ShapeError:                         # copied where its extension is: kept, as on opening
+                graph.kinds[data_items["type"]] = missing_kind(data_items)
         fixed = {}
         for input_, value in data_items.items():
-            if input_ == "type":
+            if input_ in ("type", "extension"):        # which extension it comes from is not an input
                 continue
             if isinstance(value, dict) and "node" in value:
                 connections.append((new[name], input_, value["node"]))

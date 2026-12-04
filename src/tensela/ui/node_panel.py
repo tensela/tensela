@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 
 from ..project_file import LEVEL_INPUTS, slidable, numbers_items
 from ..graph import Node, drawable
-from ..nodes import automatic_level, options_of, suggestions, visible_input
+from ..nodes import automatic_level, has_moment, options_of, suggestions, visible_input
 from ..values import is_length, label_input, text_of, text_value
 from . import icons as icons, theme as theme
 from .widgets import (NAME_LIMIT, ActionTile, ButtonColor, Switch, Panel, Segmented, ask_text, button_icon,
@@ -228,9 +228,7 @@ class PanelNode(Panel):
                                                node.inputs.get("show") == 'printer'))
         if node.kind.name == 'Equilibrium':        # moving its supports in the view, and seeing how it reaches its rest
             layer.addWidget(tiles([self._button_move_supports(node), self._button_play_moment(node)]))
-        if node.kind.name == 'Topology optimization':   # seeing how it takes shape, turn after turn
-            layer.addWidget(tiles([self._button_play_moment(node)]))
-        if node.kind.name == 'Fold net' and node.inputs.get('what', 'net') == 'folded':   # watching it fold
+        elif has_moment(node):                     # watching it on its way: a Fold net, an optimization, an extension's
             layer.addWidget(tiles([self._button_play_moment(node)]))
         if node.kind.name == 'Edit mesh':          # the main thing of this node: moving its vertices in the view
             layer.addWidget(tiles([self._button_edit_mesh(node)]))
@@ -764,8 +762,9 @@ class PanelNode(Panel):
         return box
 
     def _button_play_moment(self, node: Node) -> QWidget:
-        """▶: the moment of an Equilibrium (from the start to the rest) or of a Topology optimization (from the region
-        full to the shape), from 0 to 1, to watch it on its way; while it plays, ⏸ pauses it and ■ stops it."""
+        """▶: the moment of a node, from 0 to 1, to watch it on its way: an Equilibrium from the start to the rest, a
+        Topology optimization from the region full to the shape, a Fold net from flat to the body, and any other node
+        with a «moment» (those of the extensions); while it plays, ⏸ pauses it and ■ stops it."""
         what, state = self.playing if self.playing else (None, None)
         state = state if what == ("input", node.name, "moment") else None
         wired = isinstance(node.inputs.get("moment"), Node)
@@ -778,11 +777,14 @@ class PanelNode(Panel):
                                    tr('From the region full to the shape, in {s} s').format(s=4))
             help_ = ('From the region full and thin to the shape, in a few seconds (its «moment» from 0 to 1). The '
                      'optimization is computed once: each frame only looks at one of its turns.')
-        else:
+        elif node.kind.name == 'Equilibrium':
             title, going, still = ('Watch it reach its rest', tr('Reaching its rest…'),
                                    tr('From the start to the rest, in {s} s').format(s=4))
             help_ = ('From the start to the rest, in a few seconds (its «moment» from 0 to 1). The shape is computed '
                      'once: each frame only looks at it on its way.')
+        else:                                       # any other with a moment (those of the extensions)
+            title, going, still = ('Play the moment', tr('Playing…'), tr('From 0 to 1, in {s} s').format(s=4))
+            help_ = tr('Its «moment» from 0 to 1, in a few seconds.') + " " + tr(node.kind.input_("moment").help)
         detail = {"playing": going, "paused": tr('Paused')}.get(state, still)
         tile = ActionTile("play", title, detail,
                           'The moment comes from another node: play that one (the ▶ of its slider).' if wired else
