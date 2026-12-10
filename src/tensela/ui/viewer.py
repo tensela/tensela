@@ -290,7 +290,7 @@ def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY
                                           consistent_normals=False)
         stitched = data.kind.grid is not None and mesh.n_cells and style_name_view not in ("matcap",)
         if stitched:                                     # smooth shading without a streak at the seam (own normals)
-            mesh = _stitched_normals(mesh)
+            mesh = _stitched_normals(mesh, one_sided(data))
         style_name = dict(show_edges=edges, edge_color="#5a5f66", line_width=1.5 if edges else 1,
                           smooth_shading=smooth_curve and not stitched,
                           ambient=0.25, diffuse=0.8, specular=0.1 if smooth_curve else 0.05)
@@ -305,8 +305,11 @@ def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY
                               smooth_shading=smooth_curve and not stitched, **studio.material(style_name_view))
             if style_name_view == "model" and not getattr(data, "shade", False):   # a shadow keeps its tone
                 color = studio.MODEL_COLOUR
+            if one_sided(data):        # a Möbius strip: no back to tell apart, lit the same
+                style_name = {k: v for k, v in style_name.items() if k not in ("pbr", "metallic", "roughness")}
+                style_name.update(ambient=0.3, diffuse=0.75, specular=0.08)
         if style_name_view == "matcap" and mesh.n_cells:
-            mesh = _for_matcap(mesh, smooth_curve)
+            mesh = _for_matcap(mesh, smooth_curve, one_sided(data))
             style_name.update(smooth_shading=False, texture=_texture_matcap(MATCAP["name"]), ambient=0.0, diffuse=1.0,
                           specular=0.0)
         if style_name_view == "x-ray":
@@ -334,13 +337,14 @@ def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY
     # an object that is behind (a box inside a prism) showing in front.
     actor.mapper.SetRelativeCoincidentTopologyPolygonOffsetParameters(0.0, -2.0 * min(order, 50))
     if style_name_view == "solid" and data.kind.faces is not None and not data.kind.curve and not analysis \
-            and "texture" not in style_name and mesh.n_cells:
+            and "texture" not in style_name and mesh.n_cells and not one_sided(data):
         studio.add_back_faces(plotter, name, actor, mesh)
     # A shadow, without outlines: its triangles are loose and overlap, and each border would be a line across it.
     if (outlines and style_name_view in ("solid", "model") and data.kind.faces is not None and not data.kind.curve
             and mesh.n_cells and not analysis and not getattr(data, "shade", False)):
         light = sum(pv.Color(paper).float_rgb) / 3 > 0.5
-        studio.add_outline(plotter, name, mesh, light, opacity, cells=bool(edges))
+        studio.add_outline(plotter, name, mesh, light, opacity, cells=bool(edges),
+                           borders_only=one_sided(data))
     if data.kind.curve or data.kind.faces is None:
         # The lines and the points, a little in front: some contour lines on their terrain, or some edges
         # on their surface, are not covered by it.
@@ -351,7 +355,35 @@ def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY
     return actor
 
 
-def _stitched_normals(mesh: pv.PolyData) -> pv.PolyData:
+def one_sided(data: Data) -> bool:
+    """Whether a surface has a single side (a Möbius strip, a Klein bottle): it closes on itself turned over (its last
+    row is its first one backwards, or its last column the first one upside down). The view then draws it with no
+    back and no seam. A Pipe says so itself (its ribbon with part of a turn); any other surface is looked at."""
+    if getattr(data, "one_sided", False):
+        return True
+    grid = getattr(data.kind, "grid", None) if data.kind is not None else None
+    if grid is None or data.kind.curve:
+        return False
+    rows, columns = grid
+    values = np.asarray(data.values[data.mask] if data.levels else data.values[None], dtype=float)
+    if values.size == 0 or values.shape[-2] != rows * columns or rows < 2 or columns < 2:
+        return False
+    r = values.reshape(-1, rows, columns, 3)
+    tolerance = 1e-6 * (float(np.ptp(r.reshape(-1, 3), axis=0).max()) or 1.0)
+
+    def same(a, b):
+        return bool(np.all(np.linalg.norm(a - b, axis=-1) <= tolerance))
+    for one in r:
+        first, last = one[0], one[-1]
+        if same(first, last[::-1]) and not same(first, last):
+            return True
+        first, last = one[:, 0], one[:, -1]
+        if same(first, last[::-1]) and not same(first, last):
+            return True
+    return False
+
+
+def _stitched_normals(mesh: pv.PolyData, one_sided: bool = False) -> pv.PolyData:
     """The normals of each point, and at the points that coincide (the seam of a closed surface, the pole of a dome)
     the average of those that look alike: so the light does not mark a streak where the surface closes, and a sharp edge
     (the corner of a beam, with its repeated points) stays sharp."""
@@ -367,6 +399,12 @@ def _stitched_normals(mesh: pv.PolyData) -> pv.PolyData:
     new_group = np.r_[True, (c[1:] != c[:-1]).any(axis=1)]
     group = np.cumsum(new_group) - 1                  # the group of each point, in order
     n = np.asarray(mesh.point_data["Normals"], dtype=float)[order]
+    sign = np.ones(len(n))
+    if one_sided:      # a Möbius strip meets itself turned over: at its seam the normals are opposite, and alike
+        first = np.zeros((group[-1] + 1, 3))
+        first[group[::-1]] = n[::-1]                  # the first normal of each group
+        sign = np.where((n * first[group]).sum(axis=1) < 0, -1.0, 1.0)
+        n = n * sign[:, None]
     total = np.zeros((group[-1] + 1, 3))
     np.add.at(total, group, n)
     mean = total / np.maximum(np.linalg.norm(total, axis=1, keepdims=True), 1e-12)
@@ -376,19 +414,19 @@ def _stitched_normals(mesh: pv.PolyData) -> pv.PolyData:
                   / np.maximum(np.linalg.norm(n, axis=1), 1e-12))
     stitch = similar[group] > np.cos(np.radians(25))
     normals = np.empty_like(n)
-    normals[order] = np.where(stitch[:, None], mean[group], n)
+    normals[order] = np.where(stitch[:, None], mean[group], n) * sign[:, None]
     length = np.linalg.norm(normals, axis=1, keepdims=True)
     mesh.point_data["Normals"] = np.divide(normals, length, out=np.zeros_like(normals), where=length > 1e-12)
     mesh.point_data.active_normals_name = "Normals"
     return mesh
 
 
-def _for_matcap(mesh: pv.PolyData, smooth: bool) -> pv.PolyData:
+def _for_matcap(mesh: pv.PolyData, smooth: bool, one_sided: bool = False) -> pv.PolyData:
     """The normals of each vertex (the matcap looks at them), split at the sharp edges, and some empty texture
     coordinates: so VTK passes the matcap image to the shader."""
     mesh = mesh.extract_surface(algorithm="dataset_surface") if not isinstance(mesh, pv.PolyData) else mesh
     if smooth and mesh.n_cells:                        # a surface: without a streak at its seam
-        mesh = _stitched_normals(mesh)
+        mesh = _stitched_normals(mesh, one_sided)
     else:
         mesh = mesh.compute_normals(split_vertices=True, feature_angle=30, auto_orient_normals=False,
                                       consistent_normals=False)

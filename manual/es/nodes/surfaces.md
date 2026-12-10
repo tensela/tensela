@@ -658,8 +658,9 @@ da las celdas mismas.
 
 ![Tubo](/images/manual/nodes/pipe.png)
 
-**Para qué.** Una barra a lo largo de cada curva: redonda (barandas, cables), rectangular (vigas, montantes) o con un
-perfil que dibujas (una I, una L).
+**Para qué.** Una barra a lo largo de cada curva: redonda (barandas, cables), rectangular (vigas, montantes), con un
+perfil que dibujas (una I, una L) o una cinta sin espesor. Con **vueltas**, la sección gira a lo largo de la curva:
+una barra retorcida, una cuerda, una cinta de Möbius.
 
 **Cómo.** Conecta las curvas y escribe el **radio**. Para una viga, elige **sección** *rectangular* y escribe su
 **ancho** y su **alto**.
@@ -669,13 +670,18 @@ perfil que dibujas (una I, una L).
 | Entrada | Qué quiere decir |
 |---|---|
 | **curvas** | las curvas |
-| **sección** | *redonda*, *rectangular* o *perfil* |
+| **sección** | *redonda*, *rectangular*, *perfil* o *cinta* |
 | **radio**, **lados** | para secciones redondas |
-| **ancho**, **alto** | para las rectangulares |
+| **ancho**, **alto** | para las rectangulares (la cinta, solo el ancho) |
 | **perfil** | una curva dibujada alrededor del origen, en planta |
 | **giro**, **tapas** | girar la sección; cerrar los extremos |
+| **vueltas** | vueltas de la sección a lo largo de la curva; 0,5, media vuelta |
 
 **Trucos.**
+- **Una cinta de Möbius:** un **Círculo**, **sección** *cinta* y **vueltas** 0,5. Con 1,5 o 2,5, más medias vueltas.
+- **Una cuerda:** un perfil acanalado (un círculo con ondas: **Serie**, **Fórmula** y **Curva por puntos**, o dibujado
+  con **Curva dibujada**) y varias **vueltas**.
+- **Una columna retorcida:** *rectangular* sobre una **Línea** vertical, con 0,25 o 0,5 vueltas.
 - Para fundir todas las barras en una sola piel con nudos suaves, usa **Tubos**.
 
 ### Tubos

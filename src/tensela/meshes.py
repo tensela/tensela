@@ -370,7 +370,7 @@ SIDES_PIPE = 16
 
 
 #: The sections of Tube: round (radius, sides), rectangular (width × height) or that of a drawn curve.
-SECTIONS_PIPE = ('round', "rectangular", 'profile')
+SECTIONS_PIPE = ('round', "rectangular", 'profile', 'ribbon')
 
 
 def _section_profile(profile) -> np.ndarray:
@@ -439,7 +439,7 @@ def _triangulate_polygon(xy: np.ndarray) -> list[tuple[int, int, int]]:
 
 
 def pipe(curves: Data, radius=0.5, sides=SIDES_PIPE, name: str | None = None, section: str = 'round',
-         width=0.3, height=0.5, profile=None, rotation=0.0, caps: bool = False) -> Data:
+         width=0.3, height=0.5, profile=None, rotation=0.0, caps: bool = False, twists=0.0) -> Data:
     """A tube along each curve (Grasshopper's *Pipe*), with a round, rectangular (`width` × `height`) section or that
     of a drawn curve (`profile`, around the origin, in plan: x towards the width, y towards the height). In a beam the
     width stays horizontal and the height vertical; in a column, the height goes towards the vertical axis of the origin
@@ -449,7 +449,9 @@ def pipe(curves: Data, radius=0.5, sides=SIDES_PIPE, name: str | None = None, se
         tube(rings [cut 11], 0.3)  → [cut 11]: eleven hoops
 
     Unlike «Tubes», it fuses nothing: each curve gives its tube, fast and as fine as wanted. The section moves on
-    without twisting (*parallel transport frame*).
+    without twisting (*parallel transport frame*), unless `twists` asks for it: so many turns along the curve, spread
+    by its length (a twisted bar, a rope with a grooved profile). The **ribbon** section is a band of `width` with no
+    thickness: on a closed curve with half a turn, a Möbius strip.
     """
     if curves.kind is None or not curves.kind.curve:
         raise ShapeError(tr('“{name}” should be one or more curves.').format(name=curves._name()))
@@ -459,7 +461,9 @@ def pipe(curves: Data, radius=0.5, sides=SIDES_PIPE, name: str | None = None, se
         r = float(_data(radius).values)
         if not r > 0:
             raise ShapeError(tr('The pipe radius must be greater than 0.'))
-        n_sides = max(3, integer(sides))
+        n_sides = integer(sides)
+        if n_sides < 3:                       # 1 or 2 «sides» are not a section: said, not changed in silence
+            raise ShapeError(tr('A round section needs at least 3 sides.'))
         ang = np.linspace(0, 2 * np.pi, n_sides + 1)            # the last one repeats the first: it closes the seam
         xy = r * np.stack([np.cos(ang), np.sin(ang)], 1)
     elif section == "rectangular":
@@ -468,8 +472,14 @@ def pipe(curves: Data, radius=0.5, sides=SIDES_PIPE, name: str | None = None, se
             raise ShapeError(tr('The width and height of the section must be greater than 0.'))
         corners = np.array([(a, -h), (a, h), (-a, h), (-a, -h)])
         xy = np.vstack([np.repeat(corners, 2, axis=0)[1:], corners[:1]])   # each corner twice: sharp edges
+    elif section == 'ribbon':
+        a = float(_data(width).values) / 2
+        if not a > 0:
+            raise ShapeError(tr('The width of the ribbon must be greater than 0.'))
+        xy = np.stack([np.linspace(-a, a, 9), np.zeros(9)], 1)
     else:
         xy = _section_profile(profile)
+    turns = float(_data(twists).values)
     g = np.radians(float(_data(rotation).values))
     if g:
         xy = xy @ np.array([[np.cos(g), np.sin(g)], [-np.sin(g), np.cos(g)]])
@@ -481,6 +491,12 @@ def pipe(curves: Data, radius=0.5, sides=SIDES_PIPE, name: str | None = None, se
     p = curves.values
     if curves.kind.closed:                                     # the closed one goes back to its first point
         p = np.concatenate([p, p[..., :1, :]], axis=-2)
+    if turns and p.shape[-2] > 1:                              # a twist needs sections close enough (5° apart)
+        per = int(np.ceil(abs(turns) * 72 / (p.shape[-2] - 1)))
+        if per > 1:
+            f = np.arange(per)[:, None] / per
+            a, b = p[..., :-1, None, :], p[..., 1:, None, :]
+            p = np.concatenate([(a + (b - a) * f).reshape(p.shape[:-2] + (-1, 3)), p[..., -1:, :]], axis=-2)
     n = p.shape[-2]
     closed = np.linalg.norm(p[..., 0, :] - p[..., -1, :], axis=-1) < 1e-9
     # The direction of each segment; one of length 0 (the padding) follows the previous one (or the next, at the start).
@@ -524,6 +540,11 @@ def pipe(curves: Data, radius=0.5, sides=SIDES_PIPE, name: str | None = None, se
         rotation = np.where(closed, rotation, 0.0)[..., None] * np.linspace(0, 1, n)          # (…, n)
         b = np.cross(tangents, normals)
         normals = np.cos(rotation)[..., None] * normals + np.sin(rotation)[..., None] * b
+    if turns:                                  # the twist: an angle growing with the length run
+        along = np.concatenate([np.zeros(p.shape[:-2] + (1,)), np.cumsum(length_t[..., 0], axis=-1)], axis=-1)
+        twist = 2 * np.pi * turns * along / np.maximum(along[..., -1:], 1e-300)
+        b = np.cross(tangents, normals)
+        normals = np.cos(twist)[..., None] * normals + np.sin(twist)[..., None] * b
     binormals = np.cross(tangents, normals)
     cut = (xy[:, 0, None] * normals[..., :, None, :] + xy[:, 1, None] * binormals[..., :, None, :])
     # Mitre: where the curve breaks, the section stretches towards the break (1 / cos of half the angle), so the
@@ -536,11 +557,17 @@ def pipe(curves: Data, radius=0.5, sides=SIDES_PIPE, name: str | None = None, se
     cut = cut + (stretch[..., None] * (cut * direction_q[..., None, :]).sum(-1, keepdims=True)
                      * direction_q[..., None, :])
     values = p[..., :, None, :] + cut                      # (…, n, points of the section, 3)
-    values[..., -1, :, :] = np.where(closed[..., None, None], values[..., 0, :, :], values[..., -1, :, :])
+    # A closed one ends where it began; with a part of a turn (a Möbius strip) the section comes back turned, and
+    # it meets the start by its shape, not point by point.
+    whole = abs(turns - round(turns)) < 1e-9
+    values[..., -1, :, :] = np.where(closed[..., None, None] & whole, values[..., 0, :, :], values[..., -1, :, :])
     k = len(xy)
     values = values.reshape(values.shape[:-3] + (n * k, 3))
     if not (caps and closed_section and not curves.kind.closed):
-        return curves.derived(values, name, kind_surface(n, k))
+        out = curves.derived(values, name, kind_surface(n, k))
+        if not whole and bool(np.any(closed)):
+            out.one_sided = True          # a Möbius strip: it has a single side, the view draws it so (no back)
+        return out
     # With caps: a closed mesh (the skin in triangles and the two ends, triangulating the section once).
     unique = [j for j in range(k - 1) if j == 0 or np.linalg.norm(xy[j] - xy[j - 1]) > 1e-12]
     if np.linalg.norm(xy[unique[-1]] - xy[0]) < 1e-12:

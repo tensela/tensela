@@ -155,13 +155,22 @@ def back_name(name: str) -> str:
 
 
 def add_outline(plotter: pv.Plotter, name: str, mesh: pv.PolyData, light_background: bool,
-                opacity: float = 1.0, cells: bool = False):
+                opacity: float = 1.0, cells: bool = False, borders_only: bool = False):
     """The thin lines at the silhouette (they follow the camera) and at the sharp edges of a mesh. `cells`: a grid of
-    panels (rectangles, hexagons): the border of each cell, firmer, so the grid reads."""
+    panels (rectangles, hexagons): the border of each cell, firmer, so the grid reads. `borders_only`: only its
+    free borders (a band with a single side)."""
     if mesh.n_cells == 0:
         return None
     mapper = pv.DataSetMapper()
-    if mesh.n_cells > OUTLINE_STATIC_ABOVE:
+    if borders_only:
+        # A band with a single side (a Möbius strip): its front and back meet at a seam the silhouette would draw;
+        # its border is its whole outline.
+        edges = mesh.clean(tolerance=1e-6).extract_feature_edges(
+            boundary_edges=True, feature_edges=False, manifold_edges=False, non_manifold_edges=False)
+        if edges.n_cells == 0:
+            return None
+        mapper.SetInputData(edges)
+    elif mesh.n_cells > OUTLINE_STATIC_ABOVE:
         # A big mesh (a smoothed skin): the silhouette, which follows the camera, would be computed again at every
         # move. Its borders and sharp edges, once: on a smooth form they are what matters.
         edges = mesh.extract_feature_edges(feature_angle=OUTLINE_ANGLE, boundary_edges=True, feature_edges=True,

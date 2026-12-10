@@ -2669,12 +2669,12 @@ _register(NodeType(
     (Input('curves'),
      Input('section', 'round', single=True, options=meshes.SECTIONS_PIPE,
              help='round · rectangular (width × height: a beam, a hollow section) · profile: that of a curve you '
-                   'draw'),
+                   'draw · ribbon: a band of that width, with no thickness'),
      Input('radius', 0.5, single=True, visible_if=lambda e: e.get('section', 'round') == 'round'),
      Input('sides', meshes.SIDES_PIPE, single=True, help='sides of the section: more, rounder',
              visible_if=lambda e: e.get('section', 'round') == 'round'),
      Input('width', 0.3, single=True, help='on a beam, the horizontal side; on a column, the one facing sideways',
-             visible_if=lambda e: e.get('section') == "rectangular"),
+             visible_if=lambda e: e.get('section') in ("rectangular", 'ribbon')),
      Input('height', 0.5, single=True, help='on a beam, the vertical side; on a column, the one towards the vertical axis (the centre of a tower)',
              visible_if=lambda e: e.get('section') == "rectangular"),
      Input('profile', None, help='a curve drawn around the origin, in plan: x towards the width of the member, '
@@ -2683,14 +2683,17 @@ _register(NodeType(
      Input('rotation', 0.0, single=True, help='rotates the section around the member, in degrees',
              visible_if=lambda e: e.get('section', 'round') != 'round'),
      Input('caps', False, single=True, help='closes both ends of each member: the result is a closed body (a '
-                                               'mesh); its curvature, when analysed, is approximate')),
+                                               'mesh); its curvature, when analysed, is approximate'),
+     Input('twists', 0.0, single=True, help='turns of the section along the curve: a twisted bar, a rope (with a '
+                                              'grooved profile); a ribbon on a closed curve with 0.5, a Möbius strip')),
     'surface',
-    lambda curves, section, radius, sides, width, height, profile, rotation, caps, name: meshes.pipe(
-        curves, radius, sides, name, section, width, height, profile, rotation, bool(caps)),
+    lambda curves, section, radius, sides, width, height, profile, rotation, caps, twists, name: meshes.pipe(
+        curves, radius, sides, name, section, width, height, profile, rotation, bool(caps), twists),
     'A member along each curve, each on its own (not fused): with a round section (hoops, railings, cables), a '
     'rectangular one (beams, mullions) or that of a curve you draw (an I, an L).',
     ("Pipe", "Tubería", "Baranda", "Pasamanos", "Cable", "Aro", "Viga", "Sección rectangular", "Perfil",
-     "Sección", "Montante", "Barra", "Sweep perfil", "Perfil I", "Perfil L"),
+     "Sección", "Montante", "Barra", "Sweep perfil", "Perfil I", "Perfil L", "Cinta", "Möbius", "Moebius",
+     "Retorcer", "Cuerda", "Torsión"),
 ))
 
 _register(NodeType(

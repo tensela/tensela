@@ -8831,15 +8831,17 @@
        "options_en": [
         "round",
         "rectangular",
-        "profile"
+        "profile",
+        "ribbon"
        ],
        "options_es": [
         "redonda",
         "rectangular",
-        "perfil"
+        "perfil",
+        "cinta"
        ],
-       "help_en": "round · rectangular (width × height: a beam, a hollow section) · profile: that of a curve you draw",
-       "help_es": "redonda · rectangular (ancho × alto: una viga, un perfil tubular) · perfil: la de una curva que dibujes",
+       "help_en": "round · rectangular (width × height: a beam, a hollow section) · profile: that of a curve you draw · ribbon: a band of that width, with no thickness",
+       "help_es": "redonda · rectangular (ancho × alto: una viga, un tubo estructural) · perfil: el de una curva que dibujas · cinta: una banda de ese ancho, sin espesor",
        "advanced": false,
        "from": []
       },
@@ -8943,6 +8945,19 @@
        "options_es": [],
        "help_en": "closes both ends of each member: the result is a closed body (a mesh); its curvature, when analysed, is approximate",
        "help_es": "cierra las dos puntas de cada pieza: sale un cuerpo cerrado (una malla); su curvatura, al analizarla, es aproximada",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "twists",
+       "es": "vueltas",
+       "value_en": "0",
+       "value_es": "0",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "turns of the section along the curve: a twisted bar, a rope (with a grooved profile); a ribbon on a closed curve with 0.5, a Möbius strip",
+       "help_es": "vueltas de la sección a lo largo de la curva: una barra retorcida, una cuerda (con un perfil acanalado); una cinta sobre una curva cerrada con 0,5, una cinta de Möbius",
        "advanced": false,
        "from": []
       }

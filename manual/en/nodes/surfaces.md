@@ -642,8 +642,9 @@ gives the cells themselves.
 
 ![Pipe](/images/manual/nodes/pipe.png)
 
-**What for.** A member along each curve: round (railings, cables), rectangular (beams, mullions) or with a profile
-you draw (an I, an L).
+**What for.** A member along each curve: round (railings, cables), rectangular (beams, mullions), with a profile
+you draw (an I, an L), or a ribbon with no thickness. With **twists**, the section turns along the curve: a twisted
+bar, a rope, a Möbius strip.
 
 **How.** Connect the curves and write the **radius**. For a beam, choose **section** *rectangular* and write its
 **width** and **height**.
@@ -653,13 +654,18 @@ you draw (an I, an L).
 | Input | What it means |
 |---|---|
 | **curves** | the curves |
-| **section** | *round*, *rectangular* or *profile* |
+| **section** | *round*, *rectangular*, *profile* or *ribbon* |
 | **radius**, **sides** | for round sections |
-| **width**, **height** | for rectangular ones |
+| **width**, **height** | for rectangular ones (the ribbon, only the width) |
 | **profile** | a curve drawn around the origin, in plan |
 | **rotation**, **caps** | turn the section; close the ends |
+| **twists** | turns of the section along the curve; 0.5, half a turn |
 
 **Tips.**
+- **A Möbius strip:** a **Circle**, **section** *ribbon* and **twists** 0.5. With 1.5 or 2.5, more half turns.
+- **A rope:** a grooved profile (a circle with waves: **Series**, **Formula** and **Curve through points**, or drawn
+  with **Drawn curve**) and several **twists**.
+- **A twisted column:** *rectangular* along a vertical **Line**, with 0.25 or 0.5 twists.
 - To fuse all the members into one skin with smooth nodes, use **Pipes**.
 
 ### Pipes
