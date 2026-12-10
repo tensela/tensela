@@ -113,6 +113,15 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.0" date="2026-12-10">
+      <description>
+        <p>Weave: strands that go over and under across the faces of any shape, as a woven cloth or a basket. Croquis
+          draws the view as a blueprint, white lines on blue paper, with a title block in an architect's hand. The
+          Space frame comes in four patterns (square, on the diagonal, tetrahedra, hexagons), with its nodes and the
+          distinct lengths of its members. Pipe makes ribbons and turns its section along the curve: a Möbius strip,
+          a twisted column, a rope.</p>
+      </description>
+    </release>
     <release version="1.0.2" date="2026-12-04">
       <description>
         <p>For the nodes of the extensions: they can be copied, pasted and duplicated; F1 on one opens the page of its
