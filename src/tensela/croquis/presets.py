@@ -4,7 +4,8 @@
 both turn into the drawing's styles.
 
 A style (Ink, Grey marker…) sets the choices that make its look; the hand,
-the line weight and the size stay the user's. Touching any of a style's
+the line weight and the size stay the user's (and the paper, but for the
+Blueprint, which is its paper: white lines on blue). Touching any of a style's
 choices afterwards makes the drawing «Custom».
 """
 from __future__ import annotations
@@ -29,6 +30,7 @@ DEFAULTS = {
     "unfinished": True, "construction": True, "ground": False,
     "size": 2400,
     "paper": "cream", "paper_image": "",
+    "title_block": False,
     "custom_format": "A4", "custom_width": 3000, "dpi": 300,
 }
 
@@ -80,6 +82,11 @@ PRESETS = {
         "hatching": False, "outlines": True, "twice": False,
         "unfinished": False, "construction": False, "ground": False,
         "ink_texture": False}),
+    "blueprint": ("Blueprint", {
+        "technique": "ink", "hatching": True, "hatch_along": True,
+        "shadows": True, "materials": "none", "outlines": True,
+        "twice": False, "unfinished": False, "construction": True,
+        "ground": False, "paper": "blueprint_grid"}),
 }
 
 

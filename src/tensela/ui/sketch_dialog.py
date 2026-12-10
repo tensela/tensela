@@ -33,13 +33,13 @@ KEY = "sketch/settings"
 class _Drafter(QObject):
     """Draws a sketch in another thread and reports with the image (or the error)."""
 
-    ask = Signal(int, object, object, int, object)
+    ask = Signal(int, object, object, int, object, str)
     ready = Signal(int, object)
     failure = Signal(int, str)
 
-    def draw(self, turn: int, objects, camera, width: int, s: dict) -> None:
+    def draw(self, turn: int, objects, camera, width: int, s: dict, name: str = "") -> None:
         try:
-            layers = croquis.draw(objects, camera, width, s=s)
+            layers = croquis.draw(objects, camera, width, s=s, name=name)
             self.ready.emit(turn, layers)
         except Exception as error:          # noqa: BLE001 (the user is told)
             self.failure.emit(turn, str(error))
@@ -75,6 +75,19 @@ def _shows(rgb, density: float) -> QPixmap:
     return image
 
 
+def with_extension(filepath: str, filter_: str) -> str:
+    """The file with the extension of the format chosen: the one written wins if it is another known one (whoever
+    writes «plan.svg» wants an SVG); else the format's replaces it, or is added."""
+    import re
+    found = re.search(r"\*(\.\w+)", filter_ or "")                # «SVG in layers (*.svg)», in any language
+    wanted = found.group(1).lower() if found else ".png"
+    stem, dot, written = filepath.rpartition(".")
+    written = f".{written.lower()}" if dot else ""
+    if written in (".svg", ".pdf", ".png") and written != wanted:
+        return filepath if written != ".png" else f"{stem}{wanted}"
+    return filepath if written == wanted else filepath + wanted
+
+
 class SketchPanel(QWidget):
     """The content of the Croquis panel (the window puts it in a DockablePanel)."""
 
@@ -101,6 +114,9 @@ class SketchPanel(QWidget):
         self.hand.setRange(0, 100)
         self.hand.setToolTip(tr('0: with a ruler, straight lines. 100: a loose hand, overshooting the corners.'))
         self.shadows = Switch(tr('Cast shadows'))
+        self.title_block = Switch(tr('Title block'))
+        self.title_block.setToolTip(tr('A frame in the corner with the name of the project, the date and «no scale», '
+                                       'as on a sheet of drawings'))
         self.width_image = Segmented([(value, f"{value} px", None) for value, _ in WIDTHS], 2400,
                                 help_texts={2400: 'Recommended'})
         self.state = QLabel("")
@@ -109,7 +125,7 @@ class SketchPanel(QWidget):
 
         settings = QVBoxLayout()
         settings.setSpacing(8)
-        for title, control in (('Style', self.style_name), ("Papel", self.paper)):
+        for title, control in (('Style', self.style_name), ('Paper', self.paper)):
             settings.addWidget(_title(tr(title)))
             settings.addWidget(control)
             settings.addSpacing(4)
@@ -119,6 +135,7 @@ class SketchPanel(QWidget):
             row_hand.addWidget(w, 1 if w is self.hand else 0)
         settings.addLayout(row_hand)
         settings.addWidget(self.shadows)
+        settings.addWidget(self.title_block)
         settings.addSpacing(4)
         settings.addWidget(_title(tr('Width when saving')))
         settings.addWidget(self.width_image)
@@ -157,10 +174,10 @@ class SketchPanel(QWidget):
         self._wait = QTimer(self, singleShot=True, interval=250)   # do not draw at each step of the slider
         self._wait.timeout.connect(self._redraw)
         self.style_name.change.connect(lambda _: self._style_name_changed())
-        for signal in (self.paper.change, self.hand.valueChanged, self.shadows.toggled):
+        for signal in (self.paper.change, self.hand.valueChanged, self.shadows.toggled, self.title_block.toggled):
             signal.connect(lambda *_: self._wait.start())
         for signal in (self.style_name.change, self.paper.change, self.hand.valueChanged, self.shadows.toggled,
-                      self.width_image.change):
+                      self.title_block.toggled, self.width_image.change):
             signal.connect(lambda *_: self._save_settings())
 
     def put_graph_scene(self, objects, camera, name: str = "sketch", folder: str = "") -> None:
@@ -181,7 +198,7 @@ class SketchPanel(QWidget):
         s = dict(self._s)
         s.update(presets.PRESETS[self.style_name.value()][1])
         s.update(preset=self.style_name.value(), paper=self.paper.value(),
-                 hand=self.hand.value(), shadows=self.shadows.isChecked())
+                 hand=self.hand.value(), shadows=self.shadows.isChecked(), title_block=self.title_block.isChecked())
         return presets.clean(s)
 
     def _load_settings(self) -> None:
@@ -190,6 +207,7 @@ class SketchPanel(QWidget):
         self.paper.put(self._s["paper"])
         self.hand.setValue(self._s["hand"])
         self.shadows.setChecked(self._s["shadows"])
+        self.title_block.setChecked(self._s["title_block"])
         self.width_image.put(int(QSettings().value("sketch/width", 2400)))
 
     def _save_settings(self) -> None:
@@ -197,10 +215,16 @@ class SketchPanel(QWidget):
         QSettings().setValue("sketch/width", self.width_image.value())
 
     def _style_name_changed(self) -> None:
-        # Each style brings its shadows; the hand and the paper stay the user's.
+        # Each style brings its shadows; the hand and the paper stay the user's, but the Blueprint brings its blue
+        # paper, and leaving it brings back a light one (dark ink on blue would not be seen).
+        choices = presets.PRESETS[self.style_name.value()][1]
         self.shadows.blockSignals(True)
-        self.shadows.setChecked(presets.PRESETS[self.style_name.value()][1].get("shadows", True))
+        self.shadows.setChecked(choices.get("shadows", True))
         self.shadows.blockSignals(False)
+        if "paper" in choices:
+            self.paper.put(choices["paper"])
+        elif self.paper.value() in paper.DARK:
+            self.paper.put(presets.DEFAULTS["paper"])
         self._wait.start()
 
     # --- Vista previa ----------------------------------------------------------
@@ -210,7 +234,7 @@ class SketchPanel(QWidget):
             return
         self._turn += 1
         self.state.setText(tr('Drawing the preview…'))
-        self._drafter.ask.emit(self._turn, self.objects, self.camera, WIDTH_PREVIEW, self.settings())
+        self._drafter.ask.emit(self._turn, self.objects, self.camera, WIDTH_PREVIEW, self.settings(), self.name)
 
     def _preview_items(self, turn: int, layers) -> None:
         if turn != self._turn:
@@ -235,21 +259,28 @@ class SketchPanel(QWidget):
     def _save(self) -> None:
         if not self.objects:
             return
-        name = f"{self.name} {tr('sketch')}.png"
+        # The name goes without its extension: the format chosen in the dialog gives it (the dialog does not change
+        # the name when the format changes, and would ask about overwriting a file of the other format). So the
+        # dialog does not ask: it is asked here, once the extension is known.
+        name = f"{self.name} {tr('sketch')}"
         suggested = f"{self.folder}/{name}" if self.folder else name
         filepath, filter_ = QFileDialog.getSaveFileName(
             self, tr('Save the sketch'), suggested,
-            tr('PNG image (*.png);;SVG in layers (*.svg);;PDF (*.pdf)'))
+            tr('PNG image (*.png);;SVG in layers (*.svg);;PDF (*.pdf)'),
+            options=QFileDialog.Option.DontConfirmOverwrite)
         if not filepath:
             return
-        extension = {"SVG": ".svg", "PDF": ".pdf"}.get(filter_.split()[0], ".png")
-        if not filepath.lower().endswith((".png", ".svg", ".pdf")):
-            filepath += extension
+        filepath = with_extension(filepath, filter_)
+        if Path(filepath).exists() and QMessageBox.question(
+                self, tr("Croquis"), tr('“{name}” already exists. Replace it?').format(name=Path(filepath).name)
+        ) != QMessageBox.StandardButton.Yes:
+            return
         self.state.setText(tr('Drawing at full size…'))
         self.setCursor(Qt.CursorShape.WaitCursor)
         QApplication.processEvents()
         try:
-            layers = croquis.draw(self.objects, self.camera, self.width_image.value(), s=self.settings())
+            layers = croquis.draw(self.objects, self.camera, self.width_image.value(), s=self.settings(),
+                                  name=self.name)
             ok = export.save(layers, filepath)
         except Exception as error:                  # noqa: BLE001 (the user is told)
             ok, filepath = False, f"{filepath}\n{error}"

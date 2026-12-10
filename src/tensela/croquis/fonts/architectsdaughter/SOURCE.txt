@@ -1,0 +1,10 @@
+Architects Daughter, by Kimberly Geswein, under the SIL Open Font License 1.1 (OFL.txt).
+The lettering of Croquis's title block.
+
+Source: https://github.com/google/fonts/tree/2a0c94b33e35d8fca983a4e50efdf7de50019ce2/ofl/architectsdaughter
+ArchitectsDaughter-Regular.ttf  43352 bytes
+  git blob  d0d88ba0cbf5dcceac4791721becd4d75e64c31f
+  sha256    6159718a08898e34bc1cb7354086141a5f9a70b73e54dbec27ead0d59a697359
+OFL.txt     4362 bytes
+  git blob  06117d9dfe08e8ac9818115cc1898c05a197c27f
+  sha256    0e441ae9f18ad0c294cc5b6ae3974c2db1614cab220598578b1b58c4cc334485

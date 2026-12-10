@@ -18,8 +18,8 @@ import numpy as np
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QMarginsF, QPointF, QRectF, QSizeF, Qt
 from PySide6.QtGui import QColor, QImage, QPageLayout, QPageSize, QPainter, QPdfWriter, QPolygonF
 
-from .drawing import INK, Layers
-from .host import to_qimage
+from .drawing import Layers
+from .host import paint_title, to_qimage
 from .texts import tr
 
 #: The resolution a PDF of a drawing in pixels is laid out at.
@@ -75,10 +75,12 @@ def save_pdf(layers: Layers, path: str, dpi: int = PDF_DPI) -> bool:
     p.drawImage(target, to_qimage(layers.coloured_sheet()))
     p.scale(k, k)
     p.setPen(Qt.NoPen)
+    ink = layers.ink
     for s in layers.strokes:
         a = int(255 * max(0.0, min(1.0, s.opacity)))
-        p.setBrush(QColor(INK[0], INK[1], INK[2], a))
+        p.setBrush(QColor(ink[0], ink[1], ink[2], a))
         p.drawPolygon(QPolygonF([QPointF(float(x), float(y)) for x, y in s.outline]))
+    paint_title(p, layers)
     p.end()
     return True
 

@@ -22,7 +22,17 @@ PAPERS = {
     "tracing": ("Tracing", (236, 240, 240)),
     "grid": ("Squared", (248, 247, 242)),
     "dots": ("Dotted", (248, 247, 242)),
+    "blueprint": ("Blueprint", (24, 66, 128)),
+    "blueprint_grid": ("Blueprint, squared", (24, 66, 128)),
 }
+#: The papers dark enough for a light ink: the white lines of a blueprint.
+DARK = {"blueprint", "blueprint_grid"}
+LIGHT_INK = (236, 242, 250)
+
+
+def ink_for(kind: str, dark_ink) -> tuple:
+    """The colour of the ink on a paper: light on the dark ones, else the usual dark ink."""
+    return LIGHT_INK if kind in DARK else tuple(dark_ink)
 #: Below this width an image of your own is repeated, not stretched.
 TILE_BELOW = 1000
 
@@ -69,17 +79,20 @@ def make(kind: str, width: int, height: int, seed: int = 7,
         tone = 1.0 + 0.015 * _grain(h, w, seed + 1) + 0.025 * cloud
     elif kind == "white":
         tone = 1.0 + 0.015 * _grain(h, w, seed)
+    elif kind in DARK:                            # a cyanotype: an even blue, a little cloudy
+        cloud = _grain(h, w, seed, cell=max(3, w // 24))
+        tone = 1.0 + 0.04 * _grain(h, w, seed + 1) + 0.06 * cloud
     else:
         tone = 1.0 + 0.035 * _grain(h, w, seed)
     sheet = rgb * tone[:, :, None]
-    if kind in ("grid", "dots"):
+    if kind in ("grid", "dots", "blueprint_grid"):
         step = max(6, int(round(h / 36)))         # about 5 mm on an A4
-        ink = np.array((150, 175, 205), dtype=np.float64)
-        if kind == "grid":
+        ink = np.array((150, 175, 205) if kind != "blueprint_grid" else (62, 104, 164), dtype=np.float64)
+        if kind in ("grid", "blueprint_grid"):
             lines = np.zeros((h, w), dtype=bool)
             lines[::step, :] = True
             lines[:, ::step] = True
-            a = 0.35
+            a = 0.35 if kind == "grid" else 0.6
         else:
             lines = np.zeros((h, w), dtype=bool)
             r = max(1, step // 12)

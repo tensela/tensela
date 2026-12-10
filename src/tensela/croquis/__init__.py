@@ -53,11 +53,21 @@ def settings(style_name: str = "colour_marker", **changes) -> dict:
 
 
 def draw(objects, camera: Camera, width: int = 2400, style_name: str = "colour_marker",
-            s: dict | None = None) -> drawing.Layers:
-    """The sketch of the view, as its layers (paper, colour, ink)."""
+            s: dict | None = None, name: str = "") -> drawing.Layers:
+    """The sketch of the view, as its layers (paper, colour, ink). With the title block on (``title_block`` in the
+    settings), `name` goes in it, with today's date and «no scale» (a sketch is not drawn to scale)."""
     _borrow()
     s = s if s is not None else settings(style_name)
     view = SketchView(objects, camera)
     return drawing.render(view, presets.line_style(s), width, marker=presets.marker_style(s),
                           composition=presets.composition(s), paper_kind=s["paper"],
-                          paper_image=s["paper_image"])
+                          paper_image=s["paper_image"], title=title_block(name) if s["title_block"] else None)
+
+
+def title_block(name: str) -> tuple:
+    """What a title block says: the name, today's date and «no scale», in the user's language."""
+    import datetime
+    today = datetime.date.today()
+    spanish = _language() == "es"
+    return (name or ("Croquis" if spanish else "Sketch"),
+            today.strftime("%d/%m/%Y") if spanish else today.isoformat(), "S/E" if spanish else "NTS")

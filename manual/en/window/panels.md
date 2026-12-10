@@ -41,3 +41,9 @@ shows or hides it. **Edit → Open the library folder** opens where they are kep
 
 The 3D view drawn as a freehand architect's sketch: ink, marker, watercolour, hatching. It follows the view as you turn
 it, and **File → Export → Freehand sketch** saves it as PNG, SVG or PDF.
+
+- **Blueprint:** white lines and hatching on blue paper, with or without its grid, as the copies of drawings
+  once were. Leaving it for another style brings back a light paper.
+- **Title block:** a frame in the corner with the name of the project, the date and «NTS» (not to scale: a
+  sketch is not drawn to scale), as on a sheet of drawings. In the SVG it is a layer of its own, with its texts
+  editable.

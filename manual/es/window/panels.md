@@ -42,3 +42,8 @@ mosaico. **Ctrl + Alt + L** la muestra u oculta. **Editar → Abrir la carpeta d
 
 La vista 3D dibujada como un croquis de arquitecto a mano alzada: tinta, marcador, acuarela, rayado (achurado).
 Sigue a la vista cuando la giras, y **Archivo → Exportar → Croquis a mano alzada** lo guarda como PNG, SVG o PDF.
+
+- **Plano azul:** líneas y rayado blancos sobre papel azul, con o sin su cuadrícula, como las copias de planos de
+  antes. Al pasar a otro estilo vuelve un papel claro.
+- **Rótulo:** un recuadro en la esquina con el nombre del proyecto, la fecha y «S/E» (sin escala: un croquis no
+  se dibuja a escala), como en una lámina. En el SVG va en su propia capa, con los textos editables.

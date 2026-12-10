@@ -11,9 +11,11 @@ sun of a shadows panel does not exist yet: the light is always the sketch's «cl
 """
 from __future__ import annotations
 
+from pathlib import Path
 import numpy as np
-from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QBrush, QColor, QImage, QPainter, QPolygonF
+
+from PySide6.QtCore import QRectF, QPointF, Qt
+from PySide6.QtGui import QBrush, QColor, QFont, QFontDatabase, QImage, QPainter, QPen, QPolygonF
 
 from . import drawing, marker, palette, paper, texts
 from .drawing import INK
@@ -75,10 +77,60 @@ def draw_strokes(img: QImage, strokes: list, ink=INK) -> None:
     p.end()
 
 
+#: The lettering of the title block: an architect's hand (Architects Daughter, under the SIL Open Font License).
+LETTERING = Path(__file__).resolve().parent / "fonts" / "architectsdaughter" / "ArchitectsDaughter-Regular.ttf"
+_lettering: list = []
+
+
+def lettering_family() -> str:
+    """The family of the title block's lettering, loaded once (the system's if the file is missing)."""
+    if not _lettering:
+        fid = QFontDatabase.addApplicationFont(str(LETTERING)) if LETTERING.exists() else -1
+        families = QFontDatabase.applicationFontFamilies(fid) if fid >= 0 else []
+        _lettering.append(families[0] if families else "")
+    return _lettering[0]
+
+
+def paint_title(p: QPainter, layers) -> None:
+    """The title block, in the drawing's ink: a frame in the corner with the name above, the date and the scale
+    below (the painter in the sheet's pixels)."""
+    box = layers.title_box()
+    if box is None:
+        return
+    name, date, scale = layers.title
+    x, y, w, h = box["frame"]
+    p.save()
+    p.setRenderHint(QPainter.Antialiasing, True)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(*box["paper"]))
+    p.drawRect(QRectF(x, y, w, h))
+    for s in layers.title_strokes:                 # the lines, by hand
+        alpha = int(255 * max(0.0, min(1.0, s.opacity)))
+        p.setBrush(QColor(*layers.ink, alpha))
+        p.drawPolygon(QPolygonF([QPointF(float(a), float(b)) for a, b in s.outline]))
+    p.setPen(QPen(QColor(*layers.ink)))
+    pad = h * 0.08
+    for text, size, bold, rect in (
+            (name, box["big"], True, QRectF(x + pad, y, w - 2 * pad, box["split"] - y)),
+            (date, box["small"], False, QRectF(x + pad, box["split"], box["divide"] - x - 2 * pad, y + h - box["split"])),
+            (scale, box["small"], False, QRectF(box["divide"] + pad, box["split"], x + w - box["divide"] - 2 * pad,
+                                                y + h - box["split"]))):
+        font = QFont(lettering_family()) if lettering_family() else QFont()
+        font.setPixelSize(max(6, int(size * (1.15 if bold else 1.0))))
+        p.setFont(font)
+        shown = p.fontMetrics().elidedText(text, Qt.ElideRight, int(rect.width()))
+        p.drawText(rect, int(Qt.AlignLeft | Qt.AlignVCenter), shown)
+    p.restore()
+
+
 def layers_image(layers) -> QImage:
     """A drawing's :class:`~croquis.drawing.Layers` as one QImage."""
     img = to_qimage(layers.coloured_sheet())
-    draw_strokes(img, layers.strokes)
+    draw_strokes(img, layers.strokes, layers.ink)
+    if layers.title_box() is not None:
+        p = QPainter(img)
+        paint_title(p, layers)
+        p.end()
     return img
 
 

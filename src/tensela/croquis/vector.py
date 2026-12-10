@@ -80,7 +80,7 @@ def svg_text(layers, encode=None, labels=("Paper", "Colour and shade", "Ink")) -
     Illustrator as groups), paper and fill as pictures, the ink as paths.
     ``labels``: the layers' names, in the user's language."""
     w, h = layers.width, layers.height
-    ink = "#%02x%02x%02x" % INK
+    ink = "#%02x%02x%02x" % tuple(getattr(layers, "ink", INK))
     paper, colour, ink_name = labels
     out = [
         '<?xml version="1.0" encoding="UTF-8" standalone="no"?>',
@@ -109,8 +109,71 @@ def svg_text(layers, encode=None, labels=("Paper", "Colour and shade", "Ink")) -
         op = max(0.0, min(1.0, s.opacity))
         attr = "" if op >= 0.999 else f' fill-opacity="{op:.2f}"'
         out.append(f'    <path d="{_path_d(s.outline)}"{attr}/>')
-    out += ["  </g>", "</svg>", ""]
+    out.append("  </g>")
+    out += _svg_title(layers, ink)
+    out += ["</svg>", ""]
     return "\n".join(out)
+
+
+_LETTERING: list = []
+
+
+def _lettering_path(text: str, x: float, middle: float, size: float, room: float) -> tuple:
+    """`text` in the title block's lettering as one SVG path: starting at `x`, centred on `middle`, `size` pixels
+    high, cut with «…» if it is wider than `room`. Gives (the path, the text shown)."""
+    from pathlib import Path
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.ttLib import TTFont
+    if not _LETTERING:
+        _LETTERING.append(TTFont(Path(__file__).resolve().parent / "fonts" / "architectsdaughter"
+                                 / "ArchitectsDaughter-Regular.ttf"))
+    font = _LETTERING[0]
+    cmap, glyphs, metrics = font.getBestCmap(), font.getGlyphSet(), font["hmtx"].metrics
+    k = size / font["head"].unitsPerEm
+    width = lambda t: sum(metrics[cmap.get(ord(c), ".notdef")][0] for c in t) * k  # noqa: E731
+    shown = text
+    while shown and width(shown) > room:
+        shown = shown[:-1]
+    if shown != text:
+        shown = shown[:-1].rstrip() + "…"
+    baseline = middle + getattr(font["OS/2"], "sCapHeight", 700) * k / 2
+    pen = SVGPathPen(glyphs)
+    advance = 0.0
+    for c in shown:
+        name = cmap.get(ord(c), ".notdef")
+        glyphs[name].draw(TransformPen(pen, (k, 0, 0, -k, x + advance * k, baseline)))
+        advance += metrics[name][0]
+    return pen.getCommands(), shown
+
+
+def _svg_title(layers, ink: str) -> list:
+    """The title block as its own layer: the frame, its lines and the texts (each as outlines, named by its text)."""
+    box = layers.title_box() if hasattr(layers, "title_box") else None
+    if box is None:
+        return []
+    from xml.sax.saxutils import escape
+    name, date, scale = layers.title
+    x, y, w, h = box["frame"]
+    pad = h * 0.08
+
+    def text(t, tx, ty, size, room, bold=False):
+        # The letters as outlines: they look the same in any program, with the font installed or not.
+        size *= 1.15 if bold else 1.0
+        d, label = _lettering_path(t, tx, ty, size, room)
+        return f'    <path d="{d}" fill="{ink}" inkscape:label="{escape(label, {chr(34): "&quot;"})}"/>'
+    return [
+        '  <g id="title" inkscape:groupmode="layer" inkscape:label="Title block">',
+        f'    <rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" '
+        f'fill="#%02x%02x%02x"/>' % box["paper"],
+        *(f'    <path d="{_path_d(s.outline)}" fill="{ink}"'
+          + ("" if s.opacity >= 0.999 else f' fill-opacity="{max(0.0, s.opacity):.2f}"') + '/>'
+          for s in getattr(layers, "title_strokes", [])),
+        text(name, x + pad, (y + box["split"]) / 2, box["big"], w - 2 * pad, True),
+        text(date, x + pad, (box["split"] + y + h) / 2, box["small"], box["divide"] - x - 2 * pad),
+        text(scale, box["divide"] + pad, (box["split"] + y + h) / 2, box["small"], x + w - box["divide"] - 2 * pad),
+        "  </g>",
+    ]
 
 
 # ---- PDF -------------------------------------------------------------------
@@ -136,7 +199,7 @@ def pdf_bytes(layers, dpi: int = 300, encode=None, title: str = "Croquis") -> by
     # One graphics state per opacity used (to the hundredth).
     alphas = sorted({round(max(0.0, min(1.0, s.opacity)), 2) for s in layers.strokes})
     gs_name = {a: f"/G{i}" for i, a in enumerate(alphas)}
-    r, g, b = (c / 255.0 for c in INK)
+    r, g, b = (c / 255.0 for c in getattr(layers, "ink", INK))
     ops = [f"q {pw:.3f} 0 0 {ph:.3f} 0 0 cm /Im0 Do Q",
            # Pixels, y down → points, y up.
            f"q {k:.6f} 0 0 {-k:.6f} 0 {ph:.3f} cm {r:.4f} {g:.4f} {b:.4f} rg"]

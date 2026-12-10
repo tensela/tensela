@@ -40,6 +40,8 @@ THIRD_PARTY = [
     ("fontTools", "MIT", "https://github.com/fonttools/fonttools"),
     ("Inter (font)", "SIL Open Font License 1.1", "https://rsms.me/inter/"),
     ("JetBrains Mono (font)", "SIL Open Font License 1.1", "https://www.jetbrains.com/lp/mono/"),
+    ("Architects Daughter (font)", "SIL Open Font License 1.1",
+     "https://fonts.google.com/specimen/Architects+Daughter"),
 ]
 
 
