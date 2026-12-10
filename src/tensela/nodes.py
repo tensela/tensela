@@ -36,6 +36,7 @@ from . import climate as cli
 from . import daylight as day
 from . import geodesics as geod
 from . import hypar as hyp
+from . import weave as wv
 from . import planarize as pln
 from . import plates as pla
 from . import mesh_tools
@@ -2182,6 +2183,28 @@ _register(NodeType(
     'to cut, its fold and its longest edge.',
     ("Hypar", "Paraboloide hiperbólico", "Hyperbolic paraboloid", "Silla de montar", "Origami", "Plegado", "Fold",
      "Papel plegado", "Folded panel", "Panel plegado", "Superficie reglada"),
+))
+
+_register(NodeType(
+    'Weave', 'Surfaces',
+    (Input('shape', None, help='faces to weave across: a Grid (squares, triangles, hexagons), a Voronoi, a mesh, a box'),
+     Input('lift', 0.0, single=True, help='how far a strand rises over the face at a crossing (and sinks under '
+                                          'it), in m (0: by itself, a little of the edge)'),
+     Input('bend', 0.0, single=True, help='0: each strand straight from edge to edge (a plain weave) · up to 1: '
+                                          'curved round the corner of each face (the loops of a knot)'),
+     Input('width', 0.0, single=True, help='of each ribbon, in m (0: by itself, a share of the cell)'),
+     Input('show', 'ribbons', single=True, options=wv.SHOW,
+           help='ribbons: each strand as a flat strip lying on the shape, as the cane of a basket · strands: their '
+                'curves, for a Pipe or a cable · flat strands: on the faces, without going over and under · '
+                'crossings: the points where two strands cross')),
+    'woven',
+    lambda shape, lift, bend, width, show, name: wv.weave(shape, lift, bend, width, show, name),
+    'Weaves strands across the faces of a shape, going over and under in turns, as a woven cloth or a basket: two '
+    'strands cross over the middle of each edge, one above and one below. On squares, a plain weave on the '
+    'diagonal; on triangles, three families of strands; on a closed shape, rings that never end.',
+    ("Weave", "Entrelazar", "Tejer", "Tejido", "Woven", "Basket", "Canasto", "Cesta", "Mimbre", "Wicker", "Trama",
+     "Urdimbre", "Kagome", "Kirigami", "Ribbons", "Cintas", "Over under", "Arriba abajo", "Textile", "Tela",
+     "Celosía tejida", "Mesh weave"),
 ))
 
 _register(NodeType(

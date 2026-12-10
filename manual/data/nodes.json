@@ -8120,6 +8120,96 @@
      ]
     },
     {
+     "en": "Weave",
+     "es": "Entrelazar",
+     "slug": "weave",
+     "help_en": "Weaves strands across the faces of a shape, going over and under in turns, as a woven cloth or a basket",
+     "help_es": "Teje tiras sobre las caras de una forma, que pasan por arriba y por abajo por turnos, como una tela o un canasto",
+     "about_en": "Weaves strands across the faces of a shape, going over and under in turns, as a woven cloth or a basket: two strands cross over the middle of each edge, one above and one below. On squares, a plain weave on the diagonal; on triangles, three families of strands; on a closed shape, rings that never end.",
+     "about_es": "Teje tiras sobre las caras de una forma, que pasan por arriba y por abajo por turnos, como una tela o un canasto: dos tiras se cruzan en el medio de cada lado, una arriba y otra abajo. Sobre cuadrados, un tejido simple en diagonal; sobre triángulos, tres familias de tiras; sobre una forma cerrada, anillos que no terminan.",
+     "image": true,
+     "output_en": "woven",
+     "output_es": "entrelazado",
+     "inputs": [
+      {
+       "en": "shape",
+       "es": "forma",
+       "value_en": "",
+       "value_es": "",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "faces to weave across: a Grid (squares, triangles, hexagons), a Voronoi, a mesh, a box",
+       "help_es": "caras sobre las que se teje: una Retícula (cuadrados, triángulos, hexágonos), un Voronoi, una malla, una caja",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "lift",
+       "es": "elevación",
+       "value_en": "0",
+       "value_es": "0",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "how far a strand rises over the face at a crossing (and sinks under it), in m (0: by itself, a little of the edge)",
+       "help_es": "cuánto sube una tira sobre la cara en un cruce (y baja por debajo), en m (0: sola, un poco del lado)",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "bend",
+       "es": "curvatura",
+       "value_en": "0",
+       "value_es": "0",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "0: each strand straight from edge to edge (a plain weave) · up to 1: curved round the corner of each face (the loops of a knot)",
+       "help_es": "0: cada tira recta de lado a lado (un tejido simple) · hasta 1: curvada alrededor de la esquina de cada cara (los lazos de un nudo)",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "width",
+       "es": "ancho",
+       "value_en": "0",
+       "value_es": "0",
+       "required": false,
+       "options_en": [],
+       "options_es": [],
+       "help_en": "of each ribbon, in m (0: by itself, a share of the cell)",
+       "help_es": "de cada cinta, en m (0: sola, una parte de la celda)",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "show",
+       "es": "mostrar",
+       "value_en": "ribbons",
+       "value_es": "cintas",
+       "required": false,
+       "options_en": [
+        "ribbons",
+        "strands",
+        "flat strands",
+        "crossings"
+       ],
+       "options_es": [
+        "cintas",
+        "tiras",
+        "tiras planas",
+        "cruces"
+       ],
+       "help_en": "ribbons: each strand as a flat strip lying on the shape, as the cane of a basket · strands: their curves, for a Pipe or a cable · flat strands: on the faces, without going over and under · crossings: the points where two strands cross",
+       "help_es": "cintas: cada tira como una banda plana sobre la forma, como el junco de un canasto · tiras: sus curvas, para un Tubo o un cable · tiras planas: sobre las caras, sin pasar por arriba y por abajo · cruces: los puntos donde se cruzan dos tiras",
+       "advanced": false,
+       "from": []
+      }
+     ],
+     "goes": []
+    },
+    {
      "en": "Diagrid",
      "es": "Diagrid",
      "slug": "diagrid",

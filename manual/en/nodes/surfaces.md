@@ -557,6 +557,36 @@ saddle of straight lines, like paper folded along a diagonal.
 - **A ceiling that waves:** the **lift** from an **Attractor**, so the panels fold more near a point.
 - The *flat piece* goes to **Lay flat** to cut it; the *fold* is the line to score.
 
+### Weave
+
+![Weave](/images/manual/nodes/weave.png)
+
+**What for.** To weave strands over and under across the cells of a shape, as a cloth or a basket: a woven facade, a
+basket pavilion, a ceiling of ribbons, a lamp.
+
+**How.** Connect cells to **shape**: a **Grid** (on a rectangle or on a curved surface), a **Voronoi**, a mesh, a
+**Box**. With nothing else, you get ribbons.
+
+**What it does.**
+
+| Input | What it means |
+|---|---|
+| **shape** | the faces to weave across: a Grid (squares, triangles, hexagons), a Voronoi, a mesh |
+| **lift** | how far a strand rises over the face at a crossing (and sinks under it), in metres; 0: by itself |
+| **bend** | 0: each strand straight from edge to edge; up to 1: curved round each corner, like the loops of a knot |
+| **width** | of each ribbon, in metres; 0: by itself |
+| **show** | the *ribbons*, the *strands* as curves, the *flat strands* (without going over and under) or the *crossings* |
+
+Two strands cross over the middle of each edge, one above and one below, and along a strand they always take turns:
+over, under, over. That is what holds a cloth together.
+
+**Tips.**
+- **The pattern comes from the cells:** squares give a plain weave on the diagonal; triangles, three families of
+  strands (the triaxial weave of a basket); hexagons, a looser one.
+- **On a closed shape the strands never end:** a woven Box gives four rings, and a Sphere a woven ball.
+- **Round strands:** *strands* to a **Pipe**, for a cable or a rod.
+- **More loops, less cloth:** raise the **bend** little by little.
+
 ### Ribs
 
 ![Ribs](/images/manual/nodes/ribs.png)

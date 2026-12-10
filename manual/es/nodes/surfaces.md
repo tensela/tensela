@@ -570,6 +570,37 @@ una silla de rectas, como un papel doblado por una diagonal.
   punto.
 - La *pieza desplegada* va a **Acostar en planchas** para cortarla; el *pliegue* es la línea para marcar.
 
+### Entrelazar
+
+![Entrelazar](/images/manual/nodes/weave.png)
+
+**Para qué.** Para tejer tiras que pasan por arriba y por abajo sobre las celdas de una forma, como una tela o un
+canasto: una fachada tejida, un pabellón de canasto, un cielorraso de cintas, una lámpara.
+
+**Cómo.** Conecta celdas a **forma**: una **Retícula** (sobre un rectángulo o sobre una superficie curva), un
+**Voronoi**, una malla, una **Caja**. Sin tocar nada más, salen cintas.
+
+**Qué hace.**
+
+| Entrada | Qué quiere decir |
+|---|---|
+| **forma** | las caras sobre las que se teje: una Retícula (cuadrados, triángulos, hexágonos), un Voronoi, una malla |
+| **elevación** | cuánto sube una tira sobre la cara en un cruce (y baja por debajo), en metros; 0: sola |
+| **curvatura** | 0: cada tira recta de lado a lado; hasta 1: curvada alrededor de cada esquina, como los lazos de un nudo |
+| **ancho** | de cada cinta, en metros; 0: solo |
+| **mostrar** | las *cintas*, las *tiras* como curvas, las *tiras planas* (sin pasar por arriba y por abajo) o los *cruces* |
+
+En el medio de cada lado se cruzan dos tiras, una arriba y otra abajo, y a lo largo de una tira siempre se turnan:
+arriba, abajo, arriba. Eso es lo que sostiene una tela.
+
+**Trucos.**
+- **El dibujo sale de las celdas:** los cuadrados dan un tejido simple en diagonal; los triángulos, tres familias de
+  tiras (el tejido triaxial de un canasto); los hexágonos, uno más abierto.
+- **Sobre una forma cerrada las tiras no terminan:** una Caja tejida da cuatro anillos, y una Esfera, una pelota
+  tejida.
+- **Tiras redondas:** las *tiras* a un **Tubo**, para un cable o una varilla.
+- **Más lazos, menos tela:** sube la **curvatura** de a poco.
+
 ### Costillas
 
 ![Costillas](/images/manual/nodes/ribs.png)
