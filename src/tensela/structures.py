@@ -181,15 +181,36 @@ def _ring(r, u, v, closed: bool, curves: bool, axis: int) -> np.ndarray:
 
 
 WHAT_MESH_SPACE = ('all members', 'top chord', 'bottom chord', 'diagonals', 'top crossings',
-                      'bottom crossings')
+                      'bottom crossings', 'all crossings', 'distinct lengths')
+#: The patterns of a space frame: how the top chord is divided and where the bottom joints go.
+PATTERNS_SPACE = ('square on offset square', 'square on diagonal', 'triangle on triangle', 'triangle on hexagon')
 
 
 def mesh_space(surface: Data, divisions_u=8, divisions_v=6, truss_depth=1.0, what: str = 'all members',
-                   name: str | None = None) -> Data:
+                   name: str | None = None, pattern: str = 'square on offset square') -> Data:
     """A space frame on a surface: the **top chord** is a grid of `divisions_u` × `divisions_v` modules on the
     surface; the **bottom** one, another grid shifted half a module (through the centres) and lowered by `truss_depth`
     along the normal (towards the back of the face; with a negative depth, to the other side); the **diagonals** join
-    each bottom joint with the four corners of its module: square-based pyramids."""
+    each bottom joint with the four corners of its module: square-based pyramids.
+
+    The other patterns: **square on diagonal** (a bottom joint in every other module, the bottom chord on the
+    diagonal: fewer members), **triangle on triangle** (the top chord in triangles, a bottom joint under every other
+    one: tetrahedra) and **triangle on hexagon** (a bottom joint under every triangle: the bottom chord in hexagons).
+    `what` also gives **all crossings** (the joints, for the nodes: a Sphere on them) and the **distinct lengths** of
+    the members (to the thousandth: how many kinds of member are made)."""
+    if pattern not in PATTERNS_SPACE:
+        raise ShapeError(tr('«pattern» can be: {options}.').format(options=", ".join(tr(q) for q in PATTERNS_SPACE)))
+    if what in ('all crossings', 'distinct lengths'):
+        if what == 'all crossings':
+            top = mesh_space(surface, divisions_u, divisions_v, truss_depth, 'top crossings', None, pattern)
+            bottom = mesh_space(surface, divisions_u, divisions_v, truss_depth, 'bottom crossings', None, pattern)
+            return Data(np.concatenate([top.values, bottom.values]), ("joint",), name, kind=POINT)
+        members = np.asarray(mesh_space(surface, divisions_u, divisions_v, truss_depth, 'all members', None,
+                                        pattern).values, float)
+        lengths = np.unique(np.round(np.linalg.norm(members[:, 1] - members[:, 0], axis=-1), 3))
+        return Data(lengths, ("length",), name)
+    if pattern != 'square on offset square':
+        return _space_pattern(surface, divisions_u, divisions_v, truss_depth, what, name, pattern)
     r, f, c = _grid_of(surface)
     if r.ndim > 3:
         raise ShapeError(tr('The space frame goes on a single surface.'))
@@ -244,6 +265,138 @@ def mesh_space(surface: Data, divisions_u=8, divisions_v=6, truss_depth=1.0, wha
         upper, lower = unique(upper), unique(lower)
     members = {'top chord': upper, 'bottom chord': lower, 'diagonals': diagonals,
               'all members': upper + lower + diagonals}[what]
+    if not members:
+        raise ShapeError(tr('With a single module there is no bottom chord: raise the divisions.'))
+    return Data(np.array(members, float), ("member",), name, kind=CURVE)
+
+
+def _space_pattern(surface: Data, divisions_u, divisions_v, truss_depth, what: str, name, pattern: str) -> Data:
+    """The space frames other than square on offset square: the joints are laid out in the (u, v) of the surface,
+    as fractions, with the members as pairs of joints; then they are put on the surface (the bottom ones lowered
+    along the normal) and the joints that fall on the same place (the seam of a closed surface, a pole) are joined."""
+    r, f, c = _grid_of(surface)
+    if r.ndim > 3:
+        raise ShapeError(tr('The space frame goes on a single surface.'))
+    nu, nv = integer(divisions_u), integer(divisions_v)
+    if nu < 1 or nv < 1:
+        raise ShapeError(tr('At least 1 module is needed in each direction.'))
+    depth = float(np.asarray(getattr(truss_depth, "values", truss_depth), float).ravel()[0])
+    cu, cv = _closed_in(r, 0), _closed_in(r, 1)
+    _require_size_({"joint": (2 * nu + 2) * (nv + 1) * 3}, tr('The space frame'))
+    top, upper, below, lower, diagonals = [], [], [], [], []     # fractions; pairs of indices
+
+    if pattern == 'square on diagonal':
+        ia, ja = nu if cu else nu + 1, nv if cv else nv + 1
+        index = {}
+        for i in range(ia):
+            for j in range(ja):
+                index[i, j] = len(top)
+                top.append((i / nu, j / nv))
+
+        def corner(i, j):
+            return index.get((i % ia if cu else i, j % ja if cv else j))
+        for (i, j), k in index.items():
+            for di, dj in ((1, 0), (0, 1)):
+                other = corner(i + di, j + dj)
+                if other is not None and other != k:
+                    upper.append((k, other))
+        bottom = {}
+        for i in range(nu):
+            for j in range(nv):
+                if (i + j) % 2 == 0:
+                    bottom[i, j] = len(below)
+                    below.append(((i + 0.5) / nu, (j + 0.5) / nv))
+                    for di, dj in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                        diagonals.append((bottom[i, j], corner(i + di, j + dj)))
+        for (i, j), k in bottom.items():
+            for dj in (1, -1):
+                other = bottom.get(((i + 1) % nu if cu else i + 1, (j + dj) % nv if cv else j + dj))
+                if other is not None and other != k:
+                    lower.append((k, other))
+    else:
+        # The top chord in triangles: rows along u, every other one shifted half a module (with its two ends on the
+        # edge, when it is open), sewn to the next row in triangles.
+        rows = []
+        for j in range(nv if cv else nv + 1):
+            us = [(i + 0.5 * (j % 2)) / nu for i in range(nu if cu or j % 2 else nu + 1)]
+            if j % 2 and not cu:
+                us = [0.0] + us + [1.0]
+            row = []
+            for u in us:
+                row.append((len(top), u))
+                top.append((u, j / nv))
+            if cu:
+                row.append((row[0][0], row[0][1] + 1.0))      # once round: the first again
+            rows.append(row)
+        pairs = list(zip(rows, rows[1:])) + ([(rows[-1], rows[0])] if cv else [])
+        triangles = []                         # (a, b, c, up: two corners on the lower row)
+        for a_row, b_row in pairs:
+            a = b = 0
+            while a < len(a_row) - 1 or b < len(b_row) - 1:
+                step_a = b >= len(b_row) - 1 or (a < len(a_row) - 1 and a_row[a + 1][1] <= b_row[b + 1][1])
+                if step_a:
+                    triangles.append((a_row[a][0], a_row[a + 1][0], b_row[b][0], True))
+                    a += 1
+                else:
+                    triangles.append((a_row[a][0], b_row[b + 1][0], b_row[b][0], False))
+                    b += 1
+        uv = np.array(top)
+        edges = {}
+        for t, (p, q, w, _) in enumerate(triangles):
+            for e in ((p, q), (q, w), (w, p)):
+                edges.setdefault(frozenset(e), []).append(t)
+        upper = [tuple(e) for e in edges if len(e) == 2]
+
+        def centre(t):                         # the fractions of a triangle's centre (across the seam: unwrapped)
+            corners = uv[list(triangles[t][:3])].copy()
+            for axis, closed in ((0, cu), (1, cv)):
+                if closed and np.ptp(corners[:, axis]) > 0.5:
+                    corners[corners[:, axis] < 0.5, axis] += 1.0
+            return tuple(np.mean(corners, axis=0) % 1.0 if (cu or cv) else np.mean(corners, axis=0))
+        chosen = [t for t, tri in enumerate(triangles) if pattern == 'triangle on hexagon' or tri[3]]
+        joint = {}
+        for t in chosen:
+            joint[t] = len(below)
+            below.append(centre(t))
+            diagonals += [(joint[t], k) for k in triangles[t][:3]]
+        if pattern == 'triangle on hexagon':  # the centres of two triangles side by side: a hexagon's side
+            lower = [tuple(joint[t] for t in ts) for ts in edges.values() if len(ts) == 2]
+        else:                                  # around each triangle pointing down, the three pointing up
+            for t, tri in enumerate(triangles):
+                if tri[3]:
+                    continue
+                around = [x for e in ((tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0]))
+                          for x in edges.get(frozenset(e), []) if x != t and x in joint]
+                lower += [(joint[a], joint[b]) for n, a in enumerate(around) for b in around[n + 1:]]
+
+    uv_top, uv_below = np.array(top, float).reshape(-1, 2), np.array(below, float).reshape(-1, 2)
+    above = _bilinear(r, uv_top[:, 0], uv_top[:, 1])
+    n = _bilinear(_grid_normals(r), uv_below[:, 0], uv_below[:, 1])
+    n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-12)
+    under = _bilinear(r, uv_below[:, 0], uv_below[:, 1]) - depth * n
+    # The joints on the same place, one (a seam, a pole); members of no length, or repeated, out.
+    points = np.concatenate([above, under]) if len(under) else above
+    size_ = float(np.ptp(points, axis=0).max()) or 1.0
+    _, same = np.unique(np.round(points / (size_ * 1e-7)).astype(np.int64), axis=0, return_inverse=True)
+    same = same.ravel()
+    off = len(above)
+
+    def kept(pairs, shift_a, shift_b):
+        seen, out = set(), []
+        for a, b in pairs:
+            ka, kb = same[a + shift_a], same[b + shift_b]
+            if ka != kb and frozenset((ka, kb)) not in seen:
+                seen.add(frozenset((ka, kb)))
+                out.append((points[a + shift_a], points[b + shift_b]))
+        return out
+    if what in ('top crossings', 'bottom crossings'):
+        chosen_points = above if what == 'top crossings' else under
+        shift = 0 if what == 'top crossings' else off
+        _, first = np.unique(same[shift:shift + len(chosen_points)], return_index=True)
+        return Data(chosen_points[np.sort(first)].reshape(-1, 3), ("joint",), name, kind=POINT)
+    upper_, lower_, diagonals_ = kept(upper, 0, 0), kept(lower, off, off), kept(diagonals, off, 0)
+    members = {'top chord': upper_, 'bottom chord': lower_, 'diagonals': diagonals_,
+              'all members': upper_ + lower_ + diagonals_}[what]
     if not members:
         raise ShapeError(tr('With a single module there is no bottom chord: raise the divisions.'))
     return Data(np.array(members, float), ("member",), name, kind=CURVE)

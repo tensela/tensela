@@ -191,7 +191,7 @@ class Layers:
     drawing sits at ``origin`` on the sheet, ``size`` big (a page format
     leaves a margin round it)."""
 
-    def __init__(self, sheet, fill, strokes, origin, size, ink=INK, title=None) -> None:
+    def __init__(self, sheet, fill, strokes, origin, size, ink=INK, title=None, title_lift=0.0, title_scale=1.0) -> None:
         self.sheet = sheet
         self.fill = fill
         self.strokes = strokes
@@ -200,6 +200,8 @@ class Layers:
         self.ink = tuple(ink)          # light on a dark paper (a blueprint)
         self.title = title             # the title block's (name, date, scale), or None
         self.title_strokes = []        # its frame and lines, drawn by hand as the drawing's lines are
+        self.title_lift = title_lift   # pixels it goes up from its corner (a video: over the phone's buttons)
+        self.title_scale = title_scale # how big it is (a video on a phone: bigger)
 
     def title_box(self) -> dict | None:
         """Where the title block goes, in the sheet's pixels: its frame (x, y, w, h) in the corner down on the
@@ -208,10 +210,10 @@ class Layers:
         if not self.title:
             return None
         W, H = self.width, self.height
-        h = max(48.0, 0.11 * min(W, H))
-        w = min(W * 0.42, h * 4.2)
+        h = max(48.0, 0.11 * min(W, H)) * self.title_scale
+        w = min(W * min(0.9, 0.42 * self.title_scale), h * 4.2)
         margin = 0.035 * min(W, H)
-        x, y = W - margin - w, H - margin - h
+        x, y = W - margin - w, H - margin - h - self.title_lift
         under = self.coloured_sheet()[int(y):int(y + h), int(x):int(x + w)].reshape(-1, 3)
         return {"frame": (x, y, w, h), "split": y + h * 0.58, "divide": x + w * 0.6,
                 "line": max(1.5, h / 40), "big": h * 0.30, "small": h * 0.19,
@@ -253,7 +255,8 @@ def render(viewport, style: st.LineStyle, width: int, view: View | None = None,
            marker: mk.MarkerStyle | None = None,
            composition: cp.Composition | None = None,
            paper_kind: str = "cream", paper_image: str = "",
-           page: tuple | None = None, title=None) -> Layers:
+           page: tuple | None = None, title=None, title_lift: float = 0.0,
+           title_scale: float = 1.0) -> Layers:
     """The current view as a freehand drawing, as its :class:`Layers`:
     ``width`` pixels wide (the height follows the view), on a sheet that
     size, or centred on a ``page`` = (width, height) sheet. Paper, the fill
@@ -295,7 +298,8 @@ def render(viewport, style: st.LineStyle, width: int, view: View | None = None,
     if ox or oy:
         shift = np.array([ox, oy], dtype=np.float64)
         strokes = [st.Stroke(s.outline + shift, s.opacity) for s in strokes]
-    layers = Layers(sheet, fill, strokes, (ox, oy), (width, height), pp.ink_for(paper_kind, INK), title)
+    layers = Layers(sheet, fill, strokes, (ox, oy), (width, height), pp.ink_for(paper_kind, INK), title,
+                    title_lift, title_scale)
     box = layers.title_box()
     if box is not None:                  # the title block's lines, with the same hand as the drawing's
         x, y, w, h = box["frame"]

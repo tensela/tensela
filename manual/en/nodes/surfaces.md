@@ -492,9 +492,11 @@ net, to cut and fold.
 ![Space frame](/images/manual/nodes/space-frame.png)
 
 **What for.** A two-layer structure on a surface: the top chord on it, the bottom one shifted half a module and
-lowered, and diagonals joining them in pyramids.
+lowered, and diagonals joining them in pyramids. Four patterns, from the classic square one to tetrahedra and
+hexagons.
 
-**How.** Connect the surface, write the **divisions** and the **truss depth**. With **Pipe**, the members.
+**How.** Connect the surface, write the **divisions** and the **truss depth**, and choose the **pattern**. With
+**Pipe**, the members.
 
 **What it does.**
 
@@ -503,10 +505,15 @@ lowered, and diagonals joining them in pyramids.
 | **surface** | a roof, a vault, a tower |
 | **divisions u**, **divisions v** | modules along each direction |
 | **truss depth** | the distance between the two chords (negative: to the other side) |
-| **what** | all members, one chord, the diagonals, or the crossings above or below |
+| **what** | all members, one chord, the diagonals, the crossings (above, below or all), or the distinct lengths |
+| **pattern** | *square on offset square*: square pyramids, the most usual; *square on diagonal*: a pyramid in every other module, with the bottom chord on the diagonal (fewer members and joints); *triangle on triangle*: tetrahedra, the stiffest; *triangle on hexagon*: a joint under every triangle, the bottom chord in hexagons |
 
 **Tips.**
-- **Balls at the nodes:** the *top crossings* and *bottom crossings* into a **Sphere** as **centre**.
+- **The nodes:** *all crossings* into a **Sphere** as **centre**: the balls where the members meet.
+- **How many kinds of member:** *distinct lengths* gives each length once (to the thousandth). On a flat roof the
+  square patterns give two or three; on a curved one, many more. To have fewer, divide so the modules come out
+  even, or flatten the curve.
+- **Is it strong enough:** the members into **Bar analysis**.
 
 ### Chebyshev net
 

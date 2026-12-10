@@ -6,7 +6,7 @@ import pytest
 
 from tensela import geometry as G
 from tensela.data import Data, ShapeError
-from tensela.structures import diagrid, mesh_space, chebyshev_net
+from tensela.structures import PATTERNS_SPACE, chebyshev_net, diagrid, mesh_space
 from tensela.graph import Graph
 from tensela.surfaces import revolve, surface_nurbs
 
@@ -258,3 +258,41 @@ def test_diagrid_in_two_layers():
         assert (np.sign(moved) == np.sign(moved[:, :1])).all()        # each member whole in its layer
     assert np.array_equal(diagrid(tower(), 12, 8, 'crossings', separation=0.4).values,
                           diagrid(tower(), 12, 8, 'crossings').values)
+
+
+@pytest.mark.parametrize("pattern", PATTERNS_SPACE)
+def test_every_space_frame_pattern_closes_round_a_tower_without_repeating(pattern):
+    for q in ('top chord', 'bottom chord', 'diagonals', 'all members'):
+        m = mesh_space(tower(), 12, 8, 1.0, q, None, pattern)
+        assert len(m.values) and len(pairs(m)) == len(m.values)        # no member twice at the seam
+        lengths = np.linalg.norm(m.values[:, 1] - m.values[:, 0], axis=1)
+        assert lengths.min() > 0.5                                     # none of no length
+    below = mesh_space(tower(), 12, 8, 1.0, 'bottom crossings', None, pattern).values
+    assert np.allclose(np.linalg.norm(below[:, :2], axis=1), 9, atol=0.1)     # all inside
+
+
+def test_square_on_diagonal_has_a_pyramid_in_every_other_module():
+    m = lambda q: mesh_space(plane(), 4, 2, 1.5, q, None, 'square on diagonal')
+    assert len(m('bottom crossings').values) == 4                       # 8 modules, half
+    assert m('diagonals').shape == "barra 16"
+    assert m('bottom chord').shape == "barra 3"                         # on the diagonal, between neighbours
+    d = m('bottom chord').values
+    assert np.allclose(np.linalg.norm(d[:, 1] - d[:, 0], axis=1), np.hypot(3, 4.5))    # modules of 3 × 4.5
+
+
+def test_triangle_on_triangle_makes_tetrahedra_and_on_hexagon_hexagons():
+    flat = plane(9, 7, 1.0)
+    tetra = mesh_space(flat, 8, 6, 0.8, 'diagonals', None, 'triangle on triangle')
+    hexa = mesh_space(flat, 8, 6, 0.8, 'diagonals', None, 'triangle on hexagon')
+    top = mesh_space(flat, 8, 6, 0.8, 'top chord', None, 'triangle on triangle')
+    assert len(tetra.values) % 3 == 0 and len(hexa.values) % 3 == 0     # 3 legs to each bottom joint
+    assert len(hexa.values) > 1.8 * len(tetra.values)                   # under every triangle, not every other one
+    assert np.allclose(top.values[..., 2], 0)                           # the top chord on the surface
+
+
+def test_the_crossings_and_the_distinct_lengths():
+    every = mesh_space(plane(), 4, 3, 1.5, 'all crossings')
+    assert every.shape == "nudo 32"                                      # 20 above, 12 below
+    assert np.allclose(mesh_space(plane(), 4, 3, 1.5, 'distinct lengths').values, [2.598, 3.0])
+    with pytest.raises(ShapeError):
+        mesh_space(plane(), 4, 3, 1.5, pattern='hexagonal')

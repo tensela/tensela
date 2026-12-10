@@ -2612,14 +2612,20 @@ _register(NodeType(
      Input('truss_depth', 1.0, single=True, help='the distance between the two chords, along the normal (towards the '
                                              'back of the face; negative, to the other side)'),
      Input('what', 'all members', single=True, options=est.WHAT_MESH_SPACE,
-             help='the members (all, one chord, or the diagonals) or the top or bottom crossings')),
+             help='the members (all, one chord, or the diagonals), the crossings (the joints: a Sphere on them '
+                  'gives the nodes) or the distinct lengths of the members (how many kinds are made)'),
+     Input('pattern', 'square on offset square', single=True, options=est.PATTERNS_SPACE,
+             help='square on offset square: square pyramids; square on diagonal: a pyramid in every other module, '
+                  'fewer members; triangle on triangle: tetrahedra; triangle on hexagon: the bottom chord in '
+                  'hexagons')),
     'space frame',
-    lambda surface, divisions_u, divisions_v, truss_depth, what, name: est.mesh_space(
-        surface, divisions_u, divisions_v, truss_depth, what, name),
+    lambda surface, divisions_u, divisions_v, truss_depth, what, pattern, name: est.mesh_space(
+        surface, divisions_u, divisions_v, truss_depth, what, name, pattern),
     'A two-layer structure of members on a surface: the top chord on the surface, the bottom one shifted half a '
     'module and lowered by the depth, and diagonals joining them in pyramids. With Pipe, the members.',
     ("Space frame", "Spaceframe", "Malla espacial", "Estructura espacial", "Celosía espacial", "Estéreo estructura",
-     "Mero", "Cordón superior", "Cordón inferior", "Pirámides", "Dos capas"),
+     "Mero", "Cordón superior", "Cordón inferior", "Pirámides", "Dos capas", "Tetraedros", "Estereocelosía",
+     "Nudos", "Largos"),
 ))
 
 _register(NodeType(

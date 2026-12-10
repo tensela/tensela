@@ -53,7 +53,8 @@ def settings(style_name: str = "colour_marker", **changes) -> dict:
 
 
 def draw(objects, camera: Camera, width: int = 2400, style_name: str = "colour_marker",
-            s: dict | None = None, name: str = "") -> drawing.Layers:
+            s: dict | None = None, name: str = "", title_lift: float = 0.0,
+            title_scale: float = 1.0) -> drawing.Layers:
     """The sketch of the view, as its layers (paper, colour, ink). With the title block on (``title_block`` in the
     settings), `name` goes in it, with today's date and «no scale» (a sketch is not drawn to scale)."""
     _borrow()
@@ -61,7 +62,8 @@ def draw(objects, camera: Camera, width: int = 2400, style_name: str = "colour_m
     view = SketchView(objects, camera)
     return drawing.render(view, presets.line_style(s), width, marker=presets.marker_style(s),
                           composition=presets.composition(s), paper_kind=s["paper"],
-                          paper_image=s["paper_image"], title=title_block(name) if s["title_block"] else None)
+                          paper_image=s["paper_image"], title=title_block(name) if s["title_block"] else None,
+                          title_lift=title_lift, title_scale=title_scale)
 
 
 def title_block(name: str) -> tuple:

@@ -503,9 +503,11 @@ arriba.
 ![Malla espacial](/images/manual/nodes/space-frame.png)
 
 **Para qué.** Una estructura de dos capas sobre una superficie: el cordón superior sobre ella, el inferior corrido
-medio módulo y bajado, y diagonales que los unen en pirámides.
+medio módulo y bajado, y diagonales que los unen en pirámides. Cuatro patrones, de la cuadrada clásica a los
+tetraedros y los hexágonos.
 
-**Cómo.** Conecta la superficie, escribe las **divisiones** y el **canto**. Con **Tubo**, las barras.
+**Cómo.** Conecta la superficie, escribe las **divisiones** y el **canto**, y elige el **patrón**. Con **Tubo**, las
+barras.
 
 **Qué hace.**
 
@@ -514,10 +516,15 @@ medio módulo y bajado, y diagonales que los unen en pirámides.
 | **superficie** | una cubierta, una bóveda, una torre |
 | **divisiones u**, **divisiones v** | módulos en cada dirección |
 | **canto** | la distancia entre los dos cordones (negativo: hacia el otro lado) |
-| **qué** | todas las barras, un cordón, las diagonales, o los cruces de arriba o de abajo |
+| **qué** | todas las barras, un cordón, las diagonales, los cruces (arriba, abajo o todos) o los largos distintos |
+| **patrón** | *cuadrada sobre cuadrada desplazada*: pirámides de base cuadrada, la más común; *cuadrada sobre diagonal*: una pirámide en módulos alternos, con el cordón inferior en diagonal (menos barras y nudos); *triangular sobre triangular*: tetraedros, la más rígida; *triangular sobre hexagonal*: un nudo bajo cada triángulo, el cordón inferior en hexágonos |
 
 **Trucos.**
-- **Esferas en los nudos:** los *cruces arriba* y *cruces abajo* en una **Esfera** como **centro**.
+- **Los nudos:** *todos los cruces* en una **Esfera** como **centro**: las bolas donde se encuentran las barras.
+- **Cuántos tipos de barra:** *largos distintos* da cada largo una vez (al milésimo). En una cubierta plana, los
+  patrones cuadrados dan dos o tres; en una curva, muchos más. Para tener menos, divide para que los módulos salgan
+  parejos, o aplana la curva.
+- **¿Aguanta?:** las barras a **Análisis de barras**.
 
 ### Red de Chebyshev
 

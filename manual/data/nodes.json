@@ -8481,7 +8481,9 @@
         "bottom chord",
         "diagonals",
         "top crossings",
-        "bottom crossings"
+        "bottom crossings",
+        "all crossings",
+        "distinct lengths"
        ],
        "options_es": [
         "todas las barras",
@@ -8489,10 +8491,35 @@
         "cordón inferior",
         "diagonales",
         "cruces arriba",
-        "cruces abajo"
+        "cruces abajo",
+        "todos los cruces",
+        "largos distintos"
        ],
-       "help_en": "the members (all, one chord, or the diagonals) or the top or bottom crossings",
-       "help_es": "las barras (todas, o un cordón, o las diagonales) o los cruces de arriba o de abajo",
+       "help_en": "the members (all, one chord, or the diagonals), the crossings (the joints: a Sphere on them gives the nodes) or the distinct lengths of the members (how many kinds are made)",
+       "help_es": "las barras (todas, un cordón o las diagonales), los cruces (los nudos: una Esfera en ellos da las piezas de nudo) o los largos distintos de las barras (cuántos tipos se fabrican)",
+       "advanced": false,
+       "from": []
+      },
+      {
+       "en": "pattern",
+       "es": "patrón",
+       "value_en": "square on offset square",
+       "value_es": "cuadrada sobre cuadrada desplazada",
+       "required": false,
+       "options_en": [
+        "square on offset square",
+        "square on diagonal",
+        "triangle on triangle",
+        "triangle on hexagon"
+       ],
+       "options_es": [
+        "cuadrada sobre cuadrada desplazada",
+        "cuadrada sobre diagonal",
+        "triangular sobre triangular",
+        "triangular sobre hexagonal"
+       ],
+       "help_en": "square on offset square: square pyramids; square on diagonal: a pyramid in every other module, fewer members; triangle on triangle: tetrahedra; triangle on hexagon: the bottom chord in hexagons",
+       "help_es": "cuadrada sobre cuadrada desplazada: pirámides de base cuadrada; cuadrada sobre diagonal: una pirámide en módulos alternos, menos barras; triangular sobre triangular: tetraedros; triangular sobre hexagonal: el cordón inferior en hexágonos",
        "advanced": false,
        "from": []
       }
