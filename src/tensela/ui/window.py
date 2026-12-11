@@ -24,12 +24,12 @@ from pathlib import Path
 
 import numpy as np
 
-from PySide6.QtCore import (QEventLoop, QLibraryInfo, QLocale, QSettings, QSignalBlocker, QSize, Qt, QTimer,
+from PySide6.QtCore import (QEvent, QEventLoop, QLibraryInfo, QLocale, QSettings, QSignalBlocker, QSize, Qt, QTimer,
                             QTranslator, Signal)
 from PySide6.QtGui import QAction, QActionGroup, QColor, QKeySequence, QPainter, QValidator
 from PySide6.QtWidgets import (
     QApplication, QColorDialog, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QFrame,
-    QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QProgressDialog, QPushButton,
+    QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMenuBar, QMessageBox, QProgressDialog, QPushButton,
     QScrollArea, QSlider, QTabBar, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -50,7 +50,7 @@ from ..values import label_input, read_value, text_value
 from . import icons as icons, theme as theme
 from .. import language as language
 from ..language import comma, tr
-from .widgets import NAME_LIMIT, Panel, DockablePanel, TableDataItems, ask_text, button_icon, set_icon
+from .widgets import NAME_LIMIT, Panel, DockablePanel, TableDataItems, _titles_later, ask_text, button_icon, set_icon
 from .menus import MenusPainter, text_shortcut
 from .tooltips import TipWrapper
 from .dialogs import DialogDxf, DialogImage, DialogPreferences
@@ -544,15 +544,41 @@ class Window(QMainWindow):
         self.button_new_tab.clicked.connect(self.new_)
         tabs_row.addWidget(self.button_new_tab)
         tabs_row.addStretch(1)
-        self._tabs_row.hide()
-        margin.addWidget(self._tabs_row)
         margin.addWidget(self.warning)
         margin.addWidget(self.strip_computation)
         margin.addWidget(self.isolated_strip)
         margin.addWidget(self.held_strip)
         margin.addWidget(self.desktop_strip)
         margin.addWidget(self.card_view, 1)
-        self.setCentralWidget(centre)
+        # The top row: the menu (☰), and the tabs of the open projects. The menus are those of a menu bar that is
+        # not shown; the panels at the sides go up to the top, beside this row.
+        self._menu_bar = QMenuBar(self)
+        self._menu_bar.hide()
+        self._main_menu = QMenu(self)
+        self._main_menu.aboutToShow.connect(self._fill_main_menu)
+        self.button_menu = button_icon("menu", tr('Menu'))
+        self.button_menu.setObjectName("main_menu")
+        self.button_menu.clicked.connect(
+            lambda: self._main_menu.exec(self.button_menu.mapToGlobal(self.button_menu.rect().bottomLeft())))
+        top = QWidget()
+        top.setObjectName("top_row")
+        row = QHBoxLayout(top)
+        row.setContentsMargins(4, 0, 0, 0)
+        row.setSpacing(6)
+        row.addWidget(self.button_menu)
+        line = QFrame()
+        line.setObjectName("top_separator")
+        line.setFrameShape(QFrame.Shape.VLine)
+        line.setFixedSize(1, 18)
+        row.addWidget(line)
+        row.addWidget(self._tabs_row, 1)
+        with_menu = QWidget()
+        column = QVBoxLayout(with_menu)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        column.addWidget(top)
+        column.addWidget(centre, 1)
+        self.setCentralWidget(with_menu)
         self.card_nodes = Panel(tr('Nodes'))
         self.card_nodes.body.addWidget(self.editor)
         # Inside a group: «Leave group», set apart from the canvas tools by a thin line (it is only for now).
@@ -600,12 +626,13 @@ class Window(QMainWindow):
         self.setCorner(Qt.Corner.BottomRightCorner, Qt.DockWidgetArea.RightDockWidgetArea)
         self.setCorner(Qt.Corner.TopRightCorner, Qt.DockWidgetArea.RightDockWidgetArea)
         self._factory_place()
-        self.setContentsMargins(4, 0, 8, 6)   # room around the cards
+        self.setContentsMargins(4, 6, 8, 6)   # room around the cards
 
         self._start_extensions()                     # before the menus (they bring entries) and the calculator
         self._menus()
         self._tools()
         self._register_shortcuts()
+        self._expose_shortcuts()
         self.editor.on_ask_menu = self._menu_canvas_and_extensions
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._menu_data_items)
@@ -618,6 +645,37 @@ class Window(QMainWindow):
         QTimer.singleShot(0, lambda: self._tell_extensions("window"))   # the window is ready (Api.on)
 
     # --- Menus ---------------------------------------------------------------
+
+    def menuBar(self) -> QMenuBar:
+        """The menus (File, Edit, View…), shown from the ☰ button at the top left: the bar itself is not shown."""
+        return self._menu_bar
+
+    def _fill_main_menu(self) -> None:
+        """The ☰ menu: the menus of the bar, as they are now (an extension may have added entries)."""
+        self._main_menu.clear()
+        for action in self._menu_bar.actions():
+            if action.menu() is not None:
+                self._main_menu.addMenu(action.menu())
+        self._expose_shortcuts()
+
+    def _expose_shortcuts(self) -> None:
+        """The shortcuts of the menus work with the menus closed: their actions, on the window too (in a bar that is
+        not shown they would not)."""
+        mine = set(self.actions())
+        pending = [a.menu() for a in self._menu_bar.actions() if a.menu() is not None]
+        while pending:
+            menu = pending.pop()
+            for action in menu.actions():
+                if action.menu() is not None:
+                    pending.append(action.menu())
+                elif not action.shortcut().isEmpty() and action not in mine:
+                    self.addAction(action)
+                    mine.add(action)
+
+    def event(self, event) -> bool:
+        if event.type() in (QEvent.Type.LayoutRequest, QEvent.Type.Show):    # the panels moved: their tabs, again
+            _titles_later(self)
+        return super().event(event)
 
     def _menus(self) -> None:
         file = self.menuBar().addMenu(tr('&File'))
@@ -1445,8 +1503,10 @@ class Window(QMainWindow):
                          Qt.Orientation.Vertical)
 
     def _factory_place(self) -> None:
-        """The canvas at the bottom; Values, Node and Data on the right, one above the other."""
-        for panel in self.panels.values():
+        """The canvas at the bottom; Values, Node and Data on the right, one above the other. The panels of the
+        extensions, as when they came: closed, beside Values."""
+        extensions = list(self.__dict__.get("_extension_panels", {}).values())
+        for panel in [*self.panels.values(), *extensions]:
             panel.return_()
             panel.setFloating(False)
             self.removeDockWidget(panel)        # loose from their groups and sides: if not, Qt leaves them where they were
@@ -1456,9 +1516,13 @@ class Window(QMainWindow):
         self.splitDockWidget(self.panels["node"], self.panels["data"], Qt.Orientation.Vertical)
         self.tabifyDockWidget(self.panels["values"], self.panels["sketch"])   # Croquis, junto a Valores
         self.tabifyDockWidget(self.panels["values"], self.panels["library"])  # the Library, too
+        for dock in extensions:
+            self.tabifyDockWidget(self.panels["values"], dock)
         for key, panel in self.panels.items():
             # Croquis and the Library, closed until they are asked for (Ctrl+K, Ctrl+Alt+L or View → Panels).
             panel.setVisible(key not in ("sketch", "library"))
+        for dock in extensions:
+            dock.hide()
         self.panels["values"].raise_()
         self._factory_measures()
 
@@ -1476,7 +1540,7 @@ class Window(QMainWindow):
 
     def save_space(self, name: str) -> None:
         """Where each panel is now, with a name (those taken out to another window, in their place)."""
-        for panel in self.panels.values():
+        for panel in [*self.panels.values(), *self.__dict__.get("_extension_panels", {}).values()]:
             panel.return_()
         QSettings().setValue(f"workspaces/{name}", self.saveState(VERSION_LAYOUT))
 
@@ -1484,7 +1548,7 @@ class Window(QMainWindow):
         state = QSettings().value(f"workspaces/{name}")
         if state is None:
             return False
-        for panel in self.panels.values():
+        for panel in [*self.panels.values(), *self.__dict__.get("_extension_panels", {}).values()]:
             panel.return_()
         return self.restoreState(state, VERSION_LAYOUT)
 

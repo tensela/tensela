@@ -130,6 +130,8 @@ ICONS = {
              '<path d="M3 13v8M11 13v1M11 17v1M11 21v-1" stroke-dasharray="2 2"/>',
     "axes": '<path d="M6 18V5M6 18h13M6 18l-3.5 3.5M3.5 7.5L6 5l2.5 2.5M16.5 15.5L19 18l-2.5 2.5"/>',
     "close": '<path d="M6 6l12 12M18 6L6 18"/>',
+    # The menu (File, Edit, View…): three lines.
+    "menu": '<path d="M4 7h16M4 12h16M4 17h16"/>',
     # A group: a node in brackets (several nodes inside one).
     "group": '<rect x="7.5" y="8" width="9" height="8" rx="1.5"/><path d="M7.5 11h9M4.5 4.5v15M4.5 4.5h2M4.5 19.5h2'
              'M19.5 4.5v15M19.5 4.5h-2M19.5 19.5h-2"/>',

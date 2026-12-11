@@ -190,6 +190,14 @@ def run():
     out = dock._window if dock._window is not None else dock
     assert out.windowType() == Qt.WindowType.Tool and out.parentWidget() is not None, out.windowFlags()
     dock.return_(); app.processEvents()
+    # The factory layout: the extension's panel back as it came, closed beside Values (not left where it was).
+    w.removeDockWidget(dock); w.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, dock); dock.show()
+    dock.take_out(); app.processEvents()
+    w.factory_layout(); app.processEvents()
+    assert not dock.outside() and not dock.isVisible()
+    assert w.dockWidgetArea(dock) == Qt.DockWidgetArea.RightDockWidgetArea
+    toggle.trigger(); app.processEvents()                     # opened again: in Values' group
+    assert dock.isVisible() and w.panels["values"] in w.tabifiedDockWidgets(dock)
     label = w.show_extension_panel("Spiral")
     import re
     times = lambda: int(re.search(r"Computed (\d+) times", label.text()).group(1))

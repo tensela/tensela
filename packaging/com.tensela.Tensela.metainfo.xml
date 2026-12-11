@@ -113,9 +113,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
-    <release version="1.1.1" date="2026-12-10">
+    <release version="1.1.1" date="2026-12-11">
       <description>
-        <p>Weave is 4 to 7 times faster on big grids, with the same result. A Pipe with an extra digit in its twists
+        <p>The menus open from a button at the top left, beside the tabs of the projects; the side panels go up to
+          the top, and in a group their tabs go in the panel's header. Weave is 4 to 7 times faster on big grids, with
+          the same result. A Pipe with an extra digit in its twists
           says so instead of filling the memory; a count that is not a finite number is told on its node; and a
           project name with control characters no longer breaks the SVG of a sketch.</p>
       </description>

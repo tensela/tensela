@@ -14,18 +14,21 @@ La ventana tiene dos áreas principales y algunos paneles alrededor.
 | **El lienzo** | donde están los nodos y los cables. Mira [El lienzo](/es/manual/window/canvas/). |
 | **La vista 3D** | lo que hacen los nodos, actualizado mientras trabajas. Mira [La vista 3D](/es/manual/window/view/). |
 | **Los paneles** | *Nodo* (los ajustes del nodo elegido), *Valores* (deslizadores), *Datos*, *Nodos*, *Biblioteca* y *Croquis*. Mira [Los paneles](/es/manual/window/panels/). |
-| **Las pestañas** | cada proyecto abierto es una pestaña, como en un navegador: clic derecho en una pestaña para cerrarla, renombrar el archivo, duplicarla o encontrarlo en su carpeta. |
+| **La fila de arriba** | el botón **☰**, que abre los menús, y las pestañas de los proyectos abiertos, como en un navegador: clic derecho en una pestaña para cerrarla, renombrar el archivo, duplicarla o encontrarlo en su carpeta. |
 
 ## Ordenar la ventana
 
-- Los paneles se arrastran por su título, se apilan como pestañas o se dejan flotando. **Ver → Paneles** muestra u
-  oculta cada uno.
+- Los paneles se arrastran por su título, se apilan como pestañas o se dejan flotando. Apilados, sus pestañas van en
+  la cabecera del panel, en lugar del título. **Ver → Paneles** muestra u oculta cada uno.
 - **Ver → Espacios de trabajo** guarda la disposición actual con un nombre, para volver a ella; **Disposición de
   fábrica** deja todo como venía.
 - **Ver → Modo** cambia entre claro y oscuro; **Preferencias** tiene el resto de la apariencia.
   Mira [Preferencias](/es/manual/window/preferences/).
 
 ## Los menús de un vistazo
+
+Los menús se abren con el botón **☰**, arriba a la izquierda. Sus atajos (**Ctrl+N**, **Ctrl+S**, **Ctrl+Z**…)
+funcionan con los menús cerrados.
 
 | Menú | Qué hay |
 |---|---|

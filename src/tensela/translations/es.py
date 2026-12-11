@@ -169,6 +169,7 @@ TEXTS = {
     'Cancel': 'Cancelar',
     'Canvas background': 'Fondo del lienzo',
     'Cast shadows': 'Sombras arrojadas',
+    'Menu': 'Menú',
     'Title block': 'Rótulo',
     '“{name}” already exists. Replace it?': '«{name}» ya existe. ¿Lo reemplazas?',
     'A frame in the corner with the name of the project, the date and «no scale», as on a sheet of drawings': 'Un recuadro en la esquina con el nombre del proyecto, la fecha y «sin escala», como en una lámina',

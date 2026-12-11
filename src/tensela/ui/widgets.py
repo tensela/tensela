@@ -14,10 +14,11 @@ opening, so they follow the theme set.
 from __future__ import annotations
 
 from PySide6.QtCore import QEvent, QRectF, QSize, Qt, QTimer, Signal
+from shiboken6 import isValid
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QAbstractButton, QButtonGroup, QColorDialog, QDockWidget, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
-    QMenu, QSizePolicy, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QMainWindow, QMenu, QSizePolicy, QTabBar, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ..language import tr
@@ -409,6 +410,28 @@ def _in_x11() -> bool:
     return QGuiApplication.platformName() == "xcb"
 
 
+_TITLES_PENDING: set = set()
+
+
+def _titles_later(window) -> None:
+    """Shows or hides the titles of the panels of `window` once Qt has finished moving them (several signals come
+    together on grouping, separating or closing a panel)."""
+    if window is None or id(window) in _TITLES_PENDING:
+        return
+    _TITLES_PENDING.add(id(window))
+
+    def now():
+        _TITLES_PENDING.discard(id(window))
+        if not isValid(window):                 # closed meanwhile
+            return
+        for bar in window.findChildren(QTabBar, options=Qt.FindChildOption.FindDirectChildrenOnly):
+            if bar.maximumHeight():             # Qt's tab bar of a group, apart from it: its tabs go in the header
+                bar.setMaximumHeight(0)
+        for panel in window.findChildren(DockablePanel):
+            panel.show_title()
+    QTimer.singleShot(0, now)
+
+
 class DockablePanel(QDockWidget):
     """A :class:`Panel` that moves, groups with others, goes to another window or closes.
 
@@ -450,6 +473,16 @@ class DockablePanel(QDockWidget):
         panel.layout().removeWidget(bar)
         bar.setObjectName("panel_bar")
         bar.layout().setContentsMargins(14, 8, 10, 6)
+        # In a group of tabs, the tabs go here, in place of the title and in the row of its buttons (Qt's own tab
+        # bar, apart from the panel, is not shown): the panel goes up to the top, alone or grouped.
+        self._strip = QWidget()
+        self._strip.setObjectName("panel_tabs")
+        strip = QHBoxLayout(self._strip)
+        strip.setContentsMargins(0, 0, 0, 0)
+        strip.setSpacing(2)
+        self._strip.hide()
+        self._strip_shown: tuple = ()
+        bar.layout().insertWidget(bar.layout().indexOf(panel.title) + 1, self._strip)
         self.setTitleBarWidget(bar)
         panel.setObjectName("panel_body")
         panel.layout().setContentsMargins(12, 4, 12, 12)
@@ -457,8 +490,60 @@ class DockablePanel(QDockWidget):
         bar.installEventFilter(self)
         self._bar = bar
         self.topLevelChanged.connect(self._on_float)
+        # In a group with tabs its name is already on its tab: the title inside goes, and comes back when alone.
+        for signal in (self.dockLocationChanged, self.topLevelChanged, self.visibilityChanged):
+            signal.connect(lambda *_: _titles_later(self.parent()))
         # View → Panels with the panel outside: it goes back to its place.
         self.toggleViewAction().triggered.connect(lambda: self.return_() if self.outside() else None)
+
+    def tabbed(self) -> bool:
+        """Whether it is in a group of tabs with another open panel (in the window, not outside)."""
+        window = self.parent()
+        if self.outside() or not isinstance(window, QMainWindow):
+            return False
+        return any(other.toggleViewAction().isChecked() for other in window.tabifiedDockWidgets(self))
+
+    def group(self) -> tuple[list, "DockablePanel | None"]:
+        """The open panels of its group of tabs, in the order of their tabs, and the one in front."""
+        window = self.parent()
+        members = [self] + [d for d in window.tabifiedDockWidgets(self) if d.toggleViewAction().isChecked()]
+        titles = [d.windowTitle() for d in members]
+        for bar in window.findChildren(QTabBar, options=Qt.FindChildOption.FindDirectChildrenOnly):
+            texts = [bar.tabText(i) for i in range(bar.count())]
+            if sorted(texts) == sorted(titles):
+                members.sort(key=lambda d: texts.index(d.windowTitle()))
+                front = texts[bar.currentIndex()] if bar.currentIndex() >= 0 else None
+                return members, next((d for d in members if d.windowTitle() == front), None)
+        return members, None
+
+    def show_title(self) -> None:
+        """Alone, its title; in a group of tabs, the tabs of the group in its header, in place of the title (with the
+        desktop's frame, its title says it)."""
+        tabbed = self.tabbed()
+        self.panel.title.setVisible(not self._with_frame and not tabbed)
+        if not tabbed:
+            self._strip.hide()
+            self._strip_shown = ()
+            return
+        members, front = self.group()
+        shown = tuple((id(d), d.windowTitle(), d is front) for d in members)
+        if shown != self._strip_shown:
+            self._strip_shown = shown
+            row = self._strip.layout()
+            while row.count():
+                old = row.takeAt(0).widget()
+                if old is not None:
+                    old.deleteLater()
+            for d in members:
+                tab = QToolButton()
+                tab.setObjectName("panel_tab")
+                tab.setText(d.windowTitle())
+                tab.setCheckable(True)
+                tab.setChecked(d is front)
+                tab.setCursor(Qt.CursorShape.PointingHandCursor)
+                tab.clicked.connect(lambda _=False, d=d: (d.raise_(), _titles_later(d.parent())))
+                row.addWidget(tab)
+        self._strip.show()
 
     # --- Move and group -------------------------------------------------------------
 
@@ -538,7 +623,7 @@ class DockablePanel(QDockWidget):
         if yes == self._with_frame:
             return
         self._with_frame = yes
-        self.panel.title.setVisible(not yes)        # with a frame, the name is already in the desktop's title
+        self.show_title()                           # with a frame, the name is already in the desktop's title
         layer = self.panel.layout()
         if yes:
             geometry = self.geometry()

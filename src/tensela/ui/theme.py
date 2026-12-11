@@ -250,11 +250,13 @@ QListWidget#card_list::item { padding: 1px 6px; border-radius: 3px; }
 QListWidget#card_list::item:hover { background: $hover; }
 QListWidget#card_list::item:selected { background: $accent_soft; color: $text; }
 /* Las pestañas de los paneles agrupados (Valores | Croquis): como las de los proyectos, pero chicas. */
-QMainWindow > QTabBar { background: transparent; }
-QMainWindow > QTabBar::tab { background: transparent; color: $text_2; border: none; padding: 4px 12px;
-    margin: 2px 2px 0 0; border-radius: ${r_control}px; }
-QMainWindow > QTabBar::tab:hover { color: $text; background: $hover; }
-QMainWindow > QTabBar::tab:selected { color: $text; background: $surface; font-weight: $title_weight; }
+QMainWindow > QTabBar { background: transparent; qproperty-drawBase: 0; }
+QMainWindow > QTabBar::tab { height: 0px; padding: 0px; margin: 0px; border: none; }   /* its tabs go in the header */
+QToolButton#panel_tab { background: transparent; color: $text_2; border: none; padding: 3px 10px;
+    border-radius: ${r_control}px; font-weight: $title_weight; }
+QToolButton#panel_tab:hover { color: $text; background: $hover; }
+QToolButton#panel_tab:checked { color: $text; background: $hover; }
+QFrame#top_separator { background: $border; border: none; }
 QTabBar#project_tabs { background: transparent; }
 QTabBar#project_tabs::tab { background: transparent; color: $text_2; border: none; padding: 5px 8px 5px 14px;
     margin-right: 4px; border-radius: ${r_control}px; }

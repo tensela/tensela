@@ -174,3 +174,82 @@ def test_a_checked_icon_button_follows_the_theme():
     finally:
         theme.apply(_app, "sober", "dark")
         holder.deleteLater()
+
+
+def test_in_a_group_of_tabs_the_tabs_go_in_the_header_in_place_of_the_title():
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QLabel, QMainWindow, QTabBar, QToolButton
+
+    from tensela.ui.widgets import DockablePanel
+    window = QMainWindow()
+    window.setCentralWidget(QLabel("centro"))
+    a, b = (DockablePanel(Panel(name), name.lower(), window) for name in ("A", "B"))
+    for p in (a, b):
+        window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, p)
+    window.show()
+
+    def settle():
+        for _ in range(4):
+            _app.processEvents()
+    settle()
+    assert not a.panel.title.isHidden() and not b.panel.title.isHidden()      # each alone: its title
+    a.group_with(b)
+    settle()
+    assert a.panel.title.isHidden() and b.panel.title.isHidden()              # grouped: the tab says it
+    shown = a if a.visibleRegion().boundingRect().height() > 0 else b
+    tabs = [t for t in shown._strip.findChildren(QToolButton) if t.objectName() == "panel_tab"]
+    assert sorted(t.text() for t in tabs) == ["A", "B"] and sum(t.isChecked() for t in tabs) == 1
+    qt_bars = window.findChildren(QTabBar, options=Qt.FindChildOption.FindDirectChildrenOnly)
+    assert qt_bars and all(bar.height() == 0 for bar in qt_bars)               # Qt's own, apart: not shown
+    other = next(t for t in tabs if not t.isChecked())
+    name = other.text()
+    other.click()
+    settle()
+    front = a if name == "A" else b
+    now = [t for t in front._strip.findChildren(QToolButton) if t.objectName() == "panel_tab"]
+    assert [t.text() for t in now if t.isChecked()] == [name]                    # a click brings it to the front
+    b.close()
+    settle()
+    assert not a.panel.title.isHidden() and a._strip.isHidden()               # alone again: its title back
+    a.take_out()
+    settle()
+    assert a.outside()
+    a.return_()
+
+
+MENU_SCRIPT = r"""
+import sys
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QKeySequence
+from PySide6.QtWidgets import QApplication
+app = QApplication([]); app.setOrganizationName("Tensela"); app.setApplicationName("Tensela")
+from tensela import language
+language.LANGUAGE = "en"
+from tensela.ui import window
+w = window.Window(); w._continue_without_saving = lambda: True; w.resize(1400, 900); w.show()
+for _ in range(6):
+    app.processEvents()
+assert not w.menuBar().isVisible() and w.button_menu.isVisible()          # the menus behind the ☰ button
+w._fill_main_menu()
+names = [a.text().replace("&", "") for a in w._main_menu.actions()]
+assert names[:2] == ["File", "Edit"] and "Help" in names, names
+assert w._tabs_row.isVisible()                                            # the projects' tabs, always on top
+for keys in ("Ctrl+N", "Ctrl+S", "Ctrl+Z"):                               # the shortcuts, with the menu closed
+    found = [a for a in w.actions() if a.shortcut() == QKeySequence(keys)]
+    assert found, keys
+print("ok", flush=True)
+"""
+
+
+def test_the_menus_open_from_the_button_and_their_shortcuts_work_closed(tmp_path):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    script = tmp_path / "menu.py"
+    script.write_text(MENU_SCRIPT, encoding="utf-8")
+    src = Path(__file__).resolve().parent.parent / "src"
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path / "c"), "XDG_DATA_HOME": str(tmp_path / "d"),
+           "QT_QPA_PLATFORM": "offscreen", "PYTHONPATH": str(src)}
+    done = subprocess.run([sys.executable, str(script)], env=env, capture_output=True, text=True, timeout=120)
+    assert "ok" in done.stdout, done.stdout[-2000:] + done.stderr[-3000:]
