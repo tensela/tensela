@@ -47,3 +47,12 @@ def test_the_title_block_says_the_name_the_date_and_no_scale(tmp_path):
     for suffix in ("png", "pdf"):
         assert export.save(layers, str(tmp_path / f"t.{suffix}"))
     assert _drawn().title is None                                            # off unless asked for
+
+
+
+def test_a_name_with_control_characters_still_gives_a_valid_svg():
+    import xml.dom.minidom
+    objects = [("v", prism(1, 1, 1), {})]
+    s = dict(croquis.presets.DEFAULTS, title_block=True)
+    layers = croquis.draw(objects, camera_framed(objects, 400, 300), 400, s=s, name="plan\x0b<&\">")
+    xml.dom.minidom.parseString(export.svg_text(layers))                     # opens in any program

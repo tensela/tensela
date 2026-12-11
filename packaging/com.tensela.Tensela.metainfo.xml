@@ -113,6 +113,13 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.1" date="2026-12-10">
+      <description>
+        <p>Weave is 4 to 7 times faster on big grids, with the same result. A Pipe with an extra digit in its twists
+          says so instead of filling the memory; a count that is not a finite number is told on its node; and a
+          project name with control characters no longer breaks the SVG of a sketch.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-10">
       <description>
         <p>Weave: strands that go over and under across the faces of any shape, as a woven cloth or a basket. Croquis

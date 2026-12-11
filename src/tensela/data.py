@@ -463,7 +463,10 @@ def integer(x) -> int:
     x = np.asarray(x, dtype=float)
     if x.size != 1:
         raise ShapeError(tr('A count must be a single number, not a list.'))
-    return int(np.floor(float(x.reshape(-1)[0]) + 0.5))
+    value = float(x.reshape(-1)[0])
+    if not np.isfinite(value):           # a division by zero in a Formula, say: told, not a program error
+        raise ShapeError(tr('A count must be a finite number, and it is {value}.').format(value=value))
+    return int(np.floor(value + 0.5))
 
 
 def series(count: int, start: float = 0, step: float = 1, level: str = "element",

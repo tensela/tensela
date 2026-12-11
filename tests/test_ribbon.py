@@ -52,3 +52,8 @@ def test_only_a_band_closed_with_part_of_a_turn_has_a_single_side():
     assert not getattr(meshes.pipe(circle(radius=4), section='ribbon', width=2, twists=1), "one_sided", False)
     assert not getattr(meshes.pipe(line(point(0, 0, 0), point(0, 0, 9)), section='ribbon', width=2, twists=0.5),
                        "one_sided", False)
+
+
+def test_an_extra_digit_in_the_turns_is_told_not_computed():
+    with pytest.raises(ShapeError, match=r"5e\+06"):
+        meshes.pipe(circle(radius=4), section='ribbon', width=2, twists=5e6)

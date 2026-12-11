@@ -160,6 +160,8 @@ def _svg_title(layers, ink: str) -> list:
     def text(t, tx, ty, size, room, bold=False):
         # The letters as outlines: they look the same in any program, with the font installed or not.
         size *= 1.15 if bold else 1.0
+        # Control characters (a file name may have them) are not allowed in XML: the SVG would not open.
+        t = "".join(c for c in t if c >= " " or c == "\t")
         d, label = _lettering_path(t, tx, ty, size, room)
         return f'    <path d="{d}" fill="{ink}" inkscape:label="{escape(label, {chr(34): "&quot;"})}"/>'
     return [

@@ -480,6 +480,8 @@ def pipe(curves: Data, radius=0.5, sides=SIDES_PIPE, name: str | None = None, se
     else:
         xy = _section_profile(profile)
     turns = float(_data(twists).values)
+    if not np.isfinite(turns):
+        raise ShapeError(tr('«twists» must be a finite number, and it is {value}.').format(value=turns))
     g = np.radians(float(_data(rotation).values))
     if g:
         xy = xy @ np.array([[np.cos(g), np.sin(g)], [-np.sin(g), np.cos(g)]])
@@ -493,6 +495,12 @@ def pipe(curves: Data, radius=0.5, sides=SIDES_PIPE, name: str | None = None, se
         p = np.concatenate([p, p[..., :1, :]], axis=-2)
     if turns and p.shape[-2] > 1:                              # a twist needs sections close enough (5° apart)
         per = int(np.ceil(abs(turns) * 72 / (p.shape[-2] - 1)))
+        from .data import MAX_ELEMENTS, _number
+        sections = int(np.prod(p.shape[:-1], dtype=float)) * per
+        if sections > MAX_ELEMENTS:          # an extra digit in the turns: say so instead of filling the memory
+            raise ShapeError(tr('{turns} turns would need {n} sections along the curve: too many to calculate at once '
+                                '(the maximum is {maximum}). Is there an extra number?').format(
+                turns=f"{turns:g}", n=_number(sections), maximum=_number(MAX_ELEMENTS)))
         if per > 1:
             f = np.arange(per)[:, None] / per
             a, b = p[..., :-1, None, :], p[..., 1:, None, :]

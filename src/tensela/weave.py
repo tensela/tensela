@@ -63,10 +63,18 @@ def _polygons(shape) -> list[np.ndarray]:
     return out
 
 
-def _newell(p: np.ndarray) -> np.ndarray:
-    n = np.cross(p, np.roll(p, -1, axis=0)).sum(0)
-    length = np.linalg.norm(n)
-    return n / length if length > 1e-12 else np.array([0.0, 0.0, 1.0])
+def _normals(points: np.ndarray, loops: list) -> np.ndarray:
+    """The normal of each face (Newell's), all at once: the faces with the same number of corners together."""
+    out = np.zeros((len(loops), 3))
+    by_size: dict = {}
+    for f, loop in enumerate(loops):
+        by_size.setdefault(len(loop), []).append(f)
+    for faces in by_size.values():
+        p = points[np.array([loops[f] for f in faces])]
+        n = np.cross(p, np.roll(p, -1, axis=1)).sum(1)
+        length = np.linalg.norm(n, axis=1, keepdims=True)
+        out[faces] = np.where(length > 1e-12, n / np.maximum(length, 1e-300), (0.0, 0.0, 1.0))
+    return out
 
 
 class _Mesh:
@@ -95,7 +103,7 @@ class _Mesh:
             raise ShapeError(tr('There are no faces to weave.'))
         self._turn_alike()
         self.edges = self._edges()
-        self.normals = [_newell(self.points[loop]) for loop in self.loops]
+        self.normals = _normals(self.points, self.loops)
 
     def _edges(self) -> dict:
         """{(a, b) unordered: [(face, i), …]}: the faces that have that edge, and where (from loop[i] to loop[i + 1])."""
@@ -145,27 +153,33 @@ def weave(shape, lift=0.0, bend=0.0, width=0.0, show='ribbons', name: str | None
         raise ShapeError(tr('«show» must be one of: {options}.').format(options=", ".join(tr(o) for o in SHOW)))
     mesh = _Mesh(_polygons(shape))
     P, loops = mesh.points, mesh.loops
-    middles = {key: (P[key[0]] + P[key[1]]) / 2 for key in mesh.edges}
+    keys = list(mesh.edges)
+    ends = np.array(keys)
+    M = (P[ends[:, 0]] + P[ends[:, 1]]) / 2                     # the middle of each edge
+    middles = dict(zip(keys, M))
     if show == 'crossings':
         inner = [middles[key] for key, faces in mesh.edges.items() if len(faces) == 2]
         if not inner:
             raise ShapeError(tr('No two faces share an edge: there is nothing to cross.'))
         return Data(np.array(inner), ("crossing",), name, kind=POINT)
-    ends = np.array(list(mesh.edges))
-    edge = float(np.linalg.norm(P[ends[:, 0]] - P[ends[:, 1]], axis=1).mean())
+    run = P[ends[:, 1]] - P[ends[:, 0]]
+    long_ = np.linalg.norm(run, axis=1)
+    edge = float(long_.mean())
     h = float(lift)
     if show == 'flat strands':
         h = 0.0
     elif h == 0.0:
         h = AUTO_LIFT * edge
     w = max(float(width), 0.0)              # 0: each ribbon as wide as a share of the cells it crosses
-    along = {key: (P[key[1]] - P[key[0]]) / max(np.linalg.norm(P[key[1]] - P[key[0]]), 1e-12) for key in mesh.edges}
+    way = run / np.maximum(long_, 1e-12)[:, None]              # the way along each edge
+    along = dict(zip(keys, way))
     b = min(max(float(bend), 0.0), 1.0)
     # The normal at each edge: between its two faces (at the border, its face's).
-    edge_normal = {}
-    for key, faces in mesh.edges.items():
-        n = sum(mesh.normals[f] for f, _ in faces)
-        edge_normal[key] = n / max(np.linalg.norm(n), 1e-12)
+    one = np.array([faces[0][0] for faces in mesh.edges.values()])
+    other = np.array([faces[1][0] if len(faces) == 2 else -1 for faces in mesh.edges.values()])
+    N = mesh.normals[one] + np.where(other[:, None] >= 0, mesh.normals[other], 0.0)
+    N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+    edge_normal = dict(zip(keys, N))
 
     def key_of(f: int, i: int) -> tuple:
         loop = loops[f]
@@ -193,46 +207,61 @@ def weave(shape, lift=0.0, bend=0.0, width=0.0, show='ribbons', name: str | None
         weights[backwards] = (np.stack([(1 - t) ** 2, 2 * (1 - t) * t, t ** 2], 1), np.stack([1 - t, t], 1),
                               h * np.cos(np.pi * t))
 
+    # Every piece (f, i) numbered, with the edges it goes between (k0 → k1), the one before it (kp) and its corner.
+    number = {key: n for n, key in enumerate(keys)}
+    first_piece = np.cumsum([0] + [len(loop) for loop in loops])
+    K0, K1, KP, C = [], [], [], []
+    for f, loop in enumerate(loops):
+        for i in range(len(loop)):
+            K0.append(number[key_of(f, i)])
+            K1.append(number[key_of(f, i + 1)])
+            KP.append(number[key_of(f, i - 1)])
+            C.append(loop[(i + 1) % len(loop)])
+    K0, K1, KP = np.array(K0), np.array(K1), np.array(KP)
+
     # How squarely the two strands cross at each edge (the sine of their angle; 1 at the border). Where they cross
     # at a shallow angle, two ribbons run side by side for long: there they are made narrower, so they do not cut
     # through each other.
     # And the shortest piece that touches each edge: a strand on a short piece is back on the face sooner, closer
     # to the crossing.
-    sine = dict.fromkeys(mesh.edges, 1.0)
-    shortest = dict.fromkeys(mesh.edges, np.inf)
-    for f, loop in enumerate(loops):
-        for i in range(len(loop)):
-            before = middles[key_of(f, i)] - middles[key_of(f, i - 1)]       # the strand that arrives round loop[i]
-            after = middles[key_of(f, i + 1)] - middles[key_of(f, i)]        # the one that leaves round loop[i + 1]
-            key = key_of(f, i)
-            shortest[key] = min(shortest[key], float(np.linalg.norm(before)), float(np.linalg.norm(after)))
-            size = np.linalg.norm(before) * np.linalg.norm(after)
-            if size > 1e-24:
-                sine[key] = min(sine[key], float(np.linalg.norm(np.cross(before, after)) / size))
+    before, after = M[K0] - M[KP], M[K1] - M[K0]     # the strand that arrives round loop[i], the one that leaves
+    long_before, long_after = np.linalg.norm(before, axis=1), np.linalg.norm(after, axis=1)
+    shortest = np.full(len(keys), np.inf)
+    np.minimum.at(shortest, K0, np.minimum(long_before, long_after))
+    sine = np.ones(len(keys))
+    size = long_before * long_after
+    square = size > 1e-24
+    np.minimum.at(sine, K0[square], np.linalg.norm(np.cross(before, after), axis=1)[square] / size[square])
+
+    # Each piece, both ways: its points, lifted over at its start and under at its end, and how wide its ribbon is
+    # by itself.
+    m0, m1 = M[K0], M[K1]
+    centre = (m0 + m1) / 2
+    control = centre + b * (P[C] - centre)
+    lifted = {}
+    for backwards, (curve, across, up) in weights.items():
+        normal = across[None, :, 0, None] * N[K0][:, None, :] + across[None, :, 1, None] * N[K1][:, None, :]
+        normal /= np.maximum(np.linalg.norm(normal, axis=2, keepdims=True), 1e-12)
+        lifted[backwards] = (curve[None, :, 0, None] * m0[:, None, :] + curve[None, :, 1, None] * control[:, None, :]
+                             + curve[None, :, 2, None] * m1[:, None, :] + up[None, :, None] * normal)
+    length = np.linalg.norm(m1 - m0, axis=1)
+    # Two strands that leave a crossing on pieces a and b long are back at the same height after a · b / (a + b)
+    # (one going down, the other up); there, in the narrow wedge between them, they are 2 · that · sin(angle / 2)
+    # apart: no ribbon wider than that.
+    with np.errstate(divide='ignore', invalid='ignore'):
+        room = np.minimum(*(2 * length * shortest[k] / (length + shortest[k])
+                            * np.sin(np.arcsin(np.minimum(sine[k], 1.0)) / 2) for k in (K0, K1))) * ROOM
+    own = np.maximum(np.minimum(AUTO_WIDTH * length, room), NARROWEST * length)
+    face_normals = mesh.normals
 
     def piece(f: int, i: int, backwards: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
         """The points of a piece and the normal of its face at each (the way its ribbon lies: flat on the face, and
         folded over the edge at a crossing), from the end it is entered by (the last one left out); the edge where
         its first point is (the line a ribbon folds along there), and how wide its ribbon is by itself."""
-        k0, k1 = key_of(f, i), key_of(f, i + 1)
-        m0, m1 = middles[k0], middles[k1]
-        corner = P[loops[f][(i + 1) % len(loops[f])]]
-        control = (m0 + m1) / 2 + b * (corner - (m0 + m1) / 2)
-        curve, across, up = weights[backwards]
-        normal = across @ np.array((edge_normal[k0], edge_normal[k1]))
-        normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-12)
-        lifted = curve @ np.array((m0, control, m1)) + up[:, None] * normal   # over at its start, under at its end
+        j = first_piece[f] + i % len(loops[f])
         fold = np.zeros((SAMPLES, 3))
-        fold[0] = along[k1 if backwards else k0]
-        length = float(np.linalg.norm(m1 - m0))
-        # Two strands that leave a crossing on pieces a and b long are back at the same height after a · b / (a + b)
-        # (one going down, the other up); there, in the narrow wedge between them, they are 2 · that · sin(angle / 2)
-        # apart: no ribbon wider than that.
-        room = min(2 * length * shortest[k] / (length + shortest[k]) * np.sin(np.arcsin(min(sine[k], 1.0)) / 2)
-                   for k in (k0, k1))
-        room *= ROOM
-        return lifted, np.repeat(mesh.normals[f][None, :], SAMPLES, axis=0), fold, max(min(AUTO_WIDTH * length, room),
-                                                                                     NARROWEST * length)
+        fold[0] = way[K1[j] if backwards else K0[j]]
+        return lifted[backwards][j], np.repeat(face_normals[f][None, :], SAMPLES, axis=0), fold, float(own[j])
 
     walked = set()
     strands: list[tuple] = []
@@ -289,6 +318,7 @@ def _ribbons(strands, name) -> Data:
     the edge at each crossing, as one mesh. Its width follows the cells it crosses (smoothly), unless it was given."""
     from .meshes import kind_mesh
     points, faces = [], []
+    start = 0
     window = np.ones(SAMPLES) / SAMPLES
     for p, n, fold, width, closed in strands:
         ahead = np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)
@@ -312,9 +342,10 @@ def _ribbons(strands, name) -> Data:
             narrowest = np.r_[np.repeat(narrowest[:1], SAMPLES // 2), narrowest, np.repeat(narrowest[-1:], SAMPLES // 2)]
             width = np.convolve(narrowest, window, mode='same')[SAMPLES:-SAMPLES]
         half = (width / 2)[:, None]
-        k, start = len(p), sum(len(x) for x in points)
+        k = len(p)
         points.append(np.vstack([p + side * half, p - side * half]))
-        for j in range(k if closed else k - 1):
-            a, b = j, (j + 1) % k
-            faces.append((start + a, start + b, start + k + b, start + k + a))
+        a = np.arange(k if closed else k - 1)
+        b = (a + 1) % k
+        faces.extend(map(tuple, (np.stack([a, b, k + b, k + a], 1) + start).tolist()))
+        start += 2 * k
     return Data(np.vstack(points), (), name, kind=kind_mesh(faces, topology=False))
