@@ -551,6 +551,8 @@ def control_for(graph: Graph, node: str, input_: str) -> Control:
     unit = unit_of(input_)
     if unit == "°":  # a rotation: from −180° to 180°, degree by degree
         return Control(node, input_, -180, 180, 1, unit)
+    if input_ == "moment":  # a moment always goes from 0 (the start) to 1 (the end), whatever its value now
+        return Control(node, input_, 0.0, 1.0, 0.01, unit)
     import math
     av = abs(float(v))
     # The range: up to twice the value (a thickness of 0.018 m: from 0 to 0.036; a length of 3: from 0 to 6).

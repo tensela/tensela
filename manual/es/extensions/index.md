@@ -53,6 +53,9 @@ sigue apagada.
 - **Packaging** viene aparte (en la página Extensiones). Las cajas que pide una imprenta o una tienda en línea, por
   su código: el troquel, la caja plegándose en 3D y el troquel para la imprenta. Su manual es
   [Packaging](/es/manual/extensions/packaging/).
+- **Origami** viene aparte (en la página Extensiones). Los patrones de plegado clásicos, plegándose con un
+  deslizador: fachadas cinéticas que se abren con el sol, cubiertas y bóvedas plegadas, y sus pliegues para el archivo
+  de corte. Su manual es [Origami](/es/manual/extensions/origami/).
 
 ## Trucos
 

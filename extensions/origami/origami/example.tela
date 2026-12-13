@@ -1,0 +1,36 @@
+{
+  "tensela": 1,
+  "description": "A curved facade of Miura-ori sheets, one in each panel: each closes where the sun falls square and opens in the shade. Move the hour (or its ▶) to see the day, the 21st of September. The cut, mountains and valleys of the sheets are there too, for File → Export → Cutting file.",
+  "nodes": {
+    "hour": {"type": "Number", "value": 10.0},
+    "sun": {"type": "Sun", "month": 9, "hour": {"node": "hour"}, "show": "ray"},
+    "sun beam": {"type": "Sun", "month": 9, "hour": {"node": "hour"}, "centre": [4.0, -1.5, 2.0], "scale": 12.0, "show": "beam"},
+    "arc": {"type": "Arc", "middle": [4.0, -2.5, 0.0], "end": [8.0, 0.0, 0.0]},
+    "wall": {"type": "Extrude", "curve": {"node": "arc"}, "vector": [0.0, 0.0, 4.0]},
+    "panels": {"type": "Grid", "rectangle": {"node": "wall"}, "columns": 10, "rows": 4},
+    "sunlight": {"type": "Incidence", "faces": {"node": "panels"}, "ray": {"node": "sun"}},
+    "opening": {"type": "Remap", "value": {"node": "sunlight"}, "from_min": 0.0, "from_max": 1.0, "to_min": 0.9, "to_max": 0.05, "curve": "smooth", "limit": true},
+    "screen": {"type": "Origami", "extension": "origami", "columns": 3, "rows": 3, "angle": 60.0, "moment": {"node": "opening"}, "panels": {"node": "panels"}},
+    "cut": {"type": "Origami", "extension": "origami", "columns": 3, "rows": 3, "angle": 60.0, "what": "cut", "moment": {"node": "opening"}, "panels": {"node": "panels"}},
+    "mountains": {"type": "Origami", "extension": "origami", "columns": 3, "rows": 3, "angle": 60.0, "what": "mountains", "moment": {"node": "opening"}, "panels": {"node": "panels"}},
+    "valleys": {"type": "Origami", "extension": "origami", "columns": 3, "rows": 3, "angle": 60.0, "what": "valleys", "moment": {"node": "opening"}, "panels": {"node": "panels"}}
+  },
+  "export": ["screen", "sun beam"],
+  "controls": [
+    {"value": "hour.value", "min": 7, "max": 19, "step": 0.25, "label": "hour"}
+  ],
+  "positions": {
+    "hour": [0, 0],
+    "sun": [320, 0],
+    "sun beam": [320, 330],
+    "arc": [0, 660],
+    "wall": [320, 660],
+    "panels": [640, 660],
+    "sunlight": [640, 0],
+    "opening": [960, 0],
+    "screen": [1280, 0],
+    "cut": [1280, 330],
+    "mountains": [1280, 560],
+    "valleys": [1280, 790]
+  }
+}

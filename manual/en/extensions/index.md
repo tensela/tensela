@@ -53,6 +53,9 @@ off, it stays off.
 - **Packaging** comes apart (on the Extensions page). The boxes a printer or an online shop asks for, by their
   code: the die-cut blank, the box folding in 3D, and the dieline for the printer. Its manual is
   [Packaging](/manual/extensions/packaging/).
+- **Origami** comes apart (on the Extensions page). The classic folding patterns, folding with a slider: kinetic
+  facades that open with the sun, folded roofs and vaults, and their creases for the cutting file. Its manual is
+  [Origami](/manual/extensions/origami/).
 
 ## Tips
 

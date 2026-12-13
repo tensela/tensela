@@ -47,6 +47,18 @@ def test_units_of_a_new_slider():
     assert (c.unit, c.minimum, c.maximum, c.step) == ("°", -180, 180, 1)
 
 
+def test_a_moment_slider_goes_from_0_to_1_whatever_its_value():
+    """Its ▶ plays the whole movement: not from 0 to twice the value it had (0.7 → 1.4)."""
+    from tensela.graph import Graph
+    from tensela.project_file import control_for
+    g = Graph()
+    g.node("Fold net", "net")
+    for value in (0.7, 0.2, 1.0, 0.0):
+        g.change("net", "moment", value)
+        c = control_for(g, "net", "moment")
+        assert (c.minimum, c.maximum, c.step) == (0.0, 1.0, 0.01)
+
+
 # --- Feet and inches (Delivery 5) ---------------------------------------------------
 
 @pytest.mark.parametrize('text, metres', [
