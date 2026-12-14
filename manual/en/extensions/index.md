@@ -56,6 +56,9 @@ off, it stays off.
 - **Origami** comes apart (on the Extensions page). The classic folding patterns, folding with a slider: kinetic
   facades that open with the sun, folded roofs and vaults, and their creases for the cutting file. Its manual is
   [Origami](/manual/extensions/origami/).
+- **Scaffold** comes apart (on the Extensions page). The multidirectional scaffold for fair pavilions, stages, stands
+  and temporary facades: bays of lengths that exist, platforms and railings, its list of pieces with their weight, and
+  each piece to IFC. Its manual is [Scaffold](/manual/extensions/scaffold/).
 
 ## Tips
 

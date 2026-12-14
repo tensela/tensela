@@ -56,6 +56,9 @@ sigue apagada.
 - **Origami** viene aparte (en la página Extensiones). Los patrones de plegado clásicos, plegándose con un
   deslizador: fachadas cinéticas que se abren con el sol, cubiertas y bóvedas plegadas, y sus pliegues para el archivo
   de corte. Su manual es [Origami](/es/manual/extensions/origami/).
+- **Andamio** viene aparte (en la página Extensiones). El andamio multidireccional para pabellones de feria,
+  escenarios, stands y fachadas provisorias: vanos de largos que existen, plataformas y barandas, su lista de piezas
+  con su peso, y cada pieza a IFC. Su manual es [Andamio](/es/manual/extensions/scaffold/).
 
 ## Trucos
 

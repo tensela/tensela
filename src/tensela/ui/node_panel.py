@@ -460,7 +460,8 @@ class PanelNode(Panel):
         list_ = QComboBox()
         list_.addItem(tr('as proposed: {kind}').format(kind=tr(CLASSES[proposed][1])), "")
         for key, (_, name) in CLASSES.items():
-            list_.addItem(tr(name), key)
+            if key != "assembly" or proposed == "assembly":   # only a node that gives its pieces
+                list_.addItem(tr(name), key)
         list_.setCurrentIndex(max(0, list_.findData(ifc if ifc in CLASSES else "")))
         list_.setToolTip(tr('What each element of this node is when exporting to IFC, for Revit, ArchiCAD, FreeCAD and '
                             'the other programs of building models. Tensela proposes one by the kind of node and the '

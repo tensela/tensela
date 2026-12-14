@@ -13,6 +13,10 @@ What goes in:
 - of the class each node says (slab, wall, roof, column, beam, member, plate, covering, railing or generic): chosen in
   its panel and kept with the project (`view[node]["ifc"]`), or the one Tensela proposes by the kind of node and the
   shape of its elements (`proposed`);
+- a node that gives its pieces (`Data.ifc_parts`: a list of `(class, name, points, polygons, properties)`, as the
+  Scaffold of its extension does), each piece its own element of its own class (a vertical, a member; a platform, a
+  plate), with its properties (its length, its weight), all of them together as an assembly
+  (`IfcElementAssembly`) named after the node;
 - curves as annotations (`IfcAnnotation`, a 3D polyline): axes, outlines, the lines of a drawing;
 - the storeys of the building from the level «floor» of the lists, the colour of each node, the properties «Tensela»
   of each element (its node and place) and the place of the site from the project's Sun.
@@ -135,6 +139,7 @@ CLASSES = {
     "plate": ("IFCPLATE", "a plate (panels)"),
     "covering": ("IFCCOVERING", "a covering"),
     "railing": ("IFCRAILING", "a railing"),
+    "assembly": ("IFCELEMENTASSEMBLY", "its pieces, each its own element"),
     "proxy": ("IFCBUILDINGELEMENTPROXY", "generic"),
     "none": ("", "left out"),
 }
@@ -147,11 +152,14 @@ BY_KIND = {
 
 def proposed(kind: str | None, data: Data) -> str:
     """The class Tensela proposes for a node: by its kind (a Frame, Thicken's panels: plates; Ribs, Sections: members;
-    a hyperbolic paraboloid, a hanging vault: a roof; a shadow is left out), or else by the shape of its elements, all
-    of them: thin and lying, slabs; thin and standing, walls; slender and standing, columns; slender and lying, beams.
+    a hyperbolic paraboloid, a hanging vault: a roof; a shadow is left out); a node that gives its pieces
+    (`Data.ifc_parts`, a Scaffold of its extension), each piece its own element, together; or else by the shape of its
+    elements, all of them: thin and lying, slabs; thin and standing, walls; slender and standing, columns; slender and lying, beams.
     Surfaces without thickness, and what it cannot tell, generic."""
     if kind in BY_KIND:
         return BY_KIND[kind]
+    if getattr(data, "ifc_parts", None):
+        return "assembly"
     if data.kind is None or data.kind.faces is None or data.kind.curve:
         return "proxy"
     values = np.asarray(data.values, dtype=float)
@@ -457,6 +465,9 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
             continue
         if not data.kind.curve and classes.get(name, "proxy") == "none":
             continue
+        if not data.kind.curve and classes.get(name) == "assembly" and getattr(data, "ifc_parts", None):
+            items.append((name, data, style or {}, name, None, None))      # its pieces, written as they come
+            continue
         positions = [tuple(int(p) for p in pos) for pos in np.argwhere(data.mask)] if data.levels else [()]
         floor = _storey_level(data)
         for pos in positions:
@@ -483,7 +494,8 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
     units = [f.add("IFCSIUNIT", DERIVED, _Enum("LENGTHUNIT"), UNSET, _Enum("METRE")),
              f.add("IFCSIUNIT", DERIVED, _Enum("AREAUNIT"), UNSET, _Enum("SQUARE_METRE")),
              f.add("IFCSIUNIT", DERIVED, _Enum("VOLUMEUNIT"), UNSET, _Enum("CUBIC_METRE")),
-             f.add("IFCSIUNIT", DERIVED, _Enum("PLANEANGLEUNIT"), UNSET, _Enum("RADIAN"))]
+             f.add("IFCSIUNIT", DERIVED, _Enum("PLANEANGLEUNIT"), UNSET, _Enum("RADIAN")),
+             f.add("IFCSIUNIT", DERIVED, _Enum("MASSUNIT"), _Enum("KILO"), _Enum("GRAM"))]
     unit_assignment = f.add("IFCUNITASSIGNMENT", units)
     project = f.add("IFCPROJECT", guid(), UNSET, project_name, UNSET, UNSET, UNSET, UNSET, [context],
                     unit_assignment)
@@ -502,6 +514,8 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
     # The storeys: each floor at the height of the lowest point of its elements, in order of height.
     heights: dict[str, float] = {}
     for *_, values, key in items:
+        if values is None:
+            continue
         finite = values[np.isfinite(values).all(axis=1)] if values.ndim == 2 else values
         if key is not None and len(finite):
             heights[key] = min(heights.get(key, np.inf), float(finite[:, 2].min()))
@@ -532,7 +546,7 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
             curve_styles[name] = f.add("IFCCURVESTYLE", name, UNSET, UNSET, colour, UNSET)
         return curve_styles[name]
 
-    def properties(element: _Ref, name: str, label: str) -> None:
+    def properties(element: _Ref, name: str, label: str, extra=()) -> None:
         if name not in shared:
             shared[name] = [
                 f.add("IFCPROPERTYSINGLEVALUE", "Node", UNSET, _typed("IFCLABEL", name), UNSET),
@@ -543,6 +557,8 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
         values = list(shared[name])
         if place:
             values.append(f.add("IFCPROPERTYSINGLEVALUE", "Place", UNSET, _typed("IFCLABEL", place), UNSET))
+        for key, measure, value in extra:                # what a piece says of itself: its length, its weight
+            values.append(f.add("IFCPROPERTYSINGLEVALUE", key, UNSET, _typed(measure, value), UNSET))
         pset = f.add("IFCPROPERTYSET", guid(), UNSET, "Tensela", UNSET, values)
         f.add("IFCRELDEFINESBYPROPERTIES", guid(), UNSET, UNSET, UNSET, [element], pset)
 
@@ -559,12 +575,73 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
         qto = f.add("IFCELEMENTQUANTITY", guid(), UNSET, group, UNSET, "BaseQuantities", items)
         f.add("IFCRELDEFINESBYPROPERTIES", guid(), UNSET, UNSET, UNSET, [element], qto)
 
+    def body_of(name: str, style: dict, local: np.ndarray, faces: list[list[int]], merge: bool = True
+                ) -> _Ref | None:
+        """The shape of an element: its faces (counted from 1) as a polygonal face set, the faces on one plane that
+        touch as one polygon (with its holes, if it has them): the cap of a slab without the diagonals of its
+        triangles. Without `merge`, its faces as they come (polygons already). A face with a corner that is not a
+        number (a formula that divides by zero) is left out."""
+        faces = [face for face in faces if np.isfinite(local[[i - 1 for i in face]]).all()]
+        if not faces:
+            return None
+        if merge:
+            points, merged = _merged_faces(local, faces)
+        else:
+            points, merged = local, [([i - 1 for i in face], []) for face in faces]
+        coordinates = f.add("IFCCARTESIANPOINTLIST3D", [[float(c) for c in point] for point in points])
+        polygons = []
+        for outline, holes in merged:
+            if holes:
+                polygons.append(f.add("IFCINDEXEDPOLYGONALFACEWITHVOIDS", [i + 1 for i in outline],
+                                      [[i + 1 for i in hole] for hole in holes]))
+            else:
+                polygons.append(f.add("IFCINDEXEDPOLYGONALFACE", [i + 1 for i in outline]))
+        face_set = f.add("IFCPOLYGONALFACESET", coordinates, UNSET, polygons, UNSET)
+        f.add("IFCSTYLEDITEM", face_set, [surface_style(name, style)], UNSET)
+        shape = f.add("IFCSHAPEREPRESENTATION", body, "Body", "Tessellation", [face_set])
+        return f.add("IFCPRODUCTDEFINITIONSHAPE", UNSET, UNSET, [shape])
+
+    def assembly(name: str, data: Data, style: dict, placement: _Ref, elevation: float) -> _Ref | None:
+        """A node that gives its pieces: each one an element of its class, inside an assembly named after the node."""
+        from ..meshes import kind_mesh
+        pieces = []
+        for cls, label, points, faces, extra in data.ifc_parts:     # its faces, polygons counted from 0
+            cls = cls if cls in CLASSES and cls not in ("assembly", "none") else "proxy"
+            points = np.asarray(points, dtype=float).reshape(-1, 3)
+            product = body_of(name, style, points - np.array([0.0, 0.0, elevation]),
+                              [[int(i) + 1 for i in face] for face in faces], merge=False)
+            if product is None:
+                continue
+            here = f.add("IFCLOCALPLACEMENT", placement, world)
+            piece = f.add(CLASSES[cls][0], guid(), UNSET, label, UNSET, UNSET, here, product, UNSET,
+                          _Enum("NOTDEFINED"))
+            triangles = np.array([(face[0], face[i], face[i + 1]) for face in faces for i in range(1, len(face) - 1)],
+                                 dtype=np.int64)
+            quantities(piece, cls, kind_mesh(triangles, topology=False), points)
+            properties(piece, name, f"{name} {label}", extra)
+            pieces.append(piece)
+        if not pieces:
+            return None
+        # (GlobalId, OwnerHistory, Name, Description, ObjectType, ObjectPlacement, Representation, Tag, AssemblyPlace,
+        # PredefinedType): put together where it stands, of a kind IFC does not list (its kind of node says which)
+        group = f.add("IFCELEMENTASSEMBLY", guid(), UNSET, name, UNSET, kinds.get(name) or "Assembly", placement,
+                      UNSET, UNSET, _Enum("SITE"), _Enum("USERDEFINED"))
+        f.add("IFCRELAGGREGATES", guid(), UNSET, UNSET, UNSET, group, pieces)
+        return group
+
     contained: dict[str, list[_Ref]] = {key: [] for key in storeys}
     for name, data, style, label, values, key in items:
         storey_key = key if key is not None else "Level 0"
         _, storey_place, elevation = storeys[storey_key]
-        local = values - np.array([0.0, 0.0, elevation])          # relative to its storey
         placement = f.add("IFCLOCALPLACEMENT", storey_place, world)
+        if values is None:                                         # its pieces
+            element = assembly(name, data, style, placement, elevation)
+            if element is None:
+                continue
+            properties(element, name, label)
+            contained[storey_key].append(element)
+            continue
+        local = values - np.array([0.0, 0.0, elevation])          # relative to its storey
         if data.kind.curve:
             order = list(range(len(local))) + ([0] if data.kind.closed else [])
             points = [f.add("IFCCARTESIANPOINT", [float(c) for c in local[i]]) for i in order
@@ -577,32 +654,17 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
             product = f.add("IFCPRODUCTDEFINITIONSHAPE", UNSET, UNSET, [shape])
             element = f.add("IFCANNOTATION", guid(), UNSET, label, UNSET, UNSET, placement, product)
         else:
-            faces = _polygonal_faces(data.kind, values)
-            # (a face with a corner that is not a number, from a formula that divides by zero: left out)
-            faces = [face for face in faces if np.isfinite(local[[i - 1 for i in face]]).all()]
-            if not faces:
+            product = body_of(name, style, local, _polygonal_faces(data.kind, values))
+            if product is None:
                 continue
-            # The faces on one plane that touch, one polygon (with its holes, if it has them): the cap of a slab
-            # without the diagonals of its triangles.
-            points, merged = _merged_faces(local, faces)
-            coordinates = f.add("IFCCARTESIANPOINTLIST3D", [[float(c) for c in point] for point in points])
-            polygons = []
-            for outline, holes in merged:
-                if holes:
-                    polygons.append(f.add("IFCINDEXEDPOLYGONALFACEWITHVOIDS", [i + 1 for i in outline],
-                                          [[i + 1 for i in hole] for hole in holes]))
-                else:
-                    polygons.append(f.add("IFCINDEXEDPOLYGONALFACE", [i + 1 for i in outline]))
-            face_set = f.add("IFCPOLYGONALFACESET", coordinates, UNSET, polygons, UNSET)
-            f.add("IFCSTYLEDITEM", face_set, [surface_style(name, style)], UNSET)
-            shape = f.add("IFCSHAPEREPRESENTATION", body, "Body", "Tessellation", [face_set])
-            product = f.add("IFCPRODUCTDEFINITIONSHAPE", UNSET, UNSET, [shape])
-            entity = CLASSES.get(classes.get(name, "proxy"), CLASSES["proxy"])[0] or "IFCBUILDINGELEMENTPROXY"
+            cls = classes.get(name, "proxy")
+            cls = "proxy" if cls == "assembly" else cls                  # (a node that does not give its pieces)
+            entity = CLASSES.get(cls, CLASSES["proxy"])[0] or "IFCBUILDINGELEMENTPROXY"
             # (all of them: GlobalId, OwnerHistory, Name, Description, ObjectType, ObjectPlacement, Representation,
             # Tag, PredefinedType)
             kind = "FLOOR" if entity == "IFCSLAB" and key is not None else "NOTDEFINED"   # a slab of a floor
             element = f.add(entity, guid(), UNSET, label, UNSET, UNSET, placement, product, UNSET, _Enum(kind))
-            quantities(element, classes.get(name, "proxy"), data.kind, values)
+            quantities(element, cls, data.kind, values)
         properties(element, name, label)
         contained[storey_key].append(element)
     if not any(contained.values()):

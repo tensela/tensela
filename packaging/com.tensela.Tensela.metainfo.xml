@@ -113,6 +113,13 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.2" date="2026-12-14">
+      <description>
+        <p>A node can give its pieces to IFC, each its own element of its own class with its properties, all of them
+          in an assembly named after the node: the new Scaffold extension does so, piece by piece with its length and
+          weight. A slider for a moment goes from 0 to 1 whatever value it had.</p>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-12-11">
       <description>
         <p>The menus open from a button at the top left, beside the tabs of the projects; the side panels go up to

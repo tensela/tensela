@@ -345,3 +345,70 @@ def test_each_element_carries_its_quantities_with_the_names_of_ifc4(tmp_path):
             assert np.allclose(got, want, rtol=1e-9)
             first = slabs[0]["qtos"]["Qto_SlabBaseQuantities"]
             assert first["NetVolume"] == pytest.approx(first["NetArea"] * first["Width"], rel=1e-9)
+
+
+ASSEMBLY_SCRIPT = r'''
+import json, sys
+import ifcopenshell, ifcopenshell.geom, ifcopenshell.validate, ifcopenshell.util.element as ue, ifcopenshell.util.shape as us
+f = ifcopenshell.open(sys.argv[1])
+logger = ifcopenshell.validate.json_logger()
+ifcopenshell.validate.validate(f, logger, express_rules=True)
+settings = ifcopenshell.geom.settings()
+group = f.by_type("IfcElementAssembly")
+pieces = ue.get_decomposition(group[0]) if group else []
+volumes = [(p.Name, us.get_volume(ifcopenshell.geom.create_shape(settings, p).geometry)) for p in pieces]
+print(json.dumps({"issues": [str(s.get("message", s)) for s in logger.statements],
+                  "groups": [(g.Name, g.ObjectType, ue.get_container(g).Name) for g in group],
+                  "pieces": sorted((p.is_a(), p.Name) for p in pieces), "volumes": volumes,
+                  "psets": {p.Name: ue.get_psets(p).get("Tensela", {}) for p in pieces}}))
+'''
+
+
+def _two_pieces():
+    """A data that gives its pieces: a tube (a square prism) and a plank, each its own class."""
+    from tensela.data import Data
+    from tensela.meshes import kind_mesh
+    box = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]]
+    corners = np.array([[x, y, z] for z in (0, 1) for y in (0, 1) for x in (0, 1)], float)
+    tube = corners * [0.05, 0.05, 2.0]
+    plank = corners * [2.0, 0.3, 0.04] + [0, 0, 2.0]
+    data = Data(np.vstack([tube, plank]), (), "stand", kind=kind_mesh(np.array([[0, 1, 2]]), topology=False))
+    data.ifc_parts = [("member", "post 2.00", tube, box, [("Length", "IFCPOSITIVELENGTHMEASURE", 2.0),
+                                                         ("Weight", "IFCMASSMEASURE", 9.8)]),
+                      ("plate", "plank 2.00", plank, box, [("Piece", "IFCLABEL", "plank")])]
+    return data
+
+
+def test_a_node_that_gives_its_pieces_is_an_assembly_of_them(tmp_path):
+    from tensela.connectors.ifc import proposed
+    data = _two_pieces()
+    assert proposed("Stand", data) == "assembly"
+    text = export_ifc(tmp_path / "stand.ifc", [("stand", data, {})], classes={"stand": "assembly"},
+                      kinds={"stand": "Stand"}).read_text()
+    assert text.count("IFCMEMBER(") == 1 and text.count("IFCPLATE(") == 1
+    assert "IFCELEMENTASSEMBLY(" in text and "'post 2.00'" in text and "IFCMASSMEASURE(9.8)" in text
+    # chosen as another class, or as one by a node that gives no pieces: one element, as always
+    text = export_ifc(tmp_path / "one.ifc", [("stand", data, {})], classes={"stand": "member"}).read_text()
+    assert "IFCELEMENTASSEMBLY(" not in text and text.count("IFCMEMBER(") == 1
+    plain = _two_pieces()
+    del plain.ifc_parts
+    text = export_ifc(tmp_path / "plain.ifc", [("stand", plain, {})], classes={"stand": "assembly"}).read_text()
+    assert "IFCELEMENTASSEMBLY(" not in text and "IFCBUILDINGELEMENTPROXY(" in text
+
+
+def test_ifcopenshell_reads_the_assembly_and_its_pieces(tmp_path):
+    python = checker()
+    if not python:
+        pytest.skip("IfcOpenShell is not at hand (.venv-ifc: tools/ifc-check-requirements.txt)")
+    path = export_ifc(tmp_path / "stand.ifc", [("stand", _two_pieces(), {})], classes={"stand": "assembly"},
+                      kinds={"stand": "Stand"})
+    done = subprocess.run([python, "-c", ASSEMBLY_SCRIPT, str(path)], capture_output=True, text=True, timeout=300)
+    assert done.returncode == 0, done.stderr[-3000:]
+    found = json.loads(done.stdout.strip().splitlines()[-1])
+    assert found["issues"] == []
+    assert found["groups"] == [["stand", "Stand", "Level 0"]]
+    assert found["pieces"] == [["IfcMember", "post 2.00"], ["IfcPlate", "plank 2.00"]]
+    volumes = dict(found["volumes"])
+    assert np.isclose(volumes["post 2.00"], 0.05 * 0.05 * 2.0)                 # its faces look out: a positive room
+    assert np.isclose(volumes["plank 2.00"], 2.0 * 0.3 * 0.04)
+    assert found["psets"]["post 2.00"]["Weight"] == 9.8 and found["psets"]["plank 2.00"]["Piece"] == "plank"

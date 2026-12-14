@@ -1,0 +1,52 @@
+{
+  "tensela": 1,
+  "description": "A fair pavilion: a cube of scaffold with a platform on top and its railing, and a canvas on two of its faces for the graphics of the stand. Move its length, width and height: the bays are always lengths that exist. Its list of pieces, with their weight, in Extensions → Scaffold → Panel: Scaffold: pieces; to IFC, each piece its own element.",
+  "nodes": {
+    "length": {"type": "Number", "value": 6.0},
+    "width": {"type": "Number", "value": 2.5},
+    "height": {"type": "Number", "value": 4.5},
+    "pavilion": {"type": "Scaffold", "extension": "scaffold", "length": {"node": "length"}, "width": {"node": "width"}, "height": {"node": "height"}, "platforms": "top"},
+    "corner": {"type": "Point", "x": -0.12, "y": -0.12, "z": 0.5},
+    "front end": {"type": "Point", "x": {"node": "length"}, "y": -0.12, "z": 0.5},
+    "side end": {"type": "Point", "x": -0.12, "y": {"node": "width"}, "z": 0.5},
+    "front": {"type": "Line", "from": {"node": "corner"}, "to": {"node": "front end"}},
+    "side": {"type": "Line", "from": {"node": "side end"}, "to": {"node": "corner"}},
+    "canvas height": {"type": "Formula", "formula": "a - 0.5", "a": {"node": "height"}},
+    "up": {"type": "Vector", "z": {"node": "canvas height"}},
+    "canvas front": {"type": "Extrude", "curve": {"node": "front"}, "vector": {"node": "up"}},
+    "canvas side": {"type": "Extrude", "curve": {"node": "side"}, "vector": {"node": "up"}},
+    "floor depth": {"type": "Formula", "formula": "a + 3.0", "a": {"node": "width"}},
+    "floor corner": {"type": "Point", "y": -3.0},
+    "floor": {"type": "Rectangle", "width": {"node": "length"}, "height": {"node": "floor depth"}, "origin": {"node": "floor corner"}}
+  },
+  "export": ["pavilion", "canvas front", "canvas side", "floor"],
+  "controls": [
+    {"value": "length.value", "min": 2.5, "max": 12, "step": 0.05, "unit": "m", "label": "length"},
+    {"value": "width.value", "min": 0.75, "max": 5, "step": 0.05, "unit": "m", "label": "width"},
+    {"value": "height.value", "min": 2.5, "max": 8.5, "step": 0.5, "unit": "m", "label": "height"}
+  ],
+  "view": {
+    "canvas front": {"color": "#e4572e", "opacity": 1.0},
+    "canvas side": {"color": "#e4572e", "opacity": 1.0},
+    "floor": {"color": "#c9c2b5", "opacity": 1.0},
+    "pavilion": {"color": "#b9c0c9", "opacity": 1.0}
+  },
+  "positions": {
+    "length": [0, 0],
+    "width": [0, 200],
+    "height": [0, 400],
+    "pavilion": [360, 0],
+    "corner": [360, 560],
+    "front end": [360, 760],
+    "side end": [360, 960],
+    "front": [680, 620],
+    "side": [680, 860],
+    "canvas height": [680, 400],
+    "up": [1000, 400],
+    "canvas front": [1000, 620],
+    "canvas side": [1000, 860],
+    "floor depth": [360, 1160],
+    "floor corner": [360, 1340],
+    "floor": [680, 1160]
+  }
+}

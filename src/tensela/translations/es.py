@@ -1570,6 +1570,7 @@ TEXTS = {
     'a plate (panels)': 'una placa (paneles)',
     'a covering': 'un revestimiento',
     'a railing': 'una baranda',
+    'its pieces, each its own element': 'sus piezas, cada una un elemento',
     'generic': 'genérico',
     'left out': 'se deja afuera',
     '&IFC (BIM)…': '&IFC (BIM)…',
