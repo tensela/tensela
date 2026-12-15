@@ -1,0 +1,42 @@
+---
+title: "Una cubierta de lamas en rombo"
+description: "Una bóveda de cañón de tablas cortas en rombo, todas del mismo largo."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![Una cubierta de lamas en rombo](/images/manual/recipes/lamella-roof.png)
+
+Una bóveda de cañón de 12 m de largo, 8 m de ancho y 2,5 m de alto, hecha con 384 tablas de 5 × 20 cm en rombo. En una bóveda así todas las tablas tienen el mismo largo, y se cortan todas iguales: es la idea de las cubiertas de lamas de los años veinte, hechas con tablas cortas cuando faltaba madera larga.
+
+Es un estudio de forma, no un cálculo estructural: un ingeniero tiene que revisarlo antes de construirlo.
+
+**6 nodos** · [Descargar `lamella-roof.tela`](/examples/recipes/lamella-roof.tela)
+
+## Paso a paso
+
+<Steps>
+
+1. **El arco.** Añade un **Arco** con **modo** *tres puntos*: **inicio** `0 -4 0`, **medio** `0 0 2,5` y **fin** `0 4 0`.
+
+2. **La otra punta.** Añade un **Mover**: el Arco a **geometría** y **vector** `12 0 0`.
+
+3. **En orden.** Añade un **Juntar**: el Arco a **a** y el movido a **b**. Ponle a su **nivel** `sección`.
+
+4. **La bóveda.** Añade una **Superficie por secciones**: el Juntar a **curvas** y **sobre** `sección`.
+
+5. **Los rombos.** Añade un **Diagrid**: la bóveda a **superficie**, **divisiones u** `8` y **divisiones v** `12`.
+
+6. **Las tablas.** Añade un **Tubo**: el Diagrid a **curvas**, **sección** *rectangular*, **ancho** `0,05` y **alto** `0,2`.
+
+</Steps>
+
+## Ahora juega
+
+- Conecta un **Largo** al Diagrid y míralo en el panel **Datos**: las 384 tablas miden 0,86 m.
+- Cambia las **divisiones u** y **divisiones v**: rombos más chicos o más grandes. Siguen siendo todos iguales.
+- Cambia el **medio** del Arco: una bóveda más alta o más plana.
+
+## Descarga el proyecto
+
+[Descargar `lamella-roof.tela`](/examples/recipes/lamella-roof.tela) · Ábrelo en Tensela: **Archivo → Abrir**.

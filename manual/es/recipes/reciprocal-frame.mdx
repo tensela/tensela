@@ -1,0 +1,48 @@
+---
+title: "Una estructura recíproca"
+description: "Seis vigas que se sostienen unas a otras alrededor de un anillo abierto, sin columna en el medio."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![Una estructura recíproca](/images/manual/recipes/reciprocal-frame.png)
+
+Seis vigas de madera de 10 × 20 cm sobre seis columnas, a 5 m del centro. Cada viga apoya en la siguiente y sostiene a la anterior: entre todas cubren el espacio sin una columna en el medio, y dejan arriba un pequeño anillo abierto. Suben lo justo para que cada viga pase sobre la siguiente con su propio alto.
+
+Es un estudio de forma, no un cálculo estructural: un ingeniero tiene que revisarlo antes de construirlo.
+
+**18 nodos** · [Descargar `reciprocal-frame.tela`](/examples/recipes/reciprocal-frame.tela)
+
+## Paso a paso
+
+<Steps>
+
+1. **Los números.** Añade tres **Números**: las **vigas** (`6`), el radio del **anillo** abierto (`1,2`) y el **alto** de las vigas (`0,2`).
+
+2. **Por dónde va una viga.** Añade cuatro **Fórmulas**. En cada una, conecta los Números y las Fórmulas anteriores que usa:
+   - la **distancia** al centro, `b * cos(180 / a)` (a: vigas, b: anillo);
+   - el **medio lado** del anillo, `b * sin(180 / a)` (a: vigas, b: anillo);
+   - el **inicio y**, `-sqrt(25 - a^2)` (a: distancia), sobre el círculo de 5 m;
+   - el **fin y**, `a + 0.15` (a: medio lado), 15 cm más allá de la viga siguiente.
+
+3. **A qué altura termina.** Añade una quinta **Fórmula**, el **fin z**: `3 + c * (b - a) / (2 * d)` (a: inicio y, b: fin y, c: alto, d: medio lado). La viga arranca a 3 m y sube justo su alto desde donde sostiene a la anterior hasta donde apoya en la siguiente.
+
+4. **Tres puntos.** Añade tres **Puntos**, todos con la distancia en **x**: el **inicio** (inicio y en **y**, `3` en **z**), el **fin** (fin y, fin z) y el **pie** (inicio y, `0`).
+
+5. **La viga y su columna.** Añade dos **Líneas**: del inicio al fin, y del pie al inicio. Júntalas en un **Juntar**.
+
+6. **Alrededor.** Añade una **Fórmula** `360 / a` con las vigas en **a**, y una **Serie** con las vigas en **cantidad** y esa Fórmula en **paso**. Añade un **Girar**: el Juntar a **geometría** y la Serie a **grados**.
+
+7. **La madera.** Añade un **Tubo**: el Girar a **curvas**, **sección** *rectangular*, **ancho** `0,1` y el alto en **alto**.
+
+</Steps>
+
+## Ahora juega
+
+- Cambia las **vigas** a `4` o a `9`: la estructura se sigue cerrando, y cada viga sigue apoyando en la siguiente.
+- Cambia el **anillo**: una abertura más grande arriba, o más chica.
+- Cambia el **alto**: vigas más altas hacen que la estructura suba más.
+
+## Descarga el proyecto
+
+[Descargar `reciprocal-frame.tela`](/examples/recipes/reciprocal-frame.tela) · Ábrelo en Tensela: **Archivo → Abrir**.

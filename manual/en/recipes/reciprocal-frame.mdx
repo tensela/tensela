@@ -1,0 +1,48 @@
+---
+title: "A reciprocal frame"
+description: "Six beams that hold each other up around an open ring, with no column in the middle."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![A reciprocal frame](/images/manual/recipes/reciprocal-frame.png)
+
+Six timber beams of 10 × 20 cm on six columns, 5 m from the centre. Each beam rests on the next one, and holds up the one before: together they cover the space with no column in the middle and leave a small ring open at the top. They rise just enough for each beam to pass over the next one by its own depth.
+
+It is a form study, not a structural calculation: an engineer has to check it before it is built.
+
+**18 nodes** · [Download `reciprocal-frame.tela`](/examples/recipes/reciprocal-frame.tela)
+
+## Step by step
+
+<Steps>
+
+1. **The numbers.** Add three **Numbers**: the **beams** (`6`), the radius of the open **ring** (`1.2`) and the **depth** of the beams (`0.2`).
+
+2. **Where one beam goes.** Add four **Formulas**. In each one, connect the Numbers and the earlier Formulas it uses:
+   - the **offset** from the centre, `b * cos(180 / a)` (a: beams, b: ring);
+   - the **half side** of the ring, `b * sin(180 / a)` (a: beams, b: ring);
+   - the **start y**, `-sqrt(25 - a^2)` (a: offset), on the circle of 5 m;
+   - the **end y**, `a + 0.15` (a: half side), 15 cm past the next beam.
+
+3. **How high it ends.** Add a fifth **Formula**, the **end z**: `3 + c * (b - a) / (2 * d)` (a: start y, b: end y, c: depth, d: half side). The beam starts at 3 m and rises exactly one depth from where it holds the beam before to where it rests on the next one.
+
+4. **Three points.** Add three **Points**, all with the offset in **x**: the **start** (start y in **y**, `3` in **z**), the **end** (end y, end z) and the **foot** (start y, `0`).
+
+5. **The beam and its column.** Add two **Lines**: from the start to the end, and from the foot to the start. Join them in a **Merge**.
+
+6. **Around.** Add a **Formula** `360 / a` with the beams in **a**, and a **Series** with the beams in **count** and that Formula in **step**. Add a **Rotate**: the Merge to **geometry** and the Series to **degrees**.
+
+7. **The timber.** Add a **Pipe**: the Rotate to **curves**, **section** *rectangular*, **width** `0.1` and the depth in **height**.
+
+</Steps>
+
+## Play with it
+
+- Change the **beams** to `4` or `9`: the frame still closes, and each beam still rests on the next one.
+- Change the **ring**: a larger opening at the top, or a smaller one.
+- Change the **depth**: deeper beams make the frame rise more.
+
+## Download the project
+
+[Download `reciprocal-frame.tela`](/examples/recipes/reciprocal-frame.tela) · Open it in Tensela: **File → Open**.

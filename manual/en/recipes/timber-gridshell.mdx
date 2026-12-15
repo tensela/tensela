@@ -1,0 +1,43 @@
+---
+title: "A timber gridshell"
+description: "Straight laths bent over a vault, every square of the net with sides of the same length."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![A timber gridshell](/images/manual/recipes/timber-gridshell.png)
+
+A vault of 12 × 12 m and 3 m high, covered by a net of 5 × 5 cm timber laths every 50 cm. The laths are straight when they arrive at the site: they are laid flat as a square net, pinned at the crossings, and pushed up into shape. That only works if every square of the net keeps its four sides the same length while its angles change, and that is what the **Chebyshev net** draws.
+
+It is a form study, not a structural calculation: an engineer has to check it before it is built.
+
+**7 nodes** · [Download `timber-gridshell.tela`](/examples/recipes/timber-gridshell.tela)
+
+## Step by step
+
+<Steps>
+
+1. **The plan, as numbers.** Add two **Series** with **count** `13`, **start** `-6` and **step** `1`. Name the **level** of the first `u` and of the second `v`.
+
+2. **The height.** Add a **Formula**, connect the first Series to **a** and the second to **b**, and write `3 * (1 - (a / 6)^2) * (1 - (b / 6)^2)`: 3 m in the middle and 0 on the four edges.
+
+3. **The points.** Add a **Point**: the first Series to **x**, the second to **y** and the Formula to **z**.
+
+4. **The vault.** Add a **Surface from points**, connect the Point to **points** and turn on **smooth**.
+
+5. **The net.** Add a **Chebyshev net**: the surface to **surface**, **step** `0.5`, **count** `40` and **rotation** `45`, so that the laths run across the corners.
+
+6. **The laths.** Add a **Pipe**: the net to **curves**, **section** *rectangular*, **width** `0.05` and **height** `0.05`.
+
+</Steps>
+
+## Play with it
+
+- Change **step** to `0.6` or `0.4`: wider or closer laths.
+- Change the `3` of the Formula: a flatter vault bends the laths less.
+- Write **separation** `0.05` in the net: the two families of laths go in two layers, one on top of the other, as they are built.
+- Connect a **Length** to the net and a **Summarise** with *sum*: about 650 m of lath to buy.
+
+## Download the project
+
+[Download `timber-gridshell.tela`](/examples/recipes/timber-gridshell.tela) · Open it in Tensela: **File → Open**.

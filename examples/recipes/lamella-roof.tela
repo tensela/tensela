@@ -1,0 +1,73 @@
+{
+ "tensela": 1,
+ "description": "A lamella roof: a barrel vault of short boards in a diamond pattern, all of the same length.",
+ "nodes": {
+  "arc": {
+   "type": "Arc",
+   "mode": "three points",
+   "start": [
+    0,
+    -4,
+    0
+   ],
+   "middle": [
+    0,
+    0,
+    2.5
+   ],
+   "end": [
+    0,
+    4,
+    0
+   ]
+  },
+  "far arc": {
+   "type": "Move",
+   "geometry": {
+    "node": "arc"
+   },
+   "vector": [
+    12,
+    0,
+    0
+   ]
+  },
+  "sections": {
+   "type": "Merge",
+   "a": {
+    "node": "arc"
+   },
+   "b": {
+    "node": "far arc"
+   },
+   "level": "section"
+  },
+  "vault": {
+   "type": "Loft",
+   "curves": {
+    "node": "sections"
+   },
+   "along": "section"
+  },
+  "lamellas": {
+   "type": "Diagrid",
+   "surface": {
+    "node": "vault"
+   },
+   "divisions_u": 8,
+   "divisions_v": 12
+  },
+  "boards": {
+   "type": "Pipe",
+   "curves": {
+    "node": "lamellas"
+   },
+   "section": "rectangular",
+   "width": 0.05,
+   "height": 0.2
+  }
+ },
+ "export": [
+  "boards"
+ ]
+}

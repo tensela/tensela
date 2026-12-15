@@ -1,0 +1,70 @@
+{
+ "tensela": 1,
+ "description": "A timber gridshell: straight laths bent over a vault, every square of the net with sides of the same length.",
+ "nodes": {
+  "u": {
+   "type": "Series",
+   "count": 13,
+   "start": -6,
+   "step": 1,
+   "level": "u"
+  },
+  "v": {
+   "type": "Series",
+   "count": 13,
+   "start": -6,
+   "step": 1,
+   "level": "v"
+  },
+  "height": {
+   "type": "Formula",
+   "formula": "3 * (1 - (a / 6)^2) * (1 - (b / 6)^2)",
+   "a": {
+    "node": "u"
+   },
+   "b": {
+    "node": "v"
+   }
+  },
+  "points": {
+   "type": "Point",
+   "x": {
+    "node": "u"
+   },
+   "y": {
+    "node": "v"
+   },
+   "z": {
+    "node": "height"
+   }
+  },
+  "vault": {
+   "type": "Surface from points",
+   "points": {
+    "node": "points"
+   },
+   "smooth": true
+  },
+  "net": {
+   "type": "Chebyshev net",
+   "surface": {
+    "node": "vault"
+   },
+   "step": 0.5,
+   "count": 40,
+   "rotation": 45
+  },
+  "laths": {
+   "type": "Pipe",
+   "curves": {
+    "node": "net"
+   },
+   "section": "rectangular",
+   "width": 0.05,
+   "height": 0.05
+  }
+ },
+ "export": [
+  "laths"
+ ]
+}

@@ -1,0 +1,42 @@
+---
+title: "A lamella roof"
+description: "A barrel vault of short boards in a diamond pattern, all of the same length."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![A lamella roof](/images/manual/recipes/lamella-roof.png)
+
+A barrel vault 12 m long, 8 m wide and 2.5 m high, made of 384 boards of 5 × 20 cm in a diamond pattern. On a vault like this every board has the same length, so they are all cut alike: the idea of the lamella roofs of the 1920s, built with short boards when long timber was scarce.
+
+It is a form study, not a structural calculation: an engineer has to check it before it is built.
+
+**6 nodes** · [Download `lamella-roof.tela`](/examples/recipes/lamella-roof.tela)
+
+## Step by step
+
+<Steps>
+
+1. **The arch.** Add an **Arc** with **mode** *three points*: **start** `0 -4 0`, **middle** `0 0 2.5` and **end** `0 4 0`.
+
+2. **The other end.** Add a **Move**: the Arc to **geometry** and **vector** `12 0 0`.
+
+3. **In order.** Add a **Merge**: the Arc to **a** and the moved one to **b**. Name its **level** `section`.
+
+4. **The vault.** Add a **Loft**: the Merge to **curves** and **along** `section`.
+
+5. **The diamonds.** Add a **Diagrid**: the vault to **surface**, **divisions u** `8` and **divisions v** `12`.
+
+6. **The boards.** Add a **Pipe**: the Diagrid to **curves**, **section** *rectangular*, **width** `0.05` and **height** `0.2`.
+
+</Steps>
+
+## Play with it
+
+- Connect a **Length** to the Diagrid and look at it in the **Data** panel: the 384 boards are 0.86 m long.
+- Change **divisions u** and **divisions v**: smaller or larger diamonds. They are still all alike.
+- Change the **middle** of the Arc: a higher or flatter vault.
+
+## Download the project
+
+[Download `lamella-roof.tela`](/examples/recipes/lamella-roof.tela) · Open it in Tensela: **File → Open**.

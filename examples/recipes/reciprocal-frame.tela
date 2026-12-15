@@ -1,0 +1,166 @@
+{
+ "tensela": 1,
+ "description": "A reciprocal frame: six beams that hold each other up around an open ring, on six columns.",
+ "nodes": {
+  "beams": {
+   "type": "Number",
+   "value": 6
+  },
+  "ring": {
+   "type": "Number",
+   "value": 1.2
+  },
+  "depth": {
+   "type": "Number",
+   "value": 0.2
+  },
+  "offset": {
+   "type": "Formula",
+   "formula": "b * cos(180 / a)",
+   "a": {
+    "node": "beams"
+   },
+   "b": {
+    "node": "ring"
+   }
+  },
+  "half side": {
+   "type": "Formula",
+   "formula": "b * sin(180 / a)",
+   "a": {
+    "node": "beams"
+   },
+   "b": {
+    "node": "ring"
+   }
+  },
+  "start y": {
+   "type": "Formula",
+   "formula": "-sqrt(25 - a^2)",
+   "a": {
+    "node": "offset"
+   }
+  },
+  "end y": {
+   "type": "Formula",
+   "formula": "a + 0.15",
+   "a": {
+    "node": "half side"
+   }
+  },
+  "end z": {
+   "type": "Formula",
+   "formula": "3 + c * (b - a) / (2 * d)",
+   "a": {
+    "node": "start y"
+   },
+   "b": {
+    "node": "end y"
+   },
+   "c": {
+    "node": "depth"
+   },
+   "d": {
+    "node": "half side"
+   }
+  },
+  "start": {
+   "type": "Point",
+   "x": {
+    "node": "offset"
+   },
+   "y": {
+    "node": "start y"
+   },
+   "z": 3
+  },
+  "end": {
+   "type": "Point",
+   "x": {
+    "node": "offset"
+   },
+   "y": {
+    "node": "end y"
+   },
+   "z": {
+    "node": "end z"
+   }
+  },
+  "foot": {
+   "type": "Point",
+   "x": {
+    "node": "offset"
+   },
+   "y": {
+    "node": "start y"
+   },
+   "z": 0
+  },
+  "beam": {
+   "type": "Line",
+   "from": {
+    "node": "start"
+   },
+   "to": {
+    "node": "end"
+   }
+  },
+  "column": {
+   "type": "Line",
+   "from": {
+    "node": "foot"
+   },
+   "to": {
+    "node": "start"
+   }
+  },
+  "one bay": {
+   "type": "Merge",
+   "a": {
+    "node": "beam"
+   },
+   "b": {
+    "node": "column"
+   }
+  },
+  "angle": {
+   "type": "Formula",
+   "formula": "360 / a",
+   "a": {
+    "node": "beams"
+   }
+  },
+  "turns": {
+   "type": "Series",
+   "count": {
+    "node": "beams"
+   },
+   "step": {
+    "node": "angle"
+   }
+  },
+  "all bays": {
+   "type": "Rotate",
+   "geometry": {
+    "node": "one bay"
+   },
+   "degrees": {
+    "node": "turns"
+   }
+  },
+  "timber": {
+   "type": "Pipe",
+   "curves": {
+    "node": "all bays"
+   },
+   "section": "rectangular",
+   "width": 0.1,
+   "height": {
+    "node": "depth"
+   }
+  }
+ },
+ "export": [
+  "timber"
+ ]
+}

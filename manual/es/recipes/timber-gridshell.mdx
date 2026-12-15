@@ -1,0 +1,43 @@
+---
+title: "Un emparrillado de listones"
+description: "Listones rectos curvados sobre una bóveda, con todos los cuadrados de la red de lados iguales."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![Un emparrillado de listones](/images/manual/recipes/timber-gridshell.png)
+
+Una bóveda de 12 × 12 m y 3 m de alto, cubierta por una red de listones de madera de 5 × 5 cm cada 50 cm. Los listones llegan rectos a la obra: se tienden en el suelo como una red cuadrada, se fijan en los cruces con un perno y se empujan hacia arriba hasta tomar la forma. Eso solo funciona si cada cuadrado de la red mantiene sus cuatro lados del mismo largo mientras cambian sus ángulos, y eso es lo que dibuja la **Red de Chebyshev**.
+
+Es un estudio de forma, no un cálculo estructural: un ingeniero tiene que revisarlo antes de construirlo.
+
+**7 nodos** · [Descargar `timber-gridshell.tela`](/examples/recipes/timber-gridshell.tela)
+
+## Paso a paso
+
+<Steps>
+
+1. **La planta, en números.** Añade dos **Series** con **cantidad** `13`, **inicio** `-6` y **paso** `1`. Ponle al **nivel** de la primera `u` y al de la segunda `v`.
+
+2. **La altura.** Añade una **Fórmula**, conecta la primera Serie a **a** y la segunda a **b**, y escribe `3 * (1 - (a / 6)^2) * (1 - (b / 6)^2)`: 3 m en el medio y 0 en los cuatro bordes.
+
+3. **Los puntos.** Añade un **Punto**: la primera Serie a **x**, la segunda a **y** y la Fórmula a **z**.
+
+4. **La bóveda.** Añade una **Superficie por puntos**, conecta el Punto a **puntos** y enciende **suave**.
+
+5. **La red.** Añade una **Red de Chebyshev**: la superficie a **superficie**, **paso** `0,5`, **cantidad** `40` y **giro** `45`, para que los listones vayan en diagonal a los bordes.
+
+6. **Los listones.** Añade un **Tubo**: la red a **curvas**, **sección** *rectangular*, **ancho** `0,05` y **alto** `0,05`.
+
+</Steps>
+
+## Ahora juega
+
+- Cambia el **paso** a `0,6` o `0,4`: listones más separados o más juntos.
+- Cambia el `3` de la Fórmula: una bóveda más baja curva menos los listones.
+- Escribe **separación de capas** `0,05` en la red: las dos familias de listones van en dos capas, una encima de la otra, como se construyen.
+- Conecta un **Largo** a la red y un **Resumir** con *suma*: unos 650 m de listón para comprar.
+
+## Descarga el proyecto
+
+[Descargar `timber-gridshell.tela`](/examples/recipes/timber-gridshell.tela) · Ábrelo en Tensela: **Archivo → Abrir**.
