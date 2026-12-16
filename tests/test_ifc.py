@@ -199,11 +199,13 @@ def test_each_floor_is_a_storey_at_its_height(tmp_path):
     objects = project.visible_objects()
     data = objects[0][1]
     text = export_ifc(tmp_path / "t.ifc", objects, classes=classes_of(project)).read_text()
-    storeys = re.findall(r"IFCBUILDINGSTOREY\('[^']*',\$,'([^']*)',\$,\$,#\d+,\$,\$,\.ELEMENT\.,([^)]*)\)", text)
+    storeys = re.findall(
+        r"IFCBUILDINGSTOREY\('[^']*',\$,'([^']*)',\$,\$,#\d+,\$,'([^']*)',\.ELEMENT\.,([^)]*)\)", text)
     assert len(storeys) == 24
-    assert [name for name, _ in storeys] == [f"floor {i}" for i in range(24)]
+    assert [name for name, _, _ in storeys] == [f"floor {i}" for i in range(24)]
+    assert all(name == long for name, long, _ in storeys)                    # its long name, the same
     bottoms = np.asarray(data.values, dtype=float)[..., 2].min(axis=-1)
-    assert np.allclose([float(h) for _, h in storeys], np.sort(bottoms), atol=1e-6)
+    assert np.allclose([float(h) for _, _, h in storeys], np.sort(bottoms), atol=1e-6)
     assert text.count("IFCRELCONTAINEDINSPATIALSTRUCTURE(") == 24
 
 
@@ -412,3 +414,64 @@ def test_ifcopenshell_reads_the_assembly_and_its_pieces(tmp_path):
     assert np.isclose(volumes["post 2.00"], 0.05 * 0.05 * 2.0)                 # its faces look out: a positive room
     assert np.isclose(volumes["plank 2.00"], 2.0 * 0.3 * 0.04)
     assert found["psets"]["post 2.00"]["Weight"] == 9.8 and found["psets"]["plank 2.00"]["Piece"] == "plank"
+
+
+TYPES_SCRIPT = r'''
+import json, sys
+import ifcopenshell, ifcopenshell.validate, ifcopenshell.util.element as ue
+f = ifcopenshell.open(sys.argv[1])
+logger = ifcopenshell.validate.json_logger()
+ifcopenshell.validate.validate(f, logger, express_rules=True)
+types = [(t.is_a(), t.Name, sorted(o.Name for o in ue.get_types(t))) for t in f.by_type("IfcTypeObject")]
+declared = [t.Name for r in f.by_type("IfcRelDeclares") for t in r.RelatedDefinitions]
+def material(o):
+    m = ue.get_material(o, should_skip_usage=True)
+    return [m.Name, m.Category] if m is not None else None
+materials = sorted({(o.Name, *(material(o) or [None, None])) for o in [*f.by_type("IfcElement"), *f.by_type("IfcTypeObject")]
+                    if not o.is_a("IfcElementAssembly")}, key=str)
+print(json.dumps({"issues": [str(s.get("message", s)) for s in logger.statements], "types": sorted(types),
+                  "declared": sorted(declared), "tags": sorted(e.Tag for e in f.by_type("IfcElement") if e.Tag),
+                  "long": [f.by_type("IfcBuilding")[0].LongName, f.by_type("IfcBuildingStorey")[0].LongName],
+                  "materials": materials}))
+'''
+
+
+def _posts_and_a_panel():
+    """Three posts alike, of steel, and a panel that brings its own tag, of wood."""
+    data = _two_pieces()
+    post, plank = data.ifc_parts
+    post = (*post, None, "steel")
+    moved = [(post[0], post[1], np.asarray(post[2]) + [dx, 0, 0], post[3], post[4], None, "steel") for dx in (1.0, 2.0)]
+    data.ifc_parts = [post, *moved, (*plank, "P3", "wood")]
+    return data
+
+
+def test_the_pieces_of_one_name_are_of_one_type_and_numbered(tmp_path):
+    text = export_ifc(tmp_path / "stand.ifc", [("stand", _posts_and_a_panel(), {})], "Stand 1",
+                      classes={"stand": "assembly"}).read_text()
+    assert text.count("IFCMEMBERTYPE(") == 1 and text.count("IFCPLATETYPE(") == 1
+    assert "'post 2.00 #1'" in text and "'post 2.00 #3'" in text and "'plank 2.00 P3'" in text
+    assert text.count("IFCRELDEFINESBYTYPE(") == 2 and "IFCRELDECLARES(" in text
+    assert "IFCMATERIAL('steel',$,'steel')" in text and "IFCMATERIAL('wood',$,'wood')" in text
+    assert text.count("IFCRELASSOCIATESMATERIAL(") == 2                       # one for each material
+
+
+def test_ifcopenshell_reads_the_types_tags_and_long_names(tmp_path):
+    python = checker()
+    if not python:
+        pytest.skip("IfcOpenShell is not at hand (.venv-ifc: tools/ifc-check-requirements.txt)")
+    path = export_ifc(tmp_path / "stand.ifc", [("stand", _posts_and_a_panel(), {})], "Stand 1",
+                      classes={"stand": "assembly"})
+    done = subprocess.run([python, "-c", TYPES_SCRIPT, str(path)], capture_output=True, text=True, timeout=300)
+    assert done.returncode == 0, done.stderr[-3000:]
+    found = json.loads(done.stdout.strip().splitlines()[-1])
+    assert found["issues"] == []
+    assert found["types"] == [["IfcMemberType", "post 2.00", ["post 2.00 #1", "post 2.00 #2", "post 2.00 #3"]],
+                              ["IfcPlateType", "plank 2.00", ["plank 2.00 P3"]]]
+    assert found["declared"] == ["plank 2.00", "post 2.00"]
+    assert found["tags"] == ["1", "2", "3", "P3"]
+    assert found["long"] == ["Stand 1", "Level 0"]
+    # Each piece of its material, and its type too.
+    assert found["materials"] == sorted([[f"post 2.00 #{k}", "steel", "steel"] for k in (1, 2, 3)] +
+                                        [["post 2.00", "steel", "steel"], ["plank 2.00 P3", "wood", "wood"],
+                                         ["plank 2.00", "wood", "wood"]], key=lambda r: str(tuple(r)))

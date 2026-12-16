@@ -59,6 +59,10 @@ off, it stays off.
 - **Scaffold** comes apart (on the Extensions page). The multidirectional scaffold for fair pavilions, stages, stands
   and temporary facades: bays of lengths that exist, platforms and railings, its list of pieces with their weight, and
   each piece to IFC. Its manual is [Scaffold](/manual/extensions/scaffold/).
+- **Timber** comes apart (on the Extensions page). Houses of timber: light timber frame walls with their openings,
+  split into workshop panels with their assembly drawings, floors of joists, and panels of CLT for the walls, the
+  slab and a roof; its list of pieces with what to buy and the m³, and each piece to IFC. Its manual is
+  [Timber](/manual/extensions/timber/).
 
 ## Tips
 

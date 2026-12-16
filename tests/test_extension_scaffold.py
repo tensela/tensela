@@ -504,6 +504,9 @@ def test_to_ifc_each_piece_is_its_own_element_with_its_class_and_weight(scaffold
     assert proposed("Scaffold", d) == "assembly"
     assert len(d.ifc_parts) == sum(r[2] for r in d.parts if r[0] != "coupler")  # every piece of its list
     classes = {cls for cls, *_ in d.ifc_parts}
+    # Of steel, all but the toe boards, which the catalogues do not say of what they are.
+    assert {(p[4][0][2], p[6]) for p in d.ifc_parts if p[4][0][2] in ("vertical", "platform", "toe board")} == {
+        ("vertical", "steel"), ("platform", "steel"), ("toe board", None)}
     assert classes == {"member", "plate", "proxy"}
     path = export_ifc(tmp_path / "s.ifc", [("scaffold 1", d, {})], classes={"scaffold 1": "assembly"},
                       kinds={"scaffold 1": "Scaffold"})
@@ -516,7 +519,8 @@ def test_to_ifc_each_piece_is_its_own_element_with_its_class_and_weight(scaffold
     assert found["issues"] == [] and found["groups"] == [["scaffold 1", "Scaffold", "Level 0"]]
     assert Counter(c for c, _ in found["pieces"]) == {"IfcMember": 230, "IfcPlate": 63, "IfcBuildingElementProxy": 48}
     assert all(v > 0 for _, v in found["volumes"])                           # every piece looks out
-    assert found["psets"]["vertical 4.00"]["Weight"] == system.SERIES["0.73–3.07"]["weight"]["vertical"][4.0]
+    # The verticals of 4 m are numbered, «vertical 4.00 #1», «#2»…: the first of them.
+    assert found["psets"]["vertical 4.00 #1"]["Weight"] == system.SERIES["0.73–3.07"]["weight"]["vertical"][4.0]
 
 
 def test_the_example_is_a_pavilion_with_its_canvas_and_its_pieces(scaffold):

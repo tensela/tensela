@@ -13,10 +13,10 @@ What goes in:
 - of the class each node says (slab, wall, roof, column, beam, member, plate, covering, railing or generic): chosen in
   its panel and kept with the project (`view[node]["ifc"]`), or the one Tensela proposes by the kind of node and the
   shape of its elements (`proposed`);
-- a node that gives its pieces (`Data.ifc_parts`: a list of `(class, name, points, polygons, properties)`, as the
-  Scaffold of its extension does), each piece its own element of its own class (a vertical, a member; a platform, a
-  plate), with its properties (its length, its weight), all of them together as an assembly
-  (`IfcElementAssembly`) named after the node;
+- a node that gives its pieces (`Data.ifc_parts`: a list of `(class, name, points, polygons, properties[, tag[,
+  material]])`, as the Scaffold and Timber extensions do), each piece its own element of its own class (a vertical, a
+  member; a platform, a plate), with its properties (its length, its weight), all of them together as an assembly
+  (`IfcElementAssembly`) named after the node; the pieces of one name of one type, numbered, and of their material;
 - curves as annotations (`IfcAnnotation`, a 3D polyline): axes, outlines, the lines of a drawing;
 - the storeys of the building from the level «floor» of the lists, the colour of each node, the properties «Tensela»
   of each element (its node and place) and the place of the site from the project's Sun.
@@ -148,6 +148,11 @@ BY_KIND = {
     "Frame": "plate", "Thicken": "plate", "Ribs": "member", "Sections": "member", "Bevel": "member",
     "Hypar": "roof", "Equilibrium": "roof", "Shadow": "none",
 }
+
+
+#: The category IFC suggests for each material a piece can say it is of.
+MATERIAL_CATEGORY = {"wood": "wood", "wood-based panel": "wood", "CLT": "wood", "steel": "steel",
+                     "aluminium": "aluminium", "concrete": "concrete", "glass": "glass", "plastic": "plastic"}
 
 
 def proposed(kind: str | None, data: Data) -> str:
@@ -506,8 +511,8 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
     site = f.add("IFCSITE", guid(), UNSET, "Site", UNSET, UNSET, site_place, UNSET, UNSET, _Enum("ELEMENT"),
                  latitude, longitude, UNSET, UNSET, UNSET)
     building_place = f.add("IFCLOCALPLACEMENT", site_place, world)
-    building = f.add("IFCBUILDING", guid(), UNSET, "Building", UNSET, UNSET, building_place, UNSET, UNSET,
-                     _Enum("ELEMENT"), UNSET, UNSET, UNSET)
+    building = f.add("IFCBUILDING", guid(), UNSET, "Building", UNSET, UNSET, building_place, UNSET,
+                     project_name, _Enum("ELEMENT"), UNSET, UNSET, UNSET)
     f.add("IFCRELAGGREGATES", guid(), UNSET, UNSET, UNSET, project, [site])
     f.add("IFCRELAGGREGATES", guid(), UNSET, UNSET, UNSET, site, [building])
 
@@ -526,7 +531,7 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
         elevation = round(heights[key], 6) + 0.0
         point = f.add("IFCCARTESIANPOINT", [0.0, 0.0, elevation])
         place = f.add("IFCLOCALPLACEMENT", building_place, f.add("IFCAXIS2PLACEMENT3D", point, up, east))
-        storeys[key] = (f.add("IFCBUILDINGSTOREY", guid(), UNSET, key, UNSET, UNSET, place, UNSET, UNSET,
+        storeys[key] = (f.add("IFCBUILDINGSTOREY", guid(), UNSET, key, UNSET, UNSET, place, UNSET, key,
                               _Enum("ELEMENT"), elevation), place, elevation)
     f.add("IFCRELAGGREGATES", guid(), UNSET, UNSET, UNSET, building, [s[0] for s in storeys.values()])
 
@@ -601,20 +606,53 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
         shape = f.add("IFCSHAPEREPRESENTATION", body, "Body", "Tessellation", [face_set])
         return f.add("IFCPRODUCTDEFINITIONSHAPE", UNSET, UNSET, [shape])
 
+    types: dict[tuple, tuple] = {}                 # (class, name) → (the type, the elements of it)
+    materials: dict[str, list] = {}                # a material's name → the pieces and types of it
+    material_of_type: dict[tuple, str] = {}
+
     def assembly(name: str, data: Data, style: dict, placement: _Ref, elevation: float) -> _Ref | None:
-        """A node that gives its pieces: each one an element of its class, inside an assembly named after the node."""
+        """A node that gives its pieces: each one an element of its class, inside an assembly named after the node.
+        The pieces of one name are of one type (IfcMemberType «vertical 3.00»…), to count and choose them by it;
+        each is numbered within it («vertical 3.00 #2», its Tag 2), or takes the tag it brings («P3»); and of the
+        material it says it is of («wood», «steel»…), if it says one."""
         from ..meshes import kind_mesh
         pieces = []
-        for cls, label, points, faces, extra in data.ifc_parts:     # its faces, polygons counted from 0
+        seen: dict[tuple, int] = {}
+        many = {}
+        for part in data.ifc_parts:
+            key = (part[0], part[1])
+            many[key] = many.get(key, 0) + 1
+        for part in data.ifc_parts:                                  # its faces, polygons counted from 0
+            cls, label, points, faces, extra = part[:5]
+            tag = str(part[5]) if len(part) > 5 and part[5] is not None else None
+            material = str(part[6]) if len(part) > 6 and part[6] else None
             cls = cls if cls in CLASSES and cls not in ("assembly", "none") else "proxy"
             points = np.asarray(points, dtype=float).reshape(-1, 3)
             product = body_of(name, style, points - np.array([0.0, 0.0, elevation]),
                               [[int(i) + 1 for i in face] for face in faces], merge=False)
             if product is None:
                 continue
+            key = (part[0], label)
+            seen[key] = seen.get(key, 0) + 1
+            if tag is None:
+                tag = str(seen[key])
+                title = f"{label} #{tag}" if many[key] > 1 else label
+            else:
+                title = f"{label} {tag}"
             here = f.add("IFCLOCALPLACEMENT", placement, world)
-            piece = f.add(CLASSES[cls][0], guid(), UNSET, label, UNSET, UNSET, here, product, UNSET,
+            piece = f.add(CLASSES[cls][0], guid(), UNSET, title, UNSET, UNSET, here, product, tag,
                           _Enum("NOTDEFINED"))
+            if (cls, label) not in types:
+                # (GlobalId, OwnerHistory, Name, Description, ApplicableOccurrence, HasPropertySets,
+                # RepresentationMaps, Tag, ElementType, PredefinedType)
+                types[(cls, label)] = (f.add(CLASSES[cls][0] + "TYPE", guid(), UNSET, label, UNSET, UNSET, UNSET,
+                                             UNSET, UNSET, UNSET, _Enum("NOTDEFINED")), [])
+            types[(cls, label)][1].append(piece)
+            if material:
+                materials.setdefault(material, []).append(piece)
+                if material_of_type.setdefault((cls, label), material) == material and \
+                        types[(cls, label)][0] not in materials[material]:
+                    materials[material].append(types[(cls, label)][0])
             triangles = np.array([(face[0], face[i], face[i + 1]) for face in faces for i in range(1, len(face) - 1)],
                                  dtype=np.int64)
             quantities(piece, cls, kind_mesh(triangles, topology=False), points)
@@ -672,6 +710,14 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
     for key, elements in contained.items():
         if elements:
             f.add("IFCRELCONTAINEDINSPATIALSTRUCTURE", guid(), UNSET, UNSET, UNSET, elements, storeys[key][0])
+    for kind, elements in types.values():
+        f.add("IFCRELDEFINESBYTYPE", guid(), UNSET, UNSET, UNSET, elements, kind)
+    for material, objects in materials.items():
+        # (Name, Description, Category): its category, one of those IFC suggests, where there is one
+        entity = f.add("IFCMATERIAL", material, UNSET, MATERIAL_CATEGORY.get(material, UNSET))
+        f.add("IFCRELASSOCIATESMATERIAL", guid(), UNSET, UNSET, UNSET, objects, entity)
+    if types:
+        f.add("IFCRELDECLARES", guid(), UNSET, UNSET, UNSET, project, [kind for kind, _ in types.values()])
 
     filepath = Path(filepath)
     stamp = time.strftime("%Y-%m-%dT%H:%M:%S")

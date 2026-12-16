@@ -26,6 +26,7 @@ from tensela.geometry import CURVE, POINT
 from tensela.language import tr
 from tensela.meshes import kind_mesh
 from tensela.nodes import Input
+from tensela.values import read_numbers
 
 from . import bodies, layout, parts, system
 
@@ -119,6 +120,8 @@ def build(base=None, length=5.0, width=2.5, height=4.5, level_height=2.0, series
     steps = lift / system.ROSETTE_STEP
     if lift <= 0 or abs(steps - round(steps)) > 1e-6:
         raise ShapeError(tr("The height of a lift must be a multiple of 0.5 m: the rosettes are every 0.5 m."))
+    if isinstance(lengths, str):                       # written by hand in the field: «1,2; 2,5» · «1,2 2,5»
+        lengths = read_numbers(lengths) or [0.0]
     own = None if lengths is None else np.asarray(getattr(lengths, "values", lengths), float).ravel()
     if own is not None and (not len(own) or not np.all(np.isfinite(own)) or np.any(own <= 0)):
         raise ShapeError(tr("The lengths must be numbers above 0: the horizontals that exist, in metres."))
@@ -445,6 +448,18 @@ IFC_CLASS = {"vertical": "member", "horizontal": "member", "u horizontal": "memb
              "adjustable base": "proxy", "collar": "proxy"}
 
 
+def _for_ifc(*fields) -> tuple:
+    """A piece for IFC: (class, name, points, faces, properties, tag, material). A Tensela older than 1.1.3 takes only
+    the first five (without a type, a number or a material for each piece), so it gets only those."""
+    from tensela.connectors import ifc
+    return fields if hasattr(ifc, "MATERIAL_CATEGORY") else fields[:5]
+
+
+#: What each piece is made of, as the catalogues of both series say: the tubes, the bases and the platforms (of sheet)
+#: of steel. The toe boards, a «board» without saying of what, without a material.
+MATERIAL = {kind: "steel" for kind in IFC_CLASS if kind != "toe board"}
+
+
 def _ifc_parts(scaffold: Scaffold, kinds, table) -> list[tuple]:
     """Each piece on its own, for IFC: (its class, its name, its points, its faces as polygons, its properties). The
     pieces of one shape are made all at once and then cut apart, so thousands of them still take little time."""
@@ -459,7 +474,7 @@ def _ifc_parts(scaffold: Scaffold, kinds, table) -> list[tuple]:
         kg = parts.weight(kind, length, table)
         if kg is not None:
             extra.append(("Weight", "IFCMASSMEASURE", float(kg)))
-        out.append((IFC_CLASS[kind], name, points, faces, extra))
+        out.append(_for_ifc(IFC_CLASS[kind], name, points, faces, extra, None, MATERIAL.get(kind)))
 
     def apart(starts, ends, radius, sides, turn=0.0):
         """Prisms, one (points, polygons) per segment."""

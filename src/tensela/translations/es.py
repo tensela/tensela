@@ -3324,6 +3324,18 @@ TEXTS = {
         'Un estudio de sol',
     'The winter sun on a building in Montevideo: its shadows at three hours and the sun hours on each panel.':
         'El sol de invierno sobre un edificio en Montevideo: sus sombras a tres horas y las horas de sol de cada panel.',
+    'A timber gridshell':
+        'Un emparrillado de listones',
+    'Straight laths bent over a vault, every square of the net with sides of the same length.':
+        'Listones rectos curvados sobre una bóveda, con todos los cuadrados de la red de lados iguales.',
+    'A lamella roof':
+        'Una cubierta de lamas en rombo',
+    'A barrel vault of short boards in a diamond pattern, all of the same length.':
+        'Una bóveda de cañón de tablas cortas en rombo, todas del mismo largo.',
+    'A reciprocal frame':
+        'Una estructura recíproca',
+    'Six beams that hold each other up around an open ring, with no column in the middle.':
+        'Seis vigas que se sostienen unas a otras alrededor de un anillo abierto, sin columna en el medio.',
     # The applications menu.
     'Tensela is not in your applications menu yet. Add it, so that it opens from there and .tela files open with a double click.':
         'Tensela todavía no está en tu menú de aplicaciones. Agrégala, para abrirla desde ahí y que los .tela se abran con doble clic.',

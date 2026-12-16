@@ -1,0 +1,54 @@
+{
+  "tensela": 1,
+  "description": "A house of one level, 6 by 4 m, in timber frame with its door, its windows and its floor on top (its framing in view, the subfloor in its list), and beside it the same house in CLT panels. Choose one or the other in Extensions → Timber → Panel: Timber: pieces to compare their pieces and their m³; move its length and width: the openings and the CLT house follow it. To IFC, each piece its own element.",
+  "nodes": {
+    "length": {"type": "Number", "value": 6.0},
+    "width": {"type": "Number", "value": 4.0},
+    "plan": {"type": "Rectangle", "width": {"node": "length"}, "height": {"node": "width"}},
+    "half width": {"type": "Formula", "formula": "a / 2", "a": {"node": "width"}},
+    "window x": {"type": "Formula", "formula": "a - 1.5", "a": {"node": "length"}},
+    "half length": {"type": "Formula", "formula": "a / 2", "a": {"node": "length"}},
+    "door": {"type": "Point", "x": 1.0},
+    "front window": {"type": "Point", "x": {"node": "window x"}},
+    "end window": {"type": "Point", "x": {"node": "length"}, "y": {"node": "half width"}},
+    "back window": {"type": "Point", "x": {"node": "half length"}, "y": {"node": "width"}},
+    "openings": {"type": "Merge", "a": {"node": "door"}, "b": {"node": "front window"}, "c": {"node": "end window"}, "d": {"node": "back window"}},
+    "frame house": {"type": "Timber frame", "extension": "timber", "base": {"node": "plan"}, "openings": {"node": "openings"}, "opening_width": "0.9; 1.2; 1.2; 1.2", "opening_height": "2.0; 1.2; 1.2; 1.2", "sill": "0; 0.9; 0.9; 0.9", "panel_length": 0.0},
+    "frame floor": {"type": "Timber floor", "extension": "timber", "base": {"node": "plan"}, "what": "framing"},
+    "beside": {"type": "Formula", "formula": "a + 3.0", "a": {"node": "length"}},
+    "to the side": {"type": "Vector", "x": {"node": "beside"}, "z": 0.0},
+    "clt plan": {"type": "Move", "geometry": {"node": "plan"}, "vector": {"node": "to the side"}},
+    "clt openings": {"type": "Move", "geometry": {"node": "openings"}, "vector": {"node": "to the side"}},
+    "clt house": {"type": "CLT panels", "extension": "timber", "base": {"node": "clt plan"}, "openings": {"node": "clt openings"}, "opening_width": "0.9; 1.2; 1.2; 1.2", "opening_height": "2.0; 1.2; 1.2; 1.2", "sill": "0; 0.9; 0.9; 0.9"}
+  },
+  "export": ["frame house", "frame floor", "clt house"],
+  "controls": [
+    {"value": "length.value", "min": 5, "max": 9, "step": 0.1, "unit": "m", "label": "length"},
+    {"value": "width.value", "min": 3, "max": 5, "step": 0.1, "unit": "m", "label": "width"}
+  ],
+  "view": {
+    "frame house": {"color": "#c9a774", "opacity": 1.0},
+    "frame floor": {"color": "#a9825a", "opacity": 1.0},
+    "clt house": {"color": "#dcc196", "opacity": 1.0}
+  },
+  "positions": {
+    "length": [0, 0],
+    "width": [0, 200],
+    "plan": [360, 0],
+    "half width": [360, 200],
+    "window x": [360, 380],
+    "half length": [360, 560],
+    "door": [680, 0],
+    "front window": [680, 200],
+    "end window": [680, 400],
+    "back window": [680, 600],
+    "openings": [1000, 300],
+    "frame house": [1320, 0],
+    "frame floor": [1320, 420],
+    "beside": [360, 820],
+    "to the side": [680, 820],
+    "clt plan": [1000, 700],
+    "clt openings": [1000, 900],
+    "clt house": [1320, 760]
+  }
+}

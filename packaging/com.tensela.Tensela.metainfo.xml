@@ -113,6 +113,14 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.3" date="2026-12-17">
+      <description>
+        <p>To IFC, each piece now has a type shared with the pieces like it, a numbered name with its tag, and its
+          material (wood, wood-based panel, CLT, steel); the building and its storey have a long name. The new Timber
+          extension uses it, for frames, floors and CLT panels. Three timber recipes on the start screen: a gridshell
+          of laths, a lamella roof and a reciprocal frame.</p>
+      </description>
+    </release>
     <release version="1.1.2" date="2026-12-14">
       <description>
         <p>A node can give its pieces to IFC, each its own element of its own class with its properties, all of them

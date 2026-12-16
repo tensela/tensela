@@ -1,0 +1,44 @@
+{
+  "tensela": 1,
+  "description": "A dwelling 4 m wide that grows in modules from 32 to 64 m² (8 to 16 m long), with an inner wall between its two rooms and its floor on top, its joists across the 4 m. Its walls go in workshop panels of up to 2.40 m: see them in «what» (workshop panels), and each one drawn to be put together (assembly drawings). Its list of pieces, and what to buy, in Extensions → Timber → Panel: Timber: pieces.",
+  "nodes": {
+    "length": {"type": "Number", "value": 8.0},
+    "plan": {"type": "Rectangle", "width": {"node": "length"}, "height": 4.0},
+    "middle": {"type": "Formula", "formula": "a / 2", "a": {"node": "length"}},
+    "wall start": {"type": "Point", "x": {"node": "middle"}},
+    "wall end": {"type": "Point", "x": {"node": "middle"}, "y": 4.0},
+    "inner wall": {"type": "Line", "from": {"node": "wall start"}, "to": {"node": "wall end"}},
+    "second room": {"type": "Formula", "formula": "a / 2 + 1.5", "a": {"node": "length"}},
+    "door": {"type": "Point", "x": 1.2},
+    "first window": {"type": "Point", "x": 2.8},
+    "second window": {"type": "Point", "x": {"node": "second room"}},
+    "end window": {"type": "Point", "x": {"node": "length"}, "y": 2.0},
+    "openings": {"type": "Merge", "a": {"node": "door"}, "b": {"node": "first window"}, "c": {"node": "second window"}, "d": {"node": "end window"}},
+    "dwelling": {"type": "Timber frame", "extension": "timber", "base": {"node": "plan"}, "inner": {"node": "inner wall"}, "openings": {"node": "openings"}, "opening_width": "0.9; 1.2; 1.2; 1.2", "opening_height": "2.0; 1.2; 1.2; 1.2", "sill": "0; 0.9; 0.9; 0.9"},
+    "dwelling floor": {"type": "Timber floor", "extension": "timber", "base": {"node": "plan"}, "what": "framing"}
+  },
+  "export": ["dwelling", "dwelling floor"],
+  "controls": [
+    {"value": "length.value", "min": 8, "max": 16, "step": 0.4, "unit": "m", "label": "length"}
+  ],
+  "view": {
+    "dwelling": {"color": "#c9a774", "opacity": 1.0},
+    "dwelling floor": {"color": "#a9825a", "opacity": 1.0}
+  },
+  "positions": {
+    "length": [0, 0],
+    "plan": [360, 0],
+    "middle": [360, 200],
+    "wall start": [680, 200],
+    "wall end": [680, 380],
+    "inner wall": [1000, 260],
+    "second room": [360, 560],
+    "door": [680, 560],
+    "first window": [680, 740],
+    "second window": [680, 920],
+    "end window": [680, 1100],
+    "openings": [1000, 780],
+    "dwelling": [1320, 300],
+    "dwelling floor": [1320, 720]
+  }
+}

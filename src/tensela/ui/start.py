@@ -48,6 +48,11 @@ RECIPES = [
      'A gable house at 1:100 in paper, its net with glue tabs and numbered edges on an A3 sheet.'),
     ("sun-study", 'A sun study',
      'The winter sun on a building in Montevideo: its shadows at three hours and the sun hours on each panel.'),
+    ("timber-gridshell", 'A timber gridshell',
+     'Straight laths bent over a vault, every square of the net with sides of the same length.'),
+    ("lamella-roof", 'A lamella roof', 'A barrel vault of short boards in a diamond pattern, all of the same length.'),
+    ("reciprocal-frame", 'A reciprocal frame',
+     'Six beams that hold each other up around an open ring, with no column in the middle.'),
 ]
 
 

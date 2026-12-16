@@ -59,6 +59,10 @@ sigue apagada.
 - **Andamio** viene aparte (en la página Extensiones). El andamio multidireccional para pabellones de feria,
   escenarios, stands y fachadas provisorias: vanos de largos que existen, plataformas y barandas, su lista de piezas
   con su peso, y cada pieza a IFC. Su manual es [Andamio](/es/manual/extensions/scaffold/).
+- **Madera** viene aparte (en la página Extensiones). Casas de madera: muros de entramado ligero con sus vanos,
+  partidos en paneles de taller con sus planos de armado, entrepisos de viguetas, y paneles CLT para los muros, la
+  losa y un techo; su lista de piezas con qué comprar y los m³, y cada pieza a IFC. Su manual es
+  [Madera](/es/manual/extensions/timber/).
 
 ## Trucos
 
