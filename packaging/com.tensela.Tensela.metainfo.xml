@@ -113,7 +113,7 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
-    <release version="1.1.3" date="2026-12-17">
+    <release version="1.1.3" date="2026-12-16">
       <description>
         <p>To IFC, each piece now has a type shared with the pieces like it, a numbered name with its tag, and its
           material (wood, wood-based panel, CLT, steel); the building and its storey have a long name. The new Timber
