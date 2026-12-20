@@ -13,6 +13,8 @@ from tensela.language import tr
 from . import parts
 
 KIND = "Scaffold"
+#: The room added to each column, in pixels, so the numbers of two columns do not run together.
+ROOM = 24
 
 
 class PartsPanel(QWidget):
@@ -36,7 +38,10 @@ class PartsPanel(QWidget):
         self.tree.setHeaderLabels([tr(c) for c in parts.COLUMNS])
         self.tree.setRootIsDecorated(False)
         self.tree.setAlternatingRowColors(True)
-        self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        # Each column as wide as it needs, with room between them; then the user's to widen (or a double click on
+        # the line between two headers fits it again).
+        self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self._fitted = None                         # (the node whose list the widths were fitted to)
         self.tree.header().setStretchLastSection(False)
         for col in range(1, len(parts.COLUMNS)):
             self.tree.headerItem().setTextAlignment(col, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -99,6 +104,11 @@ class PartsPanel(QWidget):
                 for col in range(len(row)):
                     item.setFont(col, font)
             self.tree.addTopLevelItem(item)
+        if rows and self._fitted != name:
+            for col in range(self.tree.columnCount()):
+                self.tree.resizeColumnToContents(col)
+                self.tree.setColumnWidth(col, self.tree.columnWidth(col) + ROOM)
+            self._fitted = name
 
     def copy_text(self) -> None:
         if self.list_:

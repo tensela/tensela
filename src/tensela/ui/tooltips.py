@@ -9,6 +9,7 @@ text already has are kept; a short tooltip, or one in rich text (Qt wraps it its
 """
 from __future__ import annotations
 
+import re
 import textwrap
 
 from PySide6.QtCore import QEvent, QObject, QRect
@@ -28,6 +29,18 @@ def wrapped(text: str, width: int = TIP_WIDTH) -> str:
         else:
             lines.extend(textwrap.wrap(paragraph, width, break_long_words=False, break_on_hyphens=False) or [""])
     return "\n".join(lines)
+
+
+def brief(help_: str, most: int = 150) -> str:
+    """The first sentence of a help, for a tooltip: the whole help is for F1 and the manual. A first sentence longer
+    than `most` characters ends at its first colon, or else at a word, with an ellipsis."""
+    found = re.search(r"(?<=[.!?…])\s+(?=[A-ZÁÉÍÓÚÑ0-9“«(¿¡])", help_)
+    text = help_[:found.start()] if found else help_
+    if len(text) > most:
+        cut = min((i for i in (text.find(":"), text.find(";")) if i >= 20), default=-1)
+        text = (text[:cut] + "." if 0 < cut <= most else
+                text[:text.rfind(" ", 0, most)].rstrip(",;:") + "…")
+    return text
 
 
 def needs_wrapping(text: str, width: int = TIP_WIDTH) -> bool:

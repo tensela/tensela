@@ -113,6 +113,14 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.4" date="2026-12-20">
+      <description>
+        <p>To IFC, a roof goes as a roof, each truss inside it as an assembly of its own, and each piece says what it
+          is (a stud, a plate, a rafter, a purlin, a chord, a brace, a sheet). The tooltip of a node is now short:
+          its whole help is a press of F1 away. The columns of the lists of pieces can be widened. Timber 0.2 uses
+          it, with roofs on any plan in rafters or trusses, skylights, dormers and purlins.</p>
+      </description>
+    </release>
     <release version="1.1.3" date="2026-12-16">
       <description>
         <p>To IFC, each piece now has a type shared with the pieces like it, a numbered name with its tag, and its

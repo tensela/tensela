@@ -973,7 +973,7 @@ TEXTS = {
     'yes: whole numbers, from minimum to maximum (both included)': 'sí: números enteros, del mínimo al máximo (los dos incluidos)',
     'You have not placed any node yet.': 'Todavía no has puesto ningún nodo.',
     '{action} along “{level}” is not possible in “{name}” yet: the size of “{other}” changes with “{level}”.': '{action} a lo largo de «{level}» todavía no es posible en «{name}»: el tamaño de «{other}» cambia según «{level}».',
-    '{name}: a “{kind}” node. {help}\n“{output}” comes out of the port on the right.': '{name}: un nodo «{kind}». {help}\nSale «{output}» por el puerto de la derecha.',
+    '{name}: a “{kind}” node. {help}\n“{output}” comes out of the port on the right. Choose it and press F1 for its whole help.': '{name}: un nodo «{kind}». {help}\nSale «{output}» por el puerto de la derecha. Elígelo y pulsa F1 para ver toda su ayuda.',
     '{n} anchors': '{n} anclas',
     '{n} extra parenthesis “)”: there are more “)” than “(”.': 'Sobra {n} paréntesis «)»: hay más «)» que «(».',
     '{n} nodes grouped into “{group}” (Ctrl+Shift+G to ungroup).': '{n} nodos agrupados en «{group}» (Ctrl+Mayús+G para desagrupar).',

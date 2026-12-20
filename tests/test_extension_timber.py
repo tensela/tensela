@@ -673,7 +673,7 @@ def test_the_list_of_a_frame_counts_its_pieces_by_mark_and_what_to_buy():
     count, used, bought = timber.parts.totals(rows)
     assert bought >= used and count == sum(r["quantity"] for r in pieces) + sheet["quantity"]
     text = timber.parts.as_text(rows, ",")
-    assert text.splitlines()[0] == "Piece,Mark,Section (mm),Length (m),Quantity,m³"
+    assert text.splitlines()[0] == "Piece,Mark,Section (mm),Length (m),Cuts (°),Quantity,m³"
     assert "Total to buy" in text
 
 
@@ -689,10 +689,14 @@ def test_the_list_of_a_floor_has_its_marks_and_of_clt_its_panels():
     assert timber.parts.table_rows(rows)[0][2] == "100 · 3 layers"
 
 
-def _exported(home, kind, what, **inputs):
+def _exported(home, kind, what, before=None, **inputs):
+    """A node of Timber exported to IFC; `before`, the inputs of a Timber roof it goes on (a Roof covering)."""
     from tensela.connectors.ifc import export_ifc, proposed
     E.load(E.install(zipped(home / "timber.zip")))
     g = Graph()
+    if before is not None:
+        g.node("Timber roof", "roof", **before)
+        inputs["roof"] = g.nodes["roof"]
     g.node(kind, "t", what=what, **inputs)
     data = g.value("t")
     assert proposed(kind, data) == "assembly"
@@ -809,7 +813,11 @@ w._extensions_dialog.install(sys.argv[1]); settle()
 next(a for a in every(w._menu_extensions) if a.text() == "Timber: open the dwelling in modules").trigger(); settle()
 assert "dwelling" in w.project.graph.nodes and not w.last_errors, w.last_errors
 next(a for a in every(w._menu_extensions) if a.text() == "Timber: open the house (frame and CLT)").trigger(); settle()
-assert {"frame house", "frame floor", "clt house"} <= set(w.project.graph.nodes) and not w.last_errors, w.last_errors
+assert {"frame house", "frame top", "clt house"} <= set(w.project.graph.nodes) and not w.last_errors, w.last_errors
+next(a for a in every(w._menu_extensions) if a.text() == "Timber: open the house in L (roof in rafters)").trigger()
+settle()
+assert {"roof", "openings in the roof", "tiles"} <= set(w.project.graph.nodes) and not w.last_errors, w.last_errors
+next(a for a in every(w._menu_extensions) if a.text() == "Timber: open the house (frame and CLT)").trigger(); settle()
 next(a for a in every(w._menu_extensions) if a.text() == "Panel: Timber: pieces").trigger(); settle()
 panel = w.show_extension_panel("Timber: pieces", "timber")
 panel.follow("clt house")
@@ -818,9 +826,10 @@ from tensela.connectors.ifc import classes_of, export_ifc, kinds_of
 classes = classes_of(w.project)
 assert classes["frame house"] == classes["clt house"] == "assembly", classes
 text = export_ifc(sys.argv[2], w.project.visible_objects(), "house", classes, kinds_of(w.project)).read_text()
-assert text.count("IFCELEMENTASSEMBLY(") == 3 and text.count("IFCMEMBER(") > 100 and "IFCMATERIAL('CLT'" in text
+assert text.count("IFCELEMENTASSEMBLY(") > 3 and text.count("IFCMEMBER(") > 100 and "IFCMATERIAL('CLT'" in text
+assert text.count("IFCROOF(") == 1 and ".TRUSS." in text      # the roof, its trusses each together
 from tensela.ui import help as H
-for kind in ("frame house", "frame floor", "clt house"):
+for kind in ("frame house", "frame top", "clt house"):
     url = H.node_url(w.project.graph.nodes[kind].kind).toString()
     assert url == "https://tensela.com/manual/extensions/timber/", url
 print("ok")
@@ -844,6 +853,7 @@ def test_in_the_window_its_examples_its_list_and_its_ifc(home):
 
 
 @pytest.mark.parametrize("example, controls", [("house.tela", {"length": (5.0, 9.0), "width": (3.0, 5.0)}),
+                                               ("house-l.tela", {"pitch": (38.0, 50.0)}),
                                                ("modules.tela", {"length": (8.0, 16.0)})])
 def test_each_example_computes_along_its_sliders(home, example, controls):
     from tensela.project_file import open_
@@ -858,14 +868,731 @@ def test_each_example_computes_along_its_sliders(home, example, controls):
             g.change(control.node, "value", round(control.minimum + k * control.step, 6))
             for name in project.export:
                 data = g.value(name)
-                assert data.parts and getattr(data, "ifc_parts", None), name
+                assert data.parts, name
+                assert "glass" in name or getattr(data, "ifc_parts", None), name     # (the glass: a shape)
 
 
 def test_an_older_tensela_gets_the_pieces_as_it_reads_them(monkeypatch):
-    """A Tensela older than 1.1.3 reads five fields of each piece: it gets those, without the tag or the material."""
+    """A Tensela older than 1.1.3 reads five fields of each piece: it gets those, without the tag or the material;
+    1.1.3 reads seven, and leaves out the eighth (the assembly of a truss)."""
     from tensela.connectors import ifc
     f = timber.build()
-    assert len(timber._ifc_framing(f, ("stud",))[0]) == 7
+    assert len(timber._ifc_framing(f, ("stud",))[0]) == 9 and timber._ifc_framing(f, ("stud",))[0][8] == "STUD"
     monkeypatch.delattr(ifc, "MATERIAL_CATEGORY")
     assert len(timber._ifc_framing(f, ("stud",))[0]) == 5
     assert len(timber._ifc_panels(timber.build_clt().panels)[0]) == 5
+
+
+# --- The roof (0.2, package 1) --------------------------------------------------------------------------------------
+
+from timber import roof as R  # noqa: E402
+
+PLANS = {
+    "rectangle": [(0, 0), (6, 0), (6, 4), (0, 4)],
+    "square": [(0, 0), (5, 0), (5, 5), (0, 5)],
+    "L": [(0, 0), (8, 0), (8, 4), (4, 4), (4, 8), (0, 8)],
+    "T": [(0, 0), (9, 0), (9, 3), (6, 3), (6, 8), (3, 8), (3, 3), (0, 3)],
+    "U": [(0, 0), (9, 0), (9, 7), (6, 7), (6, 3), (3, 3), (3, 7), (0, 7)],
+    "trapezium": [(0, 0), (8, 0), (6.5, 4), (1, 5)],
+    "hexagon": [(4 * np.cos(a), 4 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 7)[:-1]],
+    "skewed L": [(0, 0), (9, 0), (9, 3.5), (4, 4.2), (3.6, 8), (0, 8)],
+    "clockwise": [(0, 0), (0, 4), (6, 4), (6, 0)],
+}
+
+
+def _plan_area(p) -> float:
+    return abs(R._area(np.asarray(p, float)[:, :2]))
+
+
+@pytest.mark.parametrize("name", sorted(PLANS))
+@pytest.mark.parametrize("gables", [False, True])
+def test_the_slopes_of_a_roof_cover_its_eaves_each_one_flat_at_its_pitch(name, gables):
+    pitch, height, overhang = 30.0, 2.44, 0.5
+    r = R.build(np.array(PLANS[name], float), pitch, height, overhang, gables)
+    eaves = r.eaves
+    assert np.isclose(sum(_plan_area(poly) for _, poly in r.slopes), _plan_area(eaves))
+    slope = np.tan(np.radians(pitch))
+    m = len(eaves)
+    for side, poly in r.slopes:                       # every point of a slope: as high as it is far from its eaves
+        a, b = eaves[side, :2], eaves[(side + 1) % m, :2]
+        d = (b - a) / np.linalg.norm(b - a)
+        far = (poly[:, :2] - a) @ np.array([-d[1], d[0]])
+        assert np.allclose(poly[:, 2], eaves[0, 2] + slope * far, atol=1e-6)
+        assert far.min() > -1e-6
+    assert np.isclose(eaves[0, 2], height - overhang * slope)
+    for _, poly in r.gables:                          # the gables stand up, on the line of the walls
+        assert np.ptp(poly[:, 2]) > 0.5 and np.isclose(poly[:, 2].min(), height)
+
+
+def test_hips_over_outer_corners_valleys_over_inner_ones_and_a_ridge_on_top():
+    def count(name, gables=False):
+        return Counter(kind for kind, _, _ in R.build(np.array(PLANS[name], float), 30, 2.44, 0.4, gables).lines)
+    assert count("rectangle") == Counter(hip=4, ridge=1, eaves=4)
+    assert count("square") == Counter(hip=4, eaves=4)               # a pyramid: its four hips meet at a point
+    assert count("rectangle", True) == Counter(verge=4, ridge=1, eaves=2)
+    assert count("L")["valley"] == 1 and count("L")["hip"] == 5
+    assert count("T")["valley"] == 2 and count("U")["valley"] == 2
+    r = R.build(np.array(PLANS["rectangle"], float), 30, 2.44, 0.4, False)
+    ridge = next((a, b) for kind, a, b in r.lines if kind == "ridge")
+    assert np.allclose(sorted([ridge[0][0], ridge[1][0]]), [2.0, 4.0])      # 4 m wide: 2 m in from each end
+    assert np.isclose(ridge[0][2], 2.44 + 2.0 * np.tan(np.radians(30)))   # over the line of the walls, 2 m up the slope
+
+
+def test_the_gables_are_the_short_ends_or_the_tips_of_the_wings():
+    def ends(name):
+        return R.gable_sides(R.clean(np.array(PLANS[name], float)))
+    assert ends("rectangle") == [1, 3]                 # the 4 m sides
+    assert len(ends("L")) == 2 and len(ends("U")) == 2 and len(ends("T")) == 3
+    assert len(ends("square")) == 2 and len(ends("hexagon")) == 2
+
+
+def test_a_plan_with_too_wide_an_overhang_or_too_few_corners_is_refused():
+    with pytest.raises(ValueError, match="overhang"):
+        R.build(np.array(PLANS["U"], float), 30, 2.44, 1.6, False)
+    with pytest.raises(ValueError):
+        R.build(np.array([(0, 0), (1, 0)], float), 30, 2.44, 0.4, False)
+
+
+def _l_plan(g):
+    for i, (x, y) in enumerate(PLANS["L"]):
+        g.node("Point", f"lp{i}", x=x, y=y)
+    g.node("Merge", "lpoints", **{k: g.nodes[f"lp{i}"] for i, k in enumerate("abcdef")})
+    g.node("Curve through points", "L", points=g.nodes["lpoints"], smooth=False, closed=True)
+    return g.nodes["L"]
+
+
+def test_the_roof_node_gives_its_slopes_gables_and_lines(home):
+    E.load(E.install(zipped(home / "timber.zip")))
+    g = Graph()
+    plan = _l_plan(g)
+    g.node("Timber roof", "hipped", base=plan, structure="shape only", what="slopes")
+    slopes = g.value("hipped")
+    assert not slopes.kind.curve and len(slopes.kind.faces) >= 6
+    for what, shape, count in (("valleys", "hipped", 1), ("hips", "hipped", 5), ("eaves", "gabled", 4),
+                               ("lines", "gabled", 12)):
+        g.node("Timber roof", f"{what} {shape}", base=plan, shape=shape, what=what, structure="shape only")
+        lines = g.value(f"{what} {shape}")
+        assert lines.kind.curve and np.asarray(lines.values).shape == (count, 2, 3)
+    g.node("Timber roof", "gables", base=plan, shape="gabled", what="gables", structure="shape only")
+    assert len(g.value("gables").kind.faces) == 2                  # a triangle at the tip of each wing
+    g.node("Timber roof", "bare", structure="shape only", what="slopes")
+    assert len(g.value("bare").kind.faces) == 6                    # the 6 × 4 rectangle: two trapezia, two triangles
+    g.node("CLT panels", "clt", base=plan, roof=g.nodes["hipped"], elements="none", what="roof")
+    assert len(g.value("clt").parts) > 6                           # its slopes in CLT panels
+
+
+@pytest.mark.parametrize("inputs, message", [
+    (dict(pitch=80), "pitch"), (dict(overhang=5), "overhang"), (dict(shape="flat"), "shape"),
+    (dict(what="gables"), "no gables"), (dict(pitch=2), "pitch"), (dict(what="valleys"), "no valleys"),
+])
+def test_the_roof_node_says_what_is_wrong(home, inputs, message):
+    E.load(E.install(zipped(home / "timber.zip")))
+    g = Graph()
+    g.node("Timber roof", "r", **inputs)
+    with pytest.raises(Exception, match=message):
+        g.value("r")
+
+
+def test_a_roof_needs_a_closed_plan(home):
+    E.load(E.install(zipped(home / "timber.zip")))
+    g = Graph()
+    g.node("Line by direction", "wall", from_=(0, 0, 0), direction=(1, 0, 0), length=6)
+    g.node("Timber roof", "r", base=g.nodes["wall"])
+    with pytest.raises(Exception, match="closed curve"):
+        g.value("r")
+
+
+# --- The rafters (0.2, package 2) ------------------------------------------------------------------------------------
+
+from timber import rafters as RF  # noqa: E402
+
+
+
+def _rafters(name, gables=False, ties="ceiling joists", pitch=30.0, spacing=0.6):
+    from timber import floor as F
+    return RF.build(np.array(PLANS[name], float), pitch, 2.44, 0.4, gables, spacing, 0.045, 0.095,
+                    F.DEPTHS["45 × 95 · 2.45–6.00"], None, ties)
+
+
+def _closed(faces) -> bool:
+    edges = Counter()
+    for f in faces:
+        for i in range(3):
+            edges[tuple(sorted((f[i], f[(i + 1) % 3])))] += 1
+    return all(v == 2 for v in edges.values())
+
+
+@pytest.mark.parametrize("name", ["rectangle", "square", "L", "T", "U", "trapezium", "hexagon"])
+@pytest.mark.parametrize("gables", [False, True])
+def test_every_piece_of_a_roof_is_a_closed_body_under_the_top_of_the_roof(name, gables):
+    r = _rafters(name, gables)
+    assert r.of("common rafter", "jack rafter")
+    for piece in r.pieces:
+        points, faces = piece[6]["body"]
+        assert _closed(faces), piece[0]
+        for x in points:
+            h = RF.height_at(r.shape, x)
+            assert h is None or x[2] <= h + 1e-6, piece[0]
+
+
+@pytest.mark.parametrize("name", ["rectangle", "L", "T", "U", "trapezium", "hexagon"])
+def test_no_rafter_runs_into_the_ridge_a_hip_or_a_valley(name):
+    r = _rafters(name)
+    limas = [(a[:2], c[:2]) for kind, a, c in r.shape.lines if kind in ("ridge", "hip", "valley")]
+    for piece in r.of("common rafter", "jack rafter", "valley jack", "cripple jack"):
+        points = piece[6]["body"][0]
+        assert all(RF._footprint_distance(points, a, c) >= 0.0225 - 1.1e-3 for a, c in limas)
+
+
+def test_a_gabled_house_of_6_by_4_in_rafters():
+    r = _rafters("rectangle", gables=True)
+    count = Counter(p[0] for p in r.pieces)
+    # every 60 cm from one gable wall to the other, on each slope, and the verge rafters out on the overhang
+    assert count["common rafter"] == 22 and count["verge rafter"] == 4 and count["ridge"] == 1
+    assert count["ceiling joist"] == 9 and count["gable stud"] > 0   # none over the gable walls: their studs tie
+    assert (r.depth, r.deeper) == (0.145, 0.195)            # 2.77 m along the slope: a twenty-fourth, in a sold depth
+    for piece in r.of("common rafter"):
+        points = piece[6]["body"][0]
+        assert np.isclose(points[:, 2], 2.44).sum() >= 4      # the seat of its birdsmouth on the top of the wall
+        assert np.isclose(piece[1], 2.829, atol=0.005)       # from the eaves to the ridge, along the slope
+    for piece in r.of("gable stud"):
+        points = piece[6]["body"][0]
+        assert np.isclose(points[:, 2].min(), 2.44)           # on the top of the gable wall
+
+
+def test_the_jack_rafters_get_shorter_towards_the_corner_and_each_size_has_its_mark():
+    r = _rafters("rectangle")
+    front = sorted((p[2][0], p[1]) for p in r.of("jack rafter") if abs(p[3][1]) > 0.5 and p[2][1] < 2 and p[2][0] < 2)
+    lengths = [length for _, length in front]
+    assert len(lengths) >= 3 and lengths == sorted(lengths)   # from the corner in, each a little longer
+    from timber import _mark
+    _mark(r, RF.KINDS)
+    marks = {}
+    for p in r.pieces:
+        marks.setdefault((p[0], round(p[1], 3), p[6]["cut"]), set()).add(p[6]["mark"])
+    assert all(len(m) == 1 for m in marks.values())
+    assert len({p[6]["mark"] for p in r.of("jack rafter")}) > 2
+
+
+def test_a_wider_house_takes_deeper_rafters_and_collar_ties_go_high():
+    r = RF.build(np.array([(0, 0), (12, 0), (12, 8), (0, 8)], float), 35, 2.44, 0.5, True, 0.6, 0.045, 0.095,
+                 (0.145, 0.195, 0.245, 0.295), None, "collar ties")
+    assert r.depth == 0.245 and r.deeper == 0.295
+    ridge = max(a[2] for kind, a, _ in r.shape.lines if kind == "ridge")
+    for piece in r.of("collar tie"):
+        z = piece[6]["body"][0][:, 2]
+        assert z.min() > 2.44 + (ridge - 2.44) / 2             # in the upper half
+        assert z.max() < ridge
+
+
+def test_the_roof_node_in_rafters_gives_its_pieces_its_list_and_its_ifc(home):
+    E.load(E.install(zipped(home / "timber.zip")))
+    g = Graph()
+    plan = _l_plan(g)
+    g.node("Timber roof", "roof", base=plan)
+    every = g.value("roof")
+    assert not every.kind.curve and len(every.ifc_parts) > 50
+    rows = every.parts
+    assert any(r["piece"] == "common rafter" for r in rows) and any(r["piece"] == "valley jack" for r in rows)
+    assert any(r["group"] == "buy" for r in rows)
+    for what in ("rafters", "ridge, hips and valleys", "ties", "axes"):
+        g.node("Timber roof", what, base=plan, what=what)
+        assert np.asarray(g.value(what).values).size > 0
+    g.node("Timber roof", "studs", base=plan, what="gable studs")
+    with pytest.raises(Exception, match="gable studs"):
+        g.value("studs")                                       # a hipped roof has no gables
+    # the top of the rafters is the roof: higher than the shape through the walls
+    g.node("Timber roof", "raised", base=plan, what="slopes")
+    g.node("Timber roof", "through the walls", base=plan, what="slopes", structure="shape only")
+    assert np.asarray(g.value("raised").values)[:, 2].max() > np.asarray(g.value("through the walls").values)[:, 2].max()
+    g.node("Timber roof", "nothing", base=plan, structure="shape only")
+    with pytest.raises(Exception, match="no pieces"):
+        g.value("nothing")
+
+
+def _overlap(body_a, body_b) -> float:
+    """How deep two convex bodies go into each other (0 if they do not), by separating axes."""
+    (qa, fa), (qb, fb) = body_a, body_b
+    if np.any(qa.max(0) < qb.min(0)) or np.any(qb.max(0) < qa.min(0)):
+        return 0.0
+
+    def normals(q, f):
+        out = []
+        for a, b, c in f:
+            n = np.cross(q[b] - q[a], q[c] - q[a])
+            if np.linalg.norm(n) > 1e-12:
+                out.append(n / np.linalg.norm(n))
+        return out
+
+    def edges(q, f):
+        out = []
+        for a, b, c in f:
+            for i, j in ((a, b), (b, c)):
+                e = q[j] - q[i]
+                if np.linalg.norm(e) > 1e-9:
+                    out.append(e / np.linalg.norm(e))
+        return out
+    axes = normals(qa, fa) + normals(qb, fb)
+    for x in edges(qa, fa)[::2]:
+        for y in edges(qb, fb)[::2]:
+            n = np.cross(x, y)
+            if np.linalg.norm(n) > 1e-6:
+                axes.append(n / np.linalg.norm(n))
+    best = np.inf
+    for n in axes:
+        pa, pb = qa @ n, qb @ n
+        best = min(best, min(pa.max(), pb.max()) - max(pa.min(), pb.min()))
+        if best <= 0:
+            return 0.0
+    return best
+
+
+@pytest.mark.parametrize("plan,gables", [
+    ([(0, 0), (6, 0), (6, 4), (0, 4)], False),
+    ([(0, 0), (8, 0), (8, 4), (4, 4), (4, 8), (0, 8)], False),
+    ([(0, 0), (8, 0), (8, 4), (4, 4), (4, 8), (0, 8)], True),
+    ([(0, 0), (9, 0), (9, 3), (6, 3), (6, 8), (3, 8), (3, 3), (0, 3)], True),
+    ([(0, 0), (9, 0), (9, 7), (6, 7), (6, 3), (3, 3), (3, 7), (0, 7)], False),
+])
+def test_roof_members_meet_without_going_into_each_other(plan, gables):
+    """Where the ridge, the hips and the valleys meet, none goes into another; a ridge in line is one piece; and
+    the hips that meet at a ridge's end find it there."""
+    from timber import floor, rafters
+    r = rafters.build(np.array(plan, float), 30, 2.44, 0.4, gables, 0.6, 0.045, 0.095,
+                      floor.DEPTHS["45 × 95 · 2.45–6.00"], None, "ceiling joists")
+    members = r.of("ridge", "hip", "valley")
+    for i, a in enumerate(members):
+        for b in members[i + 1:]:
+            assert _overlap(a[6]["body"], b[6]["body"]) < 2e-3, (a[0], b[0])
+    if plan == [(0, 0), (9, 0), (9, 3), (6, 3), (6, 8), (3, 8), (3, 3), (0, 3)]:
+        assert Counter(p[0] for p in members)["ridge"] == 2      # the long one in one piece, the wing's
+    if plan == [(0, 0), (6, 0), (6, 4), (0, 4)]:
+        ridge = r.of("ridge")[0]
+        assert ridge[1] > 2.0 + 0.04                              # out to where the hips meet, past its line
+
+
+# --- The trusses (0.2, package 3) ------------------------------------------------------------------------------------
+
+def _trusses(plan, gables=False, kind="Fink", joints="gusset plates", spacing=0.6):
+    from timber import floor as F, trusses as TR
+    return TR.build(np.array(plan, float), 30, 2.44, 0.4, gables, spacing, 0.045, 0.095,
+                    F.DEPTHS["45 × 95 · 2.45–6.00"], None, kind, joints)
+
+
+@pytest.mark.parametrize("kind, posts, diagonals", [("Fink", 0, 4), ("Howe", 3, 2), ("Pratt", 3, 2),
+                                                    ("king post", 1, 2)])
+def test_each_kind_of_truss_has_its_webs_and_a_plate_on_each_side_of_each_joint(kind, posts, diagonals):
+    r = _trusses([(0, 0), (6, 0), (6, 7), (0, 7)], True, kind)
+    assert len(r.trusses) >= 12                                # every 60 cm along the 7 m, one over each gable wall
+    for number in range(1, len(r.trusses) + 1):
+        mine = Counter(p[0] for p in r.pieces if p[6].get("truss") == number)
+        assert mine["top chord"] == 2 and mine["bottom chord"] == 1
+        assert mine["truss post"] == posts and mine["truss diagonal"] == diagonals
+        assert mine["gusset plate"] % 2 == 0 and mine["gusset plate"] >= 2 * (3 + posts + diagonals // 2)
+    assert not r.of("ceiling joist", "collar tie", "gable stud")   # the trusses tie the walls; their webs, the gables
+
+
+def test_trusses_with_six_panels_over_eight_metres():
+    r = _trusses([(0, 0), (12, 0), (12, 9.5), (0, 9.5)], True, "Howe")
+    mine = Counter(p[0] for p in r.pieces if p[6].get("truss") == 3)
+    assert mine["truss post"] == 5 and mine["truss diagonal"] == 4
+
+
+def test_nail_plates_are_thin_and_of_steel():
+    r = _trusses([(0, 0), (6, 0), (6, 4), (0, 4)], True, "Fink", "nail plates")
+    plates = r.of("nail plate")
+    assert plates and not r.of("gusset plate")
+    assert all(abs(p[5][1] - 0.002) < 1e-9 for p in plates)
+
+
+def test_a_hipped_roof_in_trusses_has_a_girder_at_each_end_of_the_ridge_and_its_ends_in_rafters():
+    r = _trusses([(0, 0), (6, 0), (6, 4), (0, 4)])
+    assert len(r.trusses) == 5                                 # three in the 2 m of the ridge, two girders
+    girders = [t for t in r.trusses if len(t.faces) == 1]      # their plates on the inner side only
+    assert len(girders) == 2
+    xs = sorted(float(t.origin[0]) for t in girders)
+    assert 2.0 < xs[0] < 2.1 and 3.9 < xs[1] < 4.0             # just inside the ends of the ridge, off the hips
+    assert not r.of("ridge")                                   # nothing bears on it any more: the trusses carry
+    assert len(r.of("hip")) == 4 and len(r.of("jack rafter")) > 20
+    assert r.of("raised plate")                                # the jack rafters sit as high as the bottom chords
+    top = 2.44 + r.depth
+    for p in r.of("raised plate"):
+        q = p[6]["body"][0]
+        assert abs(q[:, 2].min() - 2.44) < 1e-9 and abs(q[:, 2].max() - top) < 1e-9
+
+
+def test_a_t_in_trusses_has_them_in_its_body_and_its_wing_and_rafters_where_they_meet():
+    r = _trusses(PLANS["T"], True)
+    along_x = [t for t in r.trusses if abs(t.g[0]) < 1e-6]     # across the body
+    along_y = [t for t in r.trusses if abs(t.g[1]) < 1e-6]     # across the wing
+    assert len(along_x) >= 8 and len(along_y) >= 8
+    assert r.of("valley jack") and r.of("ridge")               # where the wing meets the body: rafters on a ridge
+
+
+@pytest.mark.parametrize("name, gables", [("rectangle", False), ("rectangle", True), ("L", False), ("T", True),
+                                          ("U", False)])
+@pytest.mark.parametrize("kind", ["Fink", "Howe"])
+def test_no_piece_of_a_roof_in_trusses_goes_into_another(name, gables, kind):
+    m3 = pytest.importorskip("manifold3d")
+    plan = [(0, 0), (6, 0), (6, 4), (0, 4)] if name == "rectangle" else PLANS[name]
+    r = _trusses(plan, gables, kind)
+
+    def solid(p):
+        q, f = p[6]["body"]
+        return m3.Manifold(m3.Mesh(vert_properties=np.asarray(q, np.float32), tri_verts=np.asarray(f, np.uint32)))
+    solids = [solid(p) for p in r.pieces]
+    assert all(s.status() == m3.Error.NoError and s.volume() > 0 for s in solids)
+    boxes = [(p[6]["body"][0].min(0), p[6]["body"][0].max(0)) for p in r.pieces]
+    for i in range(len(solids)):
+        for j in range(i + 1, len(solids)):
+            (a0, a1), (b0, b1) = boxes[i], boxes[j]
+            if np.any(a1 < b0 + 1e-6) or np.any(b1 < a0 + 1e-6):
+                continue
+            assert (solids[i] ^ solids[j]).volume() < 2e-7, (r.pieces[i][0], r.pieces[j][0])
+
+
+def test_the_roof_node_in_trusses_gives_its_pieces_its_drawings_its_list_and_its_ifc(home):
+    E.load(E.install(zipped(home / "timber.zip")))
+    g = Graph()
+    g.node("Timber roof", "roof", shape="gabled", structure="trusses")
+    every = g.value("roof")
+    rows = every.parts
+    assert any(r["piece"] == "top chord" for r in rows) and any(r["piece"] == "gusset plate" for r in rows)
+    bought = [r for r in rows if r["group"] == "buy"]
+    assert bought and sum(r["quantity"] for r in bought) > 20
+    names = [part[1] for part in every.ifc_parts]
+    assert any(n.startswith("gusset plate 15 mm") for n in names)
+    for what in ("trusses", "joint plates", "axes"):
+        g.node("Timber roof", what, shape="gabled", structure="trusses", what=what)
+        assert np.asarray(g.value(what).values).size > 0
+    g.node("Timber roof", "drawings", shape="gabled", structure="trusses", what="truss drawings")
+    drawn = g.value("drawings")
+    assert drawn.kind.curve and np.asarray(drawn.values)[..., 0].min() > 6.0   # beside the roof
+    g.node("Timber roof", "no drawings", what="truss drawings")
+    with pytest.raises(Exception, match="no trusses"):
+        g.value("no drawings")
+    g.node("Timber roof", "pratt", structure="trusses", truss="Pratt", truss_joints="nail plates", spacing=1.2)
+    assert any(r["piece"] == "nail plate" for r in g.value("pratt").parts)
+
+
+# --- The openings of a roof: skylights and dormers ------------------------------------------------------------------
+
+from timber import openings as OP  # noqa: E402
+
+OPENINGS_PLAN = [(0, 0), (10, 0), (10, 7), (0, 7)]
+
+
+def _opened(structure, openings, plan=OPENINGS_PLAN, pitch=40):
+    from timber import floor, rafters, trusses
+    D = floor.DEPTHS["45 × 95 · 2.45–6.00"]
+    if structure == "rafters":
+        return rafters.build(np.array(plan, float), pitch, 2.44, 0.4, False, 0.6, 0.045, 0.095, D, None,
+                             "ceiling joists", openings=openings)
+    return trusses.build(np.array(plan, float), pitch, 2.44, 0.4, False, 0.6, 0.045, 0.095, D, None, "Fink",
+                         "gusset plates", openings=openings)
+
+
+def _no_clash(pieces):
+    m3 = pytest.importorskip("manifold3d")
+
+    def solid(p):
+        q, f = p[6]["body"]
+        return m3.Manifold(m3.Mesh(vert_properties=np.asarray(q, np.float32), tri_verts=np.asarray(f, np.uint32)))
+    solids = [solid(p) for p in pieces]
+    assert all(s.status() == m3.Error.NoError and s.volume() > 0 for s in solids)
+    boxes = [(p[6]["body"][0].min(0), p[6]["body"][0].max(0)) for p in pieces]
+    for i in range(len(solids)):
+        for j in range(i + 1, len(solids)):
+            (a0, a1), (b0, b1) = boxes[i], boxes[j]
+            if np.any(a1 < b0 + 1e-6) or np.any(b1 < a0 + 1e-6):
+                continue
+            assert (solids[i] ^ solids[j]).volume() < 2e-7, (pieces[i][0], pieces[j][0], pieces[i][2])
+
+
+def test_a_skylight_cuts_the_rafters_onto_double_headers_between_double_trimmers():
+    r = _opened("rafters", [OP.Opening("skylight", 3.0, 1.8, 0.8, 1.2)])
+    kinds = Counter(p[0] for p in r.pieces)
+    assert kinds["trimmer rafter"] == 4 and kinds["roof header"] == 4 and len(r.glass) == 1
+    # no rafter through the glass: between the trimmers, nothing over the hole
+    glass = r.glass[0]
+    xs, ys = glass[:, 0], glass[:, 1]
+    for p in r.of("common rafter", "jack rafter"):
+        q = p[6]["body"][0]
+        inside = (q[:, 0] > xs.min() + 1e-6) & (q[:, 0] < xs.max() - 1e-6) & \
+                 (q[:, 1] > ys.min() + 1e-6) & (q[:, 1] < ys.max() - 1e-6)
+        assert not inside.any()
+    # the rafters it cuts, in two, and no tie for them
+    assert sum(1 for p in r.pieces if p[6].get("split")) >= 2
+    _no_clash(r.pieces)
+
+
+@pytest.mark.parametrize("structure", ["rafters", "trusses"])
+def test_dormers_of_two_slopes_and_of_one_stand_on_their_holes_without_clashes(structure):
+    ops = [OP.Opening("skylight", 3.0, 1.8, 0.8, 1.2), OP.Opening("dormer", 6.5, 0.9, 1.4, 1.0, "gabled"),
+           OP.Opening("dormer", 5.0, 6.1, 1.6, 1.1, "shed")]
+    r = _opened(structure, ops)
+    kinds = Counter(p[0] for p in r.pieces)
+    for kind in ("dormer plate", "dormer stud", "dormer header", "dormer sill", "dormer rafter", "dormer jack",
+                 "dormer ridge", "valley board"):
+        assert kinds[kind] > 0, kind
+    assert kinds["dormer header"] == 2 and kinds["valley board"] == 2 and kinds["dormer ridge"] == 1
+    assert len(r.glass) == 3                                   # the skylight and the two windows
+    _no_clash(r.pieces)
+
+
+def test_with_trusses_the_ones_in_the_way_of_an_opening_give_way_to_rafters():
+    plan = [(0, 0), (14, 0), (14, 7), (0, 7)]
+    whole = _opened("trusses", [], plan)
+    opened = _opened("trusses", [OP.Opening("dormer", 7.0, 1.0, 1.4, 1.0, "gabled")], plan)
+    assert 0 < len(opened.trusses) < len(whole.trusses)
+    _no_clash(opened.pieces)
+
+
+@pytest.mark.parametrize("opening, message", [
+    (OP.Opening("skylight", 30.0, 1.8, 0.8, 1.2), "on a slope"),
+    (OP.Opening("skylight", 5.0, 3.3, 0.8, 1.2), "clear of the ridge"),
+    (OP.Opening("skylight", 5.0, 0.1, 0.8, 1.2), "above the walls"),
+    (OP.Opening("skylight", 5.0, 1.8, 8.0, 1.2), "between 0.3 and 4"),
+    (OP.Opening("dormer", 5.0, 1.0, 1.4, 0.5, "gabled"), "at least"),
+    (OP.Opening("dormer", 5.0, 1.0, 1.4, 1.0, "shed", 38), "shed dormer"),
+])
+def test_an_opening_that_does_not_fit_says_why(opening, message):
+    with pytest.raises(ShapeError, match=message):
+        _opened("rafters", [opening])
+
+
+def test_two_openings_too_close_along_the_eaves_say_so():
+    with pytest.raises(ShapeError, match="too close"):
+        _opened("rafters", [OP.Opening("skylight", 3.0, 1.8, 0.8, 1.2), OP.Opening("skylight", 3.6, 2.4, 0.8, 0.6)])
+
+
+def test_the_roof_node_gives_its_openings_its_glass_and_lists_them(home):
+    E.load(E.install(zipped(home / "timber.zip")))
+    g = Graph()
+    g.node("Point", "sky", x=3.0, y=1.8)
+    g.node("Point", "dormer", x=5.5, y=0.9)
+    g.node("Timber roof", "bare", length=10.0, width=7.0, pitch=40.0)
+    common = dict(roof=g.nodes["bare"], skylights=g.nodes["sky"], dormers=g.nodes["dormer"])
+    g.node("Roof openings", "roof", **common)
+    rows = g.value("roof").parts
+    assert any(r["piece"] == "trimmer rafter" for r in rows) and any(r["piece"] == "dormer stud" for r in rows)
+    names = [part[1] for part in g.value("roof").ifc_parts]
+    assert any(n.startswith("valley board") for n in names)
+    g.node("Roof openings", "openings", what="openings", **common)
+    g.node("Roof openings", "glass", what="glass", **common)
+    assert np.asarray(g.value("openings").values).size and np.asarray(g.value("glass").values).size
+    g.node("Roof openings", "shed", dormer_roof="one slope", **common)
+    assert any(r["piece"] == "dormer rafter" for r in g.value("shed").parts)
+    g.node("Timber roof", "flat", length=10.0, width=7.0, pitch=40.0, structure="shape only")
+    g.node("Roof openings", "on flat", **{**common, "roof": g.nodes["flat"]})
+    with pytest.raises(Exception, match="rafters or trusses"):
+        g.value("on flat")
+    g.node("Roof openings", "none", roof=g.nodes["bare"])
+    with pytest.raises(Exception, match="needs points"):
+        g.value("none")
+    g.node("Roof openings", "loose", skylights=g.nodes["sky"])
+    with pytest.raises(Exception, match="takes a roof"):
+        g.value("loose")
+    g.node("Timber roof", "alone", what="openings")
+    with pytest.raises(Exception, match="can be"):                 # its openings come with Roof openings
+        g.value("alone")
+
+
+def test_the_roof_nodes_go_in_any_order_and_build_again_only_what_changes(home):
+    import time
+    E.load(E.install(zipped(home / "timber.zip")))
+    g = Graph()
+    g.node("Point", "sky", x=3.0, y=1.8)
+    g.node("Timber roof", "roof", length=10.0, width=7.0, pitch=40.0)
+    g.node("Roof openings", "open", roof=g.nodes["roof"], skylights=g.nodes["sky"])
+    g.node("Roof covering", "top", roof=g.nodes["open"], on_top="battens")
+    g.node("Roof covering", "first", roof=g.nodes["roof"], on_top="battens")
+    g.node("Roof openings", "then", roof=g.nodes["first"], skylights=g.nodes["sky"])
+    rows = lambda n: sorted((r["piece"], r.get("quantity")) for r in g.value(n).parts)   # noqa: E731
+    assert rows("top") == rows("then")                      # openings and then what goes on top, or the other way
+    assert not any(r["piece"] == "batten" for r in g.value("roof").parts)
+    assert not any(r["piece"] == "trimmer rafter" for r in g.value("first").parts)
+    g.value("open")
+    started = time.perf_counter()
+    g.node("Roof covering", "sheets", roof=g.nodes["open"], on_top="sheathing")
+    g.value("sheets")
+    assert time.perf_counter() - started < 1.5               # the frame of the roof, kept: only the sheets are new
+
+
+@pytest.mark.parametrize("structure", ["rafters", "trusses"])
+def test_a_T_with_a_narrower_stem_has_its_valleys_meet_its_ridge_without_slivers(structure):
+    from timber import roof
+    plan = [(0, 0), (12, 0), (12, 4.5), (8, 4.5), (8, 10), (4, 10), (4, 4.5), (0, 4.5)]
+    shape = roof.build(np.array(plan, float), 40, 2.44, 0.4, False)
+    lines = Counter(kind for kind, *_ in shape.lines)
+    assert lines["valley"] == 2 and lines["ridge"] == 2 and lines["hip"] == 6
+    ends = [tuple(np.round(b, 6)) for kind, a, b in shape.lines if kind == "valley"]
+    assert ends[0] == ends[1]                          # both valleys end where the ridge of the stem begins
+    r = _opened(structure, [], plan)
+    jacks = sorted(round(p[2][0], 3) for p in r.of("valley jack"))
+    assert jacks and jacks == sorted(round(12 - x, 3) for x in jacks)    # as many on each side, in mirror
+    _no_clash(r.pieces)
+    _no_clash(_opened(structure, [OP.Opening("skylight", 9.0, 3.1, 0.8, 1.2)], plan).pieces)
+
+
+# --- On top of a roof: purlins, battens or sheets; the cuts and the hangers in the list; the roof in IFC ------------
+
+from timber import covering as CO  # noqa: E402
+
+SERIES0 = "45 × 95 · 2.45–6.00"
+
+
+def _covered(structure, on_top, openings=(), plan=OPENINGS_PLAN, pitch=40, gables=False):
+    from timber import floor, rafters, trusses
+    D = floor.DEPTHS[SERIES0]
+    if structure == "rafters":
+        r = rafters.build(np.array(plan, float), pitch, 2.44, 0.4, gables, 0.6, 0.045, 0.095, D, None,
+                          "ceiling joists", openings=openings)
+    else:
+        r = trusses.build(np.array(plan, float), pitch, 2.44, 0.4, gables, 0.6, 0.045, 0.095, D, None, "Fink",
+                          "gusset plates", openings=openings)
+    top, sheets = CO.build(r, r.holes, 0.4, 0.095, 0.045, on_top, SERIES0)
+    return r, top, sheets
+
+
+ROOF_L = [(0, 0), (12, 0), (12, 7), (7, 7), (7, 13), (0, 13)]
+
+
+@pytest.mark.parametrize("structure", ["rafters", "trusses"])
+@pytest.mark.parametrize("on_top", ["purlins", "battens", "sheathing"])
+def test_what_goes_on_top_meets_at_the_hips_and_valleys_without_clashing(structure, on_top):
+    r, top, sheets = _covered(structure, on_top, plan=ROOF_L)
+    kind = CO.KIND[on_top]
+    assert top and {p[0] for p in top} == {kind}
+    assert (sheets > 0) == (on_top == "sheathing")
+    lowest = min(float(p[:, 2].min()) for _, p in r.shape.slopes)
+    highest = max(float(p[:, 2].max()) for _, p in r.shape.slopes)
+    for p in top:                                       # on the slopes, not under them nor floating
+        z = p[6]["body"][0][:, 2]
+        assert float(z.min()) >= lowest - 1e-6 and float(z.max()) <= highest + 0.1
+    _no_clash(r.pieces + top)
+
+
+def test_purlins_longer_than_the_longest_length_are_joined_over_a_rafter():
+    r, top, _ = _covered("rafters", "purlins", plan=[(0, 0), (14, 0), (14, 6), (0, 6)], pitch=30, gables=True)
+    longest = max(system.SERIES[SERIES0]["lengths"])
+    assert all(p[1] <= longest + 1e-6 for p in top)
+    rafters_x = sorted({round(float(p[2][0]), 4) for p in r.of("common rafter", "verge rafter")})
+    ends = [float(e[0]) for p in top for e in p[6]["axis"]]
+    joints = [x for x in ends if 0.5 < x < 13.5]
+    assert joints and all(min(abs(x - c) for c in rafters_x) < 1e-3 for x in joints)
+
+
+def test_on_top_goes_around_a_skylight_and_a_dormer_and_on_the_dormers_roof():
+    ops = [OP.Opening("skylight", 3.0, 1.8, 0.8, 1.2), OP.Opening("dormer", 5.5, 0.9, 1.4, 1.1, "gabled", None)]
+    for on_top in ("purlins", "sheathing"):
+        r, top, _ = _covered("rafters", on_top, ops)
+        _no_clash(r.pieces + top)
+        h = r.holes[0][0]                                # the skylight: nothing on its hole
+        for p in top:
+            centre = np.asarray(p[2])[:2] - h.e0
+            a, u = centre @ h.ed, centre @ h.g
+            assert not (h.a0 + 0.05 < a < h.a1 - 0.05 and h.u0 + 0.05 < u < h.u1 - 0.05)
+    r, top, _ = _covered("rafters", "purlins", ops)
+    across = [p for p in top if abs(np.asarray(p[3])[:2] @ h.ed) < 0.1]     # on the dormer, along its slopes
+    assert len(across) >= 4
+    r, top, _ = _covered("rafters", "battens", [OP.Opening("dormer", 5.0, 0.9, 1.4, 1.1, "shed", None)])
+    _no_clash(r.pieces + top)
+
+
+def test_the_list_gives_the_cuts_of_each_end_and_the_hangers():
+    from timber import parts
+    r, top, _ = _covered("rafters", "none", [OP.Opening("skylight", 3.0, 1.8, 0.8, 1.2)])
+    timber._mark(r, timber.ROOF_KINDS)
+    common = next(p for p in r.pieces if p[0] == "common rafter" and not p[6].get("split"))
+    assert parts.cuts(common) == ((40.0, 0.0), (40.0, 0.0))             # a plumb cut at each end
+    jack = next(p for p in r.pieces if p[0] == "jack rafter")
+    tail, top_end = parts.cuts(jack)
+    assert tail == (40.0, 0.0) and top_end[0] == 40.0 and top_end[1] == 52.5      # and a cheek cut at the hip
+    hangers = parts.hangers(r.pieces)
+    jacks = len(r.of("jack rafter")) + len(r.of("valley jack")) + 2 * len(r.of("cripple jack"))
+    skewed = sum(n for (kind, _), n in hangers.items() if kind == "skewed hanger")
+    assert skewed >= jacks
+    d = r.depth
+    assert hangers[("joist hanger", (0.09, round(d, 4)))] == 4                # the double headers, at each end
+    assert hangers[("joist hanger", (0.045, round(d, 4)))] == len([p for p in r.pieces if p[6].get("split")])
+    rows = parts.framing(r.pieces, None, (2.45, 3.3, 3.6, 4.0, 4.88, 6.0))
+    hung = [row for row in rows if row["group"] == "hangers"]
+    assert hung and parts.totals(rows)[0] == sum(row["quantity"] for row in rows if row["group"] == "pieces")
+    text = parts.as_text(rows, ",")
+    assert ("40 · 40/52.5" in text or "40 · 40/52,5" in text) and "Skewed hanger" in text
+    assert not parts.hangers(timber.build_floor().pieces)
+
+
+def test_a_floor_with_a_hole_hangs_its_tail_joists_and_headers():
+    from timber import parts
+    fl = timber.build_floor(hole=curves([[2, 0.7, 0], [3, 0.7, 0], [3, 3.3, 0], [2, 3.3, 0]], closed=True))
+    hangers = parts.hangers(fl.pieces)
+    assert sum(n for (kind, (w, _)), n in hangers.items() if w > 0.08) == len(fl.of("header joist"))
+    assert any(w < 0.08 for (_, (w, _)) in hangers)
+
+
+def test_the_roof_node_puts_on_top_lists_and_exports_its_trusses_together(home):
+    E.load(E.install(zipped(home / "timber.zip")))
+    g = Graph()
+    g.node("Timber roof", "frame", length=10.0, width=7.0, structure="trusses")
+    assert not any(r["piece"] == "purlin" for r in g.value("frame").parts)
+    g.node("Roof covering", "roof", roof=g.nodes["frame"])
+    rows = g.value("roof").parts
+    assert any(r["piece"] == "purlin" for r in rows)                       # purlins, as it comes
+    parts_ = g.value("roof").ifc_parts
+    groups = {part[7][0] for part in parts_ if len(part) > 7 and part[7]}
+    assert groups and all(name.startswith("truss ") for name in groups)
+    assert g.value("roof").ifc_whole == ("roof", "HIP_ROOF")
+    g.node("Roof covering", "sheets", roof=g.nodes["frame"], on_top="sheathing", what="on top")
+    assert any(r["piece"] == "sheet" for r in g.value("sheets").parts)
+    g.node("Roof covering", "bare", roof=g.nodes["frame"], on_top="none", what="on top")
+    with pytest.raises(Exception, match="Nothing goes on top"):
+        g.value("bare")
+    g.node("Roof covering", "wide", roof=g.nodes["frame"], on_top="battens", top_spacing=2.0)
+    with pytest.raises(Exception, match="between 0.15 and 1.50"):
+        g.value("wide")
+    g.node("Timber roof", "shape", structure="shape only", what="slopes")
+    g.node("Roof covering", "on the shape", roof=g.nodes["shape"])
+    with pytest.raises(Exception, match="shape of a roof alone"):
+        g.value("on the shape")
+    text = _exported(home, "Timber roof", "every piece", structure="trusses", shape="gabled").read_text()
+    assert "IFCROOF(" in text and ".GABLE_ROOF." in text and ".TRUSS." in text
+
+
+def test_ifcopenshell_reads_the_roof_its_trusses_and_its_purlins(home):
+    import json
+    import subprocess
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from test_ifc import GROUPS_SCRIPT, checker
+    python = checker()
+    if not python:
+        pytest.skip("IfcOpenShell is not at hand (.venv-ifc: tools/ifc-check-requirements.txt)")
+    path = _exported(home, "Roof covering", "every piece",
+                     before=dict(structure="trusses", shape="gabled", length=6.0, width=4.0))
+    done = subprocess.run([python, "-c", GROUPS_SCRIPT, str(path)], capture_output=True, text=True, timeout=600)
+    assert done.returncode == 0, done.stderr[-3000:]
+    found = json.loads(done.stdout.strip().splitlines()[-1])
+    assert found["issues"] == [], found["issues"][:5]
+    assert found["roof"] == [["t", "GABLE_ROOF", "Level 0"]]
+    assert all(g[1] == "TRUSS" and g[0].startswith("truss ") for g in found["groups"])
+    assert any(p[1].startswith("purlin ") for p in found["parts"])
+    what = {tuple(w) for w in found["what"]}
+    assert {("top", "CHORD", "CHORD"), ("purlin", "PURLIN", "PURLIN"), ("gusset", "SHEET", "SHEET")} <= what
+
+
+def test_the_cut_sheets_are_fitted_together_and_counted_as_whole_sheets():
+    r, top, started = _covered("trusses", "sheathing")
+    area = sum(p[6]["volume"] for p in top) / 0.015
+    whole = 1.22 * 2.44
+    sheets = len({p[6]["sheet"] for p in top})
+    assert sheets == started
+    assert area / whole < sheets < 1.25 * area / whole         # what covers the roof, and not a sheet for each cut
+    by_sheet = Counter(p[6]["sheet"] for p in top)
+    assert max(by_sheet.values()) >= 2                         # offcuts used together
+
+
+def test_on_a_T_with_a_narrower_stem_the_sheets_meet_at_its_valleys_without_clashing():
+    plan = [(0, 0), (11.77, 0), (11.77, 4.81), (7.47, 4.81), (7.47, 8.92), (4.1, 8.92), (4.1, 4.81), (0, 4.81)]
+    r, top, _ = _covered("rafters", "sheathing", plan=plan, pitch=20)
+    _no_clash(top)

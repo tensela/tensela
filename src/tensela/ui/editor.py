@@ -30,6 +30,7 @@ from ..nodes import (OLD, CATALOG, ESSENTIALS, PROGRAM_NAMES, NodeType, suggesti
 from ..values import MAGNITUDE_NODE, is_length, label_input, lines_of, text_of, text_value
 from . import annotations as annotations, icons as icons, theme as theme
 from .widgets import complete_inline, offered_first
+from .tooltips import brief
 from ..language import in_spanish, tr
 
 DEPTH = QColor("#2f3237")
@@ -273,8 +274,9 @@ class BoxNode(QGraphicsItem):
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable)
         self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemSendsGeometryChanges)
         self.setZValue(1)
-        self.setToolTip(tr('{name}: a “{kind}” node. {help}\n“{output}” comes out of the port on the right.').format(
-            name=node.name, kind=tr(node.kind.name), help=tr(node.kind.help), output=tr(node.kind.output)))
+        self.setToolTip(tr('{name}: a “{kind}” node. {help}\n“{output}” comes out of the port on the right. Choose it '
+                           'and press F1 for its whole help.').format(
+            name=node.name, kind=tr(node.kind.name), help=brief(tr(node.kind.help)), output=tr(node.kind.output)))
 
     def visible(self) -> list:
         """The inputs that are seen (the variables e … h of a formula, only if they are used)."""
@@ -833,7 +835,7 @@ class Finder(QFrame):
             # The category is said by the icon (and its colour); the synonym it was found with, in text.
             shown = synonym_shown(kind, by, t)
             item = QListWidgetItem(tr(kind.name) + (f"   — «{shown}»" if shown else ""))
-            item.setToolTip(f"{tr(kind.category)}. {tr(kind.help)}")
+            item.setToolTip(f"{tr(kind.category)}. {brief(tr(kind.help))}")
             item.setIcon(_icon_category(kind.category, kind.name))
             item.setData(Qt.ItemDataRole.UserRole, (kind, by))
             self.list_.addItem(item)

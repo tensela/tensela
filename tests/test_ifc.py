@@ -475,3 +475,71 @@ def test_ifcopenshell_reads_the_types_tags_and_long_names(tmp_path):
     assert found["materials"] == sorted([[f"post 2.00 #{k}", "steel", "steel"] for k in (1, 2, 3)] +
                                         [["post 2.00", "steel", "steel"], ["plank 2.00 P3", "wood", "wood"],
                                          ["plank 2.00", "wood", "wood"]], key=lambda r: str(tuple(r)))
+
+
+GROUPS_SCRIPT = r'''
+import json, sys
+import ifcopenshell, ifcopenshell.validate, ifcopenshell.util.element as ue
+f = ifcopenshell.open(sys.argv[1])
+logger = ifcopenshell.validate.json_logger()
+ifcopenshell.validate.validate(f, logger, express_rules=True)
+def parts(e):
+    return sorted([p.is_a(), p.Name] for r in e.IsDecomposedBy for p in r.RelatedObjects)
+roof = f.by_type("IfcRoof")
+print(json.dumps({"issues": [str(s.get("message", s)) for s in logger.statements],
+                  "roof": [[r.Name, r.PredefinedType, ue.get_container(r).Name] for r in roof],
+                  "parts": parts(roof[0]) if roof else [],
+                  "groups": sorted([g.Name, g.PredefinedType, parts(g)] for g in f.by_type("IfcElementAssembly")),
+                  "what": sorted({(e.Name.split(" ")[0], e.PredefinedType, ue.get_type(e).PredefinedType)
+                                  for e in f.by_type("IfcMember") + f.by_type("IfcPlate")})}))
+'''
+
+
+def _two_trusses_on_a_roof():
+    """The posts of two trusses, each truss its own group, and a plank loose, all of them a roof."""
+    data = _posts_and_a_panel()
+    first, second, third, plank = data.ifc_parts
+    data.ifc_parts = [(*first, ("truss 1", "TRUSS")), (*second, ("truss 1", "TRUSS")), (*third, ("truss 2", "TRUSS")),
+                      plank]
+    data.ifc_whole = ("roof", "HIP_ROOF")
+    return data
+
+
+def test_a_piece_says_what_it_is_where_ifc_lists_it_for_its_class(tmp_path):
+    data = _posts_and_a_panel()
+    first, second, third, plank = data.ifc_parts
+    data.ifc_parts = [(*first, None, "stud"), (*second, None, "RAFTER"), third, (*plank, None, "STUD")]
+    text = export_ifc(tmp_path / "what.ifc", [("posts", data, {})], classes={"posts": "assembly"},
+                      kinds={"posts": "Scaffold"}).read_text()
+    # the first post and its type (the three posts are of one type, made by the first); the second post
+    assert text.count(".STUD.") == 2 and text.count(".RAFTER.") == 1
+    assert ".STUD.)" not in text.split("IFCPLATE(")[-1].split(";")[0]    # not a kind of plate: «not defined»
+
+
+def test_the_pieces_of_a_group_go_together_and_a_node_can_be_a_roof(tmp_path):
+    text = export_ifc(tmp_path / "roof.ifc", [("roof", _two_trusses_on_a_roof(), {})], classes={"roof": "assembly"},
+                      kinds={"roof": "Timber roof"}).read_text()
+    assert text.count("IFCROOF(") == 1 and ".HIP_ROOF." in text
+    assert text.count("IFCELEMENTASSEMBLY(") == 2 and text.count(".TRUSS.") == 2
+    assert "'truss 1'" in text and "'truss 2'" in text
+    # without a group nor a whole: one assembly, as before
+    text = export_ifc(tmp_path / "plain.ifc", [("stand", _posts_and_a_panel(), {})],
+                      classes={"stand": "assembly"}).read_text()
+    assert "IFCROOF(" not in text and text.count("IFCELEMENTASSEMBLY(") == 1
+
+
+def test_ifcopenshell_reads_the_roof_and_its_trusses(tmp_path):
+    python = checker()
+    if not python:
+        pytest.skip("IfcOpenShell is not at hand (.venv-ifc: tools/ifc-check-requirements.txt)")
+    path = export_ifc(tmp_path / "roof.ifc", [("roof", _two_trusses_on_a_roof(), {})], classes={"roof": "assembly"},
+                      kinds={"roof": "Timber roof"})
+    done = subprocess.run([python, "-c", GROUPS_SCRIPT, str(path)], capture_output=True, text=True, timeout=300)
+    assert done.returncode == 0, done.stderr[-3000:]
+    found = json.loads(done.stdout.strip().splitlines()[-1])
+    assert found["issues"] == []
+    assert found["roof"] == [["roof", "HIP_ROOF", "Level 0"]]
+    assert found["parts"] == [["IfcElementAssembly", "truss 1"], ["IfcElementAssembly", "truss 2"],
+                              ["IfcPlate", "plank 2.00 P3"]]
+    assert found["groups"] == [["truss 1", "TRUSS", [["IfcMember", "post 2.00 #1"], ["IfcMember", "post 2.00 #2"]]],
+                               ["truss 2", "TRUSS", [["IfcMember", "post 2.00 #3"]]]]

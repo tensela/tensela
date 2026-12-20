@@ -298,14 +298,17 @@ def build(outline: np.ndarray, level: float, spacing: float, series: str, longes
                                 "support under it, where it can be cut.").format(length=f"{s1 - s0:.2f}",
                                                                                  longest=f"{longest:.2f}"))
         for p, q in zip(points, points[1:]):
-            piece(kind, p, q, t)
+            # a tail joist hangs on the header at its end there
+            hung = kind == "tail joist" and any(abs(q - (h.s0 - 2 * b)) < 1e-6 or abs(p - (h.s1 + 2 * b)) < 1e-6
+                                                for h in framed)
+            piece(kind, p, q, t, {"hangers": [("joist hanger", b, d)]} if hung else None)
         f.axes.append((kind, where(s0 - b / 2, t, mid), where(s1 + b / 2, t, mid)))
         ends += [(s0 - b / 2, t), (s1 + b / 2, t)]
 
     # The headers of each hole, double, from trimmer to trimmer.
     for h in framed:
         for s in (h.s0 - b / 2, h.s0 - 3 * b / 2, h.s1 + b / 2, h.s1 + 3 * b / 2):
-            across("header joist", h.t0, h.t1, s)
+            across("header joist", h.t0, h.t1, s, info={"hangers": [("joist hanger", 2 * b, d)]})
         for s in (h.s0 - b, h.s1 + b):
             f.axes.append(("header joist", where(s, h.t0 - b, mid), where(s, h.t1 + b, mid)))
 

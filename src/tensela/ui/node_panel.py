@@ -22,6 +22,7 @@ from ..graph import Node, drawable
 from ..nodes import automatic_level, has_moment, options_of, suggestions, visible_input
 from ..values import is_length, label_input, text_of, text_value
 from . import icons as icons, theme as theme
+from .tooltips import brief
 from .widgets import (NAME_LIMIT, ActionTile, ButtonColor, Switch, Panel, Segmented, ask_text, button_icon,
                       tile_button, tiles, complete_inline)
 from ..language import tr
@@ -208,7 +209,7 @@ class PanelNode(Panel):
 
         what = QLabel(f"{tr(node.kind.name)} → {tr(node.kind.output)}")
         what.setProperty("role", "secondary")
-        what.setToolTip(tr(node.kind.help))
+        what.setToolTip(brief(tr(node.kind.help)))
         layer.addWidget(what)
         if together > 1:                            # several of its kind chosen: one change for all of them
             note = QLabel(tr('{n} “{kind}” chosen: what you change in their inputs changes in all of them (name, '

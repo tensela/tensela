@@ -14,9 +14,12 @@ What goes in:
   its panel and kept with the project (`view[node]["ifc"]`), or the one Tensela proposes by the kind of node and the
   shape of its elements (`proposed`);
 - a node that gives its pieces (`Data.ifc_parts`: a list of `(class, name, points, polygons, properties[, tag[,
-  material]])`, as the Scaffold and Timber extensions do), each piece its own element of its own class (a vertical, a
-  member; a platform, a plate), with its properties (its length, its weight), all of them together as an assembly
-  (`IfcElementAssembly`) named after the node; the pieces of one name of one type, numbered, and of their material;
+  material[, group[, what]]]])`, as the Scaffold and Timber extensions do), each piece its own element of its own class (a
+  vertical, a member; a platform, a plate), with its properties (its length, its weight), all of them together as an
+  assembly (`IfcElementAssembly`) named after the node, or as the element its node says it is (`Data.ifc_whole`:
+  `("roof", "HIP_ROOF")`, an `IfcRoof`); the pieces of one group (`("truss 3", "TRUSS")`) together inside it, an
+  assembly of their own; the pieces of one name of one type, numbered, and of their material; what each piece is
+  (`"RAFTER"`, `"STUD"`…), where IFC lists it for its class (`PREDEFINED`);
 - curves as annotations (`IfcAnnotation`, a 3D polyline): axes, outlines, the lines of a drawing;
 - the storeys of the building from the level «floor» of the lists, the colour of each node, the properties «Tensela»
   of each element (its node and place) and the place of the site from the project's Sun.
@@ -149,6 +152,19 @@ BY_KIND = {
     "Hypar": "roof", "Equilibrium": "roof", "Shadow": "none",
 }
 
+
+#: The kinds of assembly IFC lists, for a group of pieces (`IfcElementAssemblyTypeEnum`); any other, user defined.
+ASSEMBLIES = ("ACCESSORY_ASSEMBLY", "ARCH", "BEAM_GRID", "BRACED_FRAME", "GIRDER", "REINFORCEMENT_UNIT",
+              "RIGID_FRAME", "SLAB_FIELD", "TRUSS")
+#: What a piece can say it is, as IFC lists it for its class (`IfcMemberTypeEnum`, `IfcPlateTypeEnum`,
+#: `IfcBeamTypeEnum`): a stud, a rafter, a purlin… Any other is left «not defined».
+PREDEFINED = {"IFCMEMBER": ("BRACE", "CHORD", "COLLAR", "MEMBER", "MULLION", "PLATE", "POST", "PURLIN", "RAFTER",
+                            "STRINGER", "STRUT", "STUD"),
+              "IFCPLATE": ("CURTAIN_PANEL", "SHEET"),
+              "IFCBEAM": ("BEAM", "JOIST", "HOLLOWCORE", "LINTEL", "SPANDREL", "T_BEAM")}
+#: The kinds of roof IFC lists (`IfcRoofTypeEnum`), for a node whose pieces make a roof.
+ROOFS = ("FLAT_ROOF", "SHED_ROOF", "GABLE_ROOF", "HIP_ROOF", "HIPPED_GABLE_ROOF", "GAMBREL_ROOF", "MANSARD_ROOF",
+         "BARREL_ROOF", "RAINBOW_ROOF", "BUTTERFLY_ROOF", "PAVILION_ROOF", "DOME_ROOF", "FREEFORM")
 
 #: The category IFC suggests for each material a piece can say it is of.
 MATERIAL_CATEGORY = {"wood": "wood", "wood-based panel": "wood", "CLT": "wood", "steel": "steel",
@@ -614,9 +630,11 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
         """A node that gives its pieces: each one an element of its class, inside an assembly named after the node.
         The pieces of one name are of one type (IfcMemberType «vertical 3.00»…), to count and choose them by it;
         each is numbered within it («vertical 3.00 #2», its Tag 2), or takes the tag it brings («P3»); and of the
-        material it says it is of («wood», «steel»…), if it says one."""
+        material it says it is of («wood», «steel»…), if it says one. The pieces of one group (the members of a
+        truss) go together in an assembly of their own, inside the node's; and the node's is a roof if it says so."""
         from ..meshes import kind_mesh
         pieces = []
+        groups: dict[tuple, list] = {}
         seen: dict[tuple, int] = {}
         many = {}
         for part in data.ifc_parts:
@@ -627,6 +645,8 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
             tag = str(part[5]) if len(part) > 5 and part[5] is not None else None
             material = str(part[6]) if len(part) > 6 and part[6] else None
             cls = cls if cls in CLASSES and cls not in ("assembly", "none") else "proxy"
+            what = str(part[8]).upper() if len(part) > 8 and part[8] else ""      # a stud, a rafter…
+            what = what if what in PREDEFINED.get(CLASSES[cls][0], ()) else "NOTDEFINED"
             points = np.asarray(points, dtype=float).reshape(-1, 3)
             product = body_of(name, style, points - np.array([0.0, 0.0, elevation]),
                               [[int(i) + 1 for i in face] for face in faces], merge=False)
@@ -640,13 +660,12 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
             else:
                 title = f"{label} {tag}"
             here = f.add("IFCLOCALPLACEMENT", placement, world)
-            piece = f.add(CLASSES[cls][0], guid(), UNSET, title, UNSET, UNSET, here, product, tag,
-                          _Enum("NOTDEFINED"))
+            piece = f.add(CLASSES[cls][0], guid(), UNSET, title, UNSET, UNSET, here, product, tag, _Enum(what))
             if (cls, label) not in types:
                 # (GlobalId, OwnerHistory, Name, Description, ApplicableOccurrence, HasPropertySets,
                 # RepresentationMaps, Tag, ElementType, PredefinedType)
                 types[(cls, label)] = (f.add(CLASSES[cls][0] + "TYPE", guid(), UNSET, label, UNSET, UNSET, UNSET,
-                                             UNSET, UNSET, UNSET, _Enum("NOTDEFINED")), [])
+                                             UNSET, UNSET, UNSET, _Enum(what)), [])
             types[(cls, label)][1].append(piece)
             if material:
                 materials.setdefault(material, []).append(piece)
@@ -657,13 +676,34 @@ def export_ifc(filepath, objects: list[tuple[str, Data, dict]], project_name: st
                                  dtype=np.int64)
             quantities(piece, cls, kind_mesh(triangles, topology=False), points)
             properties(piece, name, f"{name} {label}", extra)
-            pieces.append(piece)
+            together = part[7] if len(part) > 7 and part[7] else None
+            if together:
+                groups.setdefault((str(together[0]), str(together[1]) if len(together) > 1 else ""), []).append(piece)
+            else:
+                pieces.append(piece)
+        for (title, kind), its in groups.items():
+            # (GlobalId, OwnerHistory, Name, Description, ObjectType, ObjectPlacement, Representation, Tag,
+            # AssemblyPlace, PredefinedType)
+            listed = kind.upper() in ASSEMBLIES
+            sub = f.add("IFCELEMENTASSEMBLY", guid(), UNSET, title, UNSET, UNSET if listed else (kind or title),
+                        placement, UNSET, UNSET, _Enum("NOTDEFINED"), _Enum(kind.upper() if listed else "USERDEFINED"))
+            f.add("IFCRELAGGREGATES", guid(), UNSET, UNSET, UNSET, sub, its)
+            pieces.append(sub)
         if not pieces:
             return None
-        # (GlobalId, OwnerHistory, Name, Description, ObjectType, ObjectPlacement, Representation, Tag, AssemblyPlace,
-        # PredefinedType): put together where it stands, of a kind IFC does not list (its kind of node says which)
-        group = f.add("IFCELEMENTASSEMBLY", guid(), UNSET, name, UNSET, kinds.get(name) or "Assembly", placement,
-                      UNSET, UNSET, _Enum("SITE"), _Enum("USERDEFINED"))
+        whole = getattr(data, "ifc_whole", None)
+        if whole and whole[0] == "roof":
+            # (GlobalId, OwnerHistory, Name, Description, ObjectType, ObjectPlacement, Representation, Tag,
+            # PredefinedType)
+            shape = str(whole[1]).upper() if len(whole) > 1 else ""
+            group = f.add("IFCROOF", guid(), UNSET, name, UNSET, kinds.get(name) or "Roof", placement, UNSET, UNSET,
+                          _Enum(shape if shape in ROOFS else "NOTDEFINED"))
+        else:
+            # (GlobalId, OwnerHistory, Name, Description, ObjectType, ObjectPlacement, Representation, Tag,
+            # AssemblyPlace, PredefinedType): put together where it stands, of a kind IFC does not list (its kind
+            # of node says which)
+            group = f.add("IFCELEMENTASSEMBLY", guid(), UNSET, name, UNSET, kinds.get(name) or "Assembly", placement,
+                          UNSET, UNSET, _Enum("SITE"), _Enum("USERDEFINED"))
         f.add("IFCRELAGGREGATES", guid(), UNSET, UNSET, UNSET, group, pieces)
         return group
 

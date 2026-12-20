@@ -1,6 +1,6 @@
 """The panel Timber: pieces (Extensions → Timber → Panel: Timber: pieces): the list of pieces of the chosen Timber
-frame, Timber floor or CLT panels (or of the first one of the project), with its totals in m³, to save as CSV or copy
-into a spreadsheet."""
+frame, Timber floor, CLT panels or Timber roof (or of the first one of the project), with its totals in m³, to save
+as CSV or copy into a spreadsheet."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -13,7 +13,9 @@ from tensela.language import tr
 
 from . import parts
 
-KINDS = ("Timber frame", "Timber floor", "CLT panels")
+KINDS = ("Timber frame", "Timber floor", "CLT panels", "Timber roof", "Roof openings", "Roof covering")
+#: The room added to each column, in pixels, so the numbers of two columns do not run together.
+ROOM = 24
 
 
 class PartsPanel(QWidget):
@@ -37,7 +39,10 @@ class PartsPanel(QWidget):
         self.tree.setHeaderLabels([tr(c) for c in parts.COLUMNS])
         self.tree.setRootIsDecorated(False)
         self.tree.setAlternatingRowColors(True)
-        self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        # Each column as wide as it needs, with room between them; then the user's to widen (or a double click on
+        # the line between two headers fits it again).
+        self.tree.header().setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        self._fitted = None                         # (the node whose list the widths were fitted to)
         self.tree.header().setStretchLastSection(False)
         for col in range(1, len(parts.COLUMNS)):
             self.tree.headerItem().setTextAlignment(col, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -77,7 +82,8 @@ class PartsPanel(QWidget):
         for button in (self.save, self.copy):
             button.setEnabled(bool(self.list_))
         if node is None:
-            self.title.setText(tr("Add a Timber frame, a Timber floor or some CLT panels to see their pieces here."))
+            self.title.setText(tr("Add a Timber frame, a Timber floor, some CLT panels or a Timber roof to see their "
+                                  "pieces here."))
             self.note.setText("")
             return
         if not self.list_:
@@ -102,6 +108,11 @@ class PartsPanel(QWidget):
                 for col in range(len(row)):
                     item.setFont(col, font)
             self.tree.addTopLevelItem(item)
+        if rows and self._fitted != name:
+            for col in range(self.tree.columnCount()):
+                self.tree.resizeColumnToContents(col)
+                self.tree.setColumnWidth(col, self.tree.columnWidth(col) + ROOM)
+            self._fitted = name
 
     def copy_text(self) -> None:
         if self.list_:

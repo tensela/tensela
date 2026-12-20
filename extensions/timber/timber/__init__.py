@@ -16,12 +16,25 @@ sections and lengths that are sold; to see, to give body to, to count and to put
     a node     CLT panels (Fabrication): walls and a slab of cross-laminated timber on the same plan, their openings
                cut out, split into panels that can be carried; the slopes of a roof from the flat faces of a surface;
                what: every panel or some, joints, cutting outlines.
+    a node     Timber roof (Fabrication): the shape of a roof on a closed plan (any angles, an L, a T, a U): every
+               slope at the same pitch through the line of the walls at their height, out to the overhang; hipped
+               (its hips over the outer corners, its valleys over the inner ones, its ridges on top) or gabled (its
+               short ends walls); in rafters or trusses, with their cuts; what: its pieces, the slopes (a mesh of
+               flat faces, for a CLT roof too), the gables, the lines.
+    a node     Roof openings (Fabrication): skylights and dormers on a Timber roof, each at a point; it gives the
+               whole roof with them.
+    a node     Roof covering (Fabrication): purlins, battens or sheets on a Timber roof; it gives the whole roof
+               with them. The roof each one gets says how it was made (`Data.timber_roof`), and it is built again
+               with what it adds; what was built last is kept, so only what changes is built.
     a panel    Timber: pieces: the list of pieces of the chosen node, by mark, with what to buy and the m³, to CSV.
-    actions    Timber: open the house (frame and CLT) and Timber: open the dwelling in modules.
+    actions    Timber: open the house (frame and CLT), Timber: open the house in L (roof in rafters) and Timber:
+               open the dwelling in modules.
 """
 from __future__ import annotations
 
+import copy
 import math
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -35,7 +48,7 @@ from tensela.nodes import Input
 from tensela.strokes import text_strokes, text_width
 from tensela.values import read_numbers
 
-from . import bodies, clt, floor, frame, members, parts, system
+from . import bodies, clt, covering, floor, frame, members, openings, parts, rafters, roof, system, trusses
 
 SERIES = tuple(system.SERIES)
 WHAT = ("every piece", "framing", "studs", "bottom and top plates", "around the openings", "blocking", "sheathing",
@@ -252,7 +265,7 @@ def _mark(f, kinds=KINDS) -> None:
     """Each piece of the framing gets the mark of its kind and size: the same mark, the same piece (1, 2, 3…, in the
     order of the kinds and from the longest)."""
     def key(p):
-        return (p[0], _mm(p[1]), *sorted(_mm(x) for x in p[5][1:]))
+        return (p[0], _mm(p[1]), *sorted(_mm(x) for x in p[5][1:]), tuple(p[6].get("cut", ())))
     keys = sorted({key(p) for p in f.pieces if p[0] != "sheet"}, key=lambda k: (kinds.index(k[0]), -k[1], k[2:]))
     number = {k: n + 1 for n, k in enumerate(keys)}
     for p in f.pieces:
@@ -264,15 +277,34 @@ def _bodies(f, kinds) -> tuple[np.ndarray, np.ndarray]:
     chosen = f.of(*kinds)
     if not chosen:
         return np.zeros((0, 3)), np.zeros((0, 3), np.int64)
+    if any("body" in p[6] for p in chosen):                   # the pieces of a roof, each with its cuts
+        points, faces, start = [], [], 0
+        for p in chosen:
+            q, fc = p[6]["body"]
+            points.append(q)
+            faces.append(np.asarray(fc) + start)
+            start += len(q)
+        return np.vstack(points), np.vstack(faces)
     return bodies.boxes([p[2] for p in chosen], [p[3] for p in chosen], [p[4] for p in chosen],
                         [p[5] for p in chosen])
 
 
 def _for_ifc(*fields) -> tuple:
-    """A piece for IFC: (class, name, points, faces, properties, tag, material). A Tensela older than 1.1.3 takes only
-    the first five (without a type, a number or a material for each piece), so it gets only those."""
+    """A piece for IFC: (class, name, points, faces, properties, tag, material, group, what it is). A Tensela older
+    than 1.1.3 takes only the first five (without a type, a number or a material for each piece), so it gets only
+    those; 1.1.3 reads the first seven (the group, the assembly it goes in, and what it is come with 1.1.4)."""
     from tensela.connectors import ifc
     return fields if hasattr(ifc, "MATERIAL_CATEGORY") else fields[:5]
+
+
+#: What each piece is, as IFC lists it (`IfcMemberTypeEnum`, `IfcPlateTypeEnum`): the others, «not defined».
+IFC_WHAT = {**{k: "STUD" for k in ("stud", "king stud", "jack stud", "cripple stud", "gable stud", "dormer stud")},
+            **{k: "PLATE" for k in ("bottom plate", "top plate", "cap plate", "raised plate", "dormer plate")},
+            **{k: "RAFTER" for k in ("common rafter", "verge rafter", "jack rafter", "valley jack", "cripple jack",
+                                     "trimmer rafter", "dormer rafter", "hip", "valley")},
+            "purlin": "PURLIN", "collar tie": "COLLAR", "top chord": "CHORD", "bottom chord": "CHORD",
+            "truss post": "POST", "truss diagonal": "BRACE",
+            **{k: "SHEET" for k in ("sheet", "gusset plate", "nail plate")}}
 
 
 #: What each piece is in IFC: the sheets are plates; every other piece of the frame or the floor, a member.
@@ -281,14 +313,21 @@ def _ifc_framing(f, kinds) -> list[tuple]:
     kind, section and length («stud 45x95 2.30»): the pieces of one name are of one type."""
     out = []
     for kind, length, centre, e1, e2, sizes, info in f.of(*kinds):
-        points, faces = bodies.boxes([centre], [e1], [e2], [sizes])
-        extra = [("Piece", "IFCLABEL", kind), ("Volume", "IFCVOLUMEMEASURE",
-                                              round(float(sizes[0] * sizes[1] * sizes[2]), 6))]
+        points, faces = info["body"] if "body" in info else bodies.boxes([centre], [e1], [e2], [sizes])
+        volume = info.get("volume", round(float(sizes[0] * sizes[1] * sizes[2]), 6))
+        extra = [("Piece", "IFCLABEL", kind), ("Volume", "IFCVOLUMEMEASURE", volume)]
+        material = "wood-based panel" if kind == "sheet" else "wood"
         if kind == "sheet":
             a, b, t = sizes
             label = f"sheet {round(t * 1000, 1):g} mm"
             extra.append(("Sheet", "IFCLABEL", str(info.get("sheet", ""))))
             cls = "plate"
+        elif kind in parts.PLATES:                          # the plates at the joints of a truss
+            t = sizes[1]
+            label = f"{kind} {round(t * 1000, 1):g} mm"
+            extra.append(("Mark", "IFCLABEL", str(info.get("mark", ""))))
+            cls = "plate"
+            material = "wood-based panel" if kind == "gusset plate" else "steel"
         else:
             a, b = sorted(sizes[1:])
             # its length to the millimetre, as its mark: the same mark, the same type
@@ -299,8 +338,10 @@ def _ifc_framing(f, kinds) -> list[tuple]:
             cls = "member"
         if info.get("panel"):
             extra.append(("Panel", "IFCLABEL", str(info["panel"])))
-        out.append(_for_ifc(cls, label, points, [list(q) for q in np.asarray(faces)], extra, None,
-                            "wood-based panel" if kind == "sheet" else "wood"))
+        # the pieces of a truss, together (Tensela 1.1.4 on: an older one leaves this out)
+        group = (info["assembly"], "TRUSS") if info.get("assembly") else None
+        out.append(_for_ifc(cls, label, points, [list(q) for q in np.asarray(faces)], extra, None, material, group,
+                            IFC_WHAT.get(kind)))
     return out
 
 
@@ -646,9 +687,366 @@ def timber_clt(base, inner, openings, opening_width, opening_height, sill, hole,
         data.ifc_parts = _ifc_panels(chosen)
     return data
 
+# --- The roof -------------------------------------------------------------------------------------------------------
+
+ROOF_SHAPES = ("hipped", "gabled")
+ROOF_STRUCTURES = ("rafters", "trusses", "shape only")
+TIES = ("ceiling joists", "collar ties", "none")
+TRUSSES = trusses.TYPES
+JOINTS = trusses.JOINTS
+DORMER_SHAPES = ("two slopes", "one slope")
+ON_TOP = covering.ON_TOP
+ROOF_WHAT = ("every piece", "rafters", "trusses", "ridge, hips and valleys", "ties", "gable studs", "joint plates",
+             "openings", "on top", "glass", "truss drawings", "axes", "slopes", "slopes and gables", "gables", "lines",
+             "ridges", "hips", "valleys", "eaves")
+#: What a Timber roof alone gives: its openings and what goes on top come with the nodes after it.
+ROOF_WHAT_ALONE = tuple(q for q in ROOF_WHAT if q not in ("openings", "on top", "glass"))
+ROOF_KINDS = rafters.KINDS + trusses.KINDS + openings.KINDS + ("purlin", "batten")
+ROOF_PIECES = {"every piece": ROOF_KINDS + ("sheet",), "on top": covering.KINDS,
+               "rafters": ("common rafter", "verge rafter", "jack rafter", "valley jack", "cripple jack",
+                           "raised plate", "trimmer rafter"),
+               "openings": openings.KINDS,
+               "trusses": ("top chord", "bottom chord", "truss post", "truss diagonal", "gusset plate", "nail plate"),
+               "ridge, hips and valleys": ("ridge", "hip", "valley"), "ties": ("ceiling joist", "collar tie"),
+               "gable studs": ("gable stud",), "joint plates": ("gusset plate", "nail plate")}
+ROOF_LINES = {"lines": ("ridge", "hip", "valley", "verge", "eaves"), "ridges": ("ridge",), "hips": ("hip",),
+              "valleys": ("valley",), "eaves": ("eaves",)}
+
+
+def _closed_plans(base, length: float, width: float) -> list[np.ndarray]:
+    curves, closed = _plans(base, length, width)
+    if not all(closed):
+        raise ShapeError(tr("The base of a roof must be a closed curve: the plan of the walls under it."))
+    return curves
+
+
+def _roof_openings(skylights, skylight_width, skylight_length, dormers, dormer_width, dormer_height, dormer_shape,
+                   dormer_pitch) -> list:
+    """The skylights and the dormers: each at its point, its sizes one for all or one each."""
+    out = []
+    for kind, at, widths, sizes in (("skylight", skylights, skylight_width, skylight_length),
+                                    ("dormer", dormers, dormer_width, dormer_height)):
+        if at is None:
+            continue
+        if getattr(at, "kind", None) is None:
+            raise ShapeError(tr("Skylights and dormers are points on the roof, in plan: where the middle of a "
+                                "skylight goes, or the middle of the front wall of a dormer."))
+        points = np.asarray(at.values, float).reshape(-1, 3)
+        points = points[np.all(np.isfinite(points), axis=1)]
+        ws, ss = _numbers(widths), _numbers(sizes)
+        if not (ws and ss):
+            raise ShapeError(tr("Skylights and dormers need their sizes: numbers, one for all or one each."))
+        if kind == "dormer" and dormer_shape not in DORMER_SHAPES:
+            raise ShapeError(tr("«dormer roof» can be: {options}.").format(
+                options=", ".join(tr(q) for q in DORMER_SHAPES)))
+        pitch = None
+        if kind == "dormer" and dormer_pitch is not None and not (isinstance(dormer_pitch, str)
+                                                                    and not dormer_pitch.strip()):
+            pitch = _numbers(dormer_pitch)[0]
+        for k, p in enumerate(points):
+            out.append(openings.Opening(kind, float(p[0]), float(p[1]), ws[k % len(ws)], ss[k % len(ss)],
+                                        "gabled" if dormer_shape == DORMER_SHAPES[0] else "shed", pitch))
+    return out
+
+
+def build_roof(base=None, length=6.0, width=4.0, height=2.44, shape=ROOF_SHAPES[0], pitch=30.0, overhang=0.4,
+               structure=ROOF_STRUCTURES[0], spacing=0.6, series=SERIES[0], depth=None, lengths=None,
+               ties=TIES[0], truss=TRUSSES[0], joints=JOINTS[0], holes=(), on_top="none", top_spacing=None) -> list:
+    """The roofs, one on each closed curve of the base: their shapes (a roof.Roof) or their rafters (rafters.Rafters,
+    with their marks, their stock, their shape, and what goes on top of them)."""
+    if shape not in ROOF_SHAPES:
+        raise ShapeError(tr("«shape» can be: {options}.").format(options=", ".join(tr(q) for q in ROOF_SHAPES)))
+    if structure not in ROOF_STRUCTURES:
+        raise ShapeError(tr("«structure» can be: {options}.").format(
+            options=", ".join(tr(q) for q in ROOF_STRUCTURES)))
+    if truss not in TRUSSES:
+        raise ShapeError(tr("«truss» can be: {options}.").format(options=", ".join(tr(q) for q in TRUSSES)))
+    if joints not in JOINTS:
+        raise ShapeError(tr("«truss joints» can be: {options}.").format(options=", ".join(tr(q) for q in JOINTS)))
+    if ties not in TIES:
+        raise ShapeError(tr("«tie beams» can be: {options}.").format(options=", ".join(tr(q) for q in TIES)))
+    if series not in system.SERIES:
+        raise ShapeError(tr("The series can be: {options}.").format(options=", ".join(tr(s) for s in SERIES)))
+    if not 3 <= pitch <= 70:
+        raise ShapeError(tr("The pitch must be between 3° and 70°: 15 to 20 for sheet metal, 30 to 45 for tiles."))
+    if not 0 <= overhang <= 2:
+        raise ShapeError(tr("The overhang must be between 0 and 2 m: 0.40 to 0.60 are the usual ones."))
+    with_rafters = structure in ("rafters", "trusses")
+    if on_top not in ON_TOP:
+        raise ShapeError(tr("«on top» can be: {options}.").format(options=", ".join(tr(q) for q in ON_TOP)))
+    step = None if top_spacing is None or (isinstance(top_spacing, str) and not top_spacing.strip()) \
+        else _numbers(top_spacing)[0]
+    if step is not None and on_top in ("purlins", "battens") and not 0.15 <= step <= 1.5:
+        raise ShapeError(tr("The spacing of the purlins or the battens must be between 0.15 and 1.50 m: 0.80 to "
+                            "1.00 for purlins under sheet metal, the gauge of the tiles for battens (about 0.34)."))
+    if holes and not with_rafters:
+        raise ShapeError(tr("Skylights and dormers need rafters or trusses in «structure»."))
+    if with_rafters:
+        if pitch < 10:
+            raise ShapeError(tr("Rafters need a pitch of at least 10°: under that, a flat roof of joists.")
+                             if structure == "rafters" else
+                             tr("Trusses need a pitch of at least 10°: under that, a flat roof of joists."))
+        if not 0.3 - 1e-9 <= spacing <= 1.2 + 1e-9:
+            raise ShapeError(tr("The spacing of the rafters must be between 0.30 and 1.20 m: 0.40 or 0.60 are the "
+                                "usual ones."))
+        chosen = system.SERIES[series]
+        stock = _numbers(lengths) if lengths is not None and not (isinstance(lengths, str) and not lengths.strip()) \
+            else list(chosen["lengths"])
+        own = None if depth is None or (isinstance(depth, str) and not depth.strip()) else _numbers(depth)[0]
+        if own is not None and not 0.05 <= own <= 0.5:
+            raise ShapeError(tr("The depth of the rafters must be between 0.05 and 0.50 m."))
+    if not with_rafters:
+        own = None
+    plans = _closed_plans(base, length, width)
+    key = (tuple((p.shape, p.tobytes()) for p in plans), height, shape, pitch, overhang, structure, spacing, series,
+           own, ties, truss, joints, tuple(repr(h) for h in holes))
+    built = _BUILT.get(key)
+    if built is None:
+        built = [_framed(plan, pitch, height, overhang, shape, structure, spacing, series, own, ties, truss, joints,
+                         holes) for plan in plans]
+        _BUILT[key] = built
+        while len(_BUILT) > KEPT:
+            _BUILT.popitem(last=False)
+    else:
+        _BUILT.move_to_end(key)
+    if not with_rafters:
+        return list(built)
+    out = []
+    sheets = 0
+    for framed in built:
+        r = copy.copy(framed)                       # its own pieces: what goes on top and the marks are added to them
+        r.pieces = [(*p[:6], dict(p[6])) for p in framed.pieces]
+        r.stock = stock
+        out.append(r)
+        top, started = covering.build(r, r.holes, overhang, chosen["section"][1], chosen["section"][0], on_top,
+                                      series, step, max(stock), sheets)
+        sheets += started
+        r.pieces += top
+        r.board = chosen["roof sheet"] if on_top == "sheathing" else None
+    if with_rafters:
+        trusses_so_far = 0
+        for r in out:                  # each truss its own, across the roofs: to put its pieces together in IFC
+            here = {p[6]["truss"] for p in r.pieces if "truss" in p[6]}
+            for p in r.pieces:
+                if "truss" in p[6]:
+                    p[6]["assembly"] = f"truss {trusses_so_far + p[6]['truss']}"
+            trusses_so_far += max(here, default=0)
+        whole = rafters.Rafters(pieces=[p for r in out for p in r.pieces])
+        _mark(whole, ROOF_KINDS)
+        if len(whole.pieces) > MOST_PIECES:
+            raise ShapeError(tr("That is too many pieces to draw at once: a smaller plan, or a wider spacing."))
+    return out
+
+
+#: The roofs built last, their frames without what goes on top: a Roof covering or a Roof openings after a Timber
+#: roof builds again only what changes.
+_BUILT: OrderedDict = OrderedDict()
+KEPT = 6
+
+
+def _framed(plan, pitch, height, overhang, shape, structure, spacing, series, own, ties, truss, joints, holes):
+    """One roof on one plan: its shape, or its rafters or its trusses with its openings, without what goes on top."""
+    chosen = system.SERIES[series]
+    try:
+        if structure == "trusses":
+            return trusses.build(plan, pitch, height, overhang, shape == "gabled", spacing, chosen["section"][0],
+                                 chosen["section"][1], floor.DEPTHS[series], own, truss, joints, holes)
+        if structure == "rafters":
+            return rafters.build(plan, pitch, height, overhang, shape == "gabled", spacing, chosen["section"][0],
+                                 chosen["section"][1], floor.DEPTHS[series], own, ties, openings=holes)
+        return roof.build(plan, pitch, height, overhang, shape == "gabled")
+    except ShapeError:
+        raise
+    except ValueError as error:
+        if "overhang" in str(error):
+            raise ShapeError(tr("The overhang is too wide for this plan: a smaller one.")) from None
+        raise ShapeError(tr("A roof needs a plan of at least three corners, without crossings.")) from None
+
+
+def _faces(polygons) -> tuple[np.ndarray, np.ndarray]:
+    points, faces = [], []
+    start = 0
+    for poly in polygons:
+        tri = roof.triangles(poly)
+        if not tri:
+            continue
+        points.append(poly)
+        faces.extend([(a + start, b + start, c + start) for a, b, c in tri])
+        start += len(poly)
+    if not points:
+        return np.zeros((0, 3)), np.zeros((0, 3), np.int64)
+    return np.vstack(points), np.array(faces, np.int64)
+
+
+def timber_roof(base, length, width, height, shape, pitch, overhang, structure, spacing, rafter_depth, series,
+                lengths, tie_beams, truss, truss_joints, what, name=None) -> Data:
+    """The node Timber roof: the roof, its shape and its frame; its openings and what goes on top come after it."""
+    spec = dict(base=base, length=_number(length), width=_number(width), height=_number(height), shape=shape,
+                pitch=_number(pitch), overhang=_number(overhang), structure=structure, spacing=_number(spacing),
+                series=series, depth=rafter_depth, lengths=lengths, ties=tie_beams, truss=truss, joints=truss_joints,
+                holes=(), on_top="none", top_spacing=None)
+    return _roof_data(spec, what, ROOF_WHAT_ALONE, name)
+
+
+def _roof_of(given) -> dict:
+    """What a Timber roof (or a Roof openings or a Roof covering after it) says of its roof, to build it again."""
+    spec = getattr(given, "timber_roof", None)
+    if spec is None:
+        raise ShapeError(tr("«roof» takes a roof: connect the output of a Timber roof (or of a Roof openings or a "
+                            "Roof covering after it)."))
+    return dict(spec)
+
+
+def roof_openings(roof, skylights, skylight_width, skylight_length, dormers, dormer_width, dormer_height, dormer_roof,
+                  dormer_pitch, what, name=None) -> Data:
+    """The node Roof openings: the skylights and the dormers of a roof, added to those it already has."""
+    spec = _roof_of(roof)   # (the input; the module roof is not used here)
+    holes = _roof_openings(skylights, skylight_width, skylight_length, dormers, dormer_width, dormer_height,
+                           dormer_roof, dormer_pitch)
+    if not holes:
+        raise ShapeError(tr("Roof openings needs points: in «skylights», where the middle of each skylight goes; in "
+                            "«dormers», the middle of the front wall of each dormer."))
+    spec["holes"] = tuple(spec["holes"]) + tuple(holes)
+    return _roof_data(spec, what, ROOF_WHAT, name)
+
+
+def roof_covering(roof, on_top, top_spacing, what, name=None) -> Data:
+    """The node Roof covering: what goes on the rafters or the trusses of a roof."""
+    spec = _roof_of(roof)   # (the input; the module roof is not used here)
+    if spec["structure"] not in ("rafters", "trusses"):
+        raise ShapeError(tr("Nothing goes on top of the shape of a roof alone: choose rafters or trusses in "
+                            "«structure» of its Timber roof."))
+    spec.update(on_top=on_top, top_spacing=top_spacing)
+    return _roof_data(spec, what, ROOF_WHAT, name)
+
+
+def _roof_data(spec, what, offered, name) -> Data:
+    """What a roof node gives: its pieces, its lines or its faces, as «what» says; and its roof, for the next one."""
+    data = _roof_shown(spec, what, offered, name)
+    data.timber_roof = spec
+    return data
+
+
+def _roof_shown(spec, what, offered, name) -> Data:
+    if what not in offered:
+        raise ShapeError(tr("«what» can be: {options}.").format(options=", ".join(tr(q) for q in offered)))
+    roofs = build_roof(**spec)
+    shape, structure = spec["shape"], spec["structure"]
+    with_rafters = structure in ("rafters", "trusses")
+    shapes = [r.shape for r in roofs] if with_rafters else roofs
+    listed = None
+    if with_rafters:
+        whole = rafters.Rafters(pieces=[p for r in roofs for p in r.pieces],
+                                axes=[x for r in roofs for x in r.axes])
+        listed = parts.framing(whole.pieces, roofs[0].board, roofs[0].stock)
+
+    def done(data):
+        return _listed(data, listed) if listed is not None else data
+    if what == "glass":
+        polygons = [g for r in roofs for g in getattr(r, "glass", [])] if with_rafters else []
+        if not polygons:
+            raise ShapeError(tr("This roof has no skylights nor dormers: points in «skylights» or «dormers»."))
+        points, faces = _faces(polygons)
+        return done(Data(points, (), name, kind=kind_mesh(faces, topology=False)))
+    if what in ROOF_PIECES or what in ("axes", "truss drawings"):
+        if not with_rafters:
+            raise ShapeError(tr("This roof has no pieces: choose rafters or trusses in «structure»."))
+        if what == "truss drawings":
+            if structure != "trusses":
+                raise ShapeError(tr("This roof has no trusses: choose trusses in «structure»."))
+            lines = truss_drawings(roofs, whole)
+            most = max(len(x) for x in lines)
+            flat = np.array([np.vstack([x, np.repeat(x[-1:], most - len(x), axis=0)]) for x in lines])
+            return done(Data(np.dstack([flat, np.zeros(flat.shape[:2])]), ("line",), name, kind=CURVE))
+        if what == "axes":
+            return done(Data(np.array([[a, b] for _, a, b in whole.axes], float), ("member",), name, kind=CURVE))
+        if not whole.of(*ROOF_PIECES[what]):
+            if what == "on top":
+                raise ShapeError(tr("Nothing goes on top of this roof: choose purlins, battens or sheathing in «on "
+                                    "top»."))
+            raise ShapeError(tr("This roof has no {what}.").format(what=tr(what)))
+        points, faces = _bodies(whole, ROOF_PIECES[what])
+        data = done(Data(points, (), name, kind=kind_mesh(faces, topology=False)))
+        data.ifc_parts = _ifc_framing(whole, ROOF_PIECES[what])
+        data.ifc_whole = ("roof", "HIP_ROOF" if shape == "hipped" else "GABLE_ROOF")   # (Tensela 1.1.4 on)
+        return data
+    if what in ROOF_LINES:
+        lines = [(a, b) for r in shapes for kind, a, b in r.lines if kind in ROOF_LINES[what]]
+        if not lines:
+            raise ShapeError(tr("This roof has no {what}.").format(what=tr(what)))
+        return done(Data(np.array(lines, float).reshape(-1, 2, 3), ("line",), name, kind=CURVE))
+    polygons = []
+    for k, r in enumerate(shapes):
+        if what in ("slopes", "slopes and gables"):
+            polygons += [poly for _, poly in r.slopes]
+        if what in ("gables", "slopes and gables"):
+            polygons += [poly for _, poly in (roofs[k].gables if with_rafters else r.gables)]
+    if not polygons:
+        raise ShapeError(tr("This roof has no gables: choose gabled in «shape».") if what == "gables"
+                         else tr("This roof has no slopes."))
+    points, faces = _faces(polygons)
+    return done(Data(points, (), name, kind=kind_mesh(faces, topology=False)))
+
+
+def truss_drawings(roofs, whole) -> list[np.ndarray]:
+    """Each truss of its own kind flat on the ground, beside the roof, in elevation: the outline of each piece with
+    its mark (and its plates), its name and how many, and below, its span between the outer faces of the walls, in
+    centimetres. In rows, left to right. The lines, in 2D."""
+    lines = []
+    corners = np.vstack([p[6]["body"][0][:, :2] for p in whole.pieces]) if whole.pieces else np.zeros((1, 2))
+    x0, y0 = corners[:, 0].max() + 2.0, corners[:, 1].max()
+    x, row = x0, 0
+    kinds = {}
+    for k, r in enumerate(roofs):
+        for number, t in enumerate(r.trusses, 1):
+            mine = [p for p in r.pieces if p[6].get("truss") == number]
+            drawn = []
+            for p in mine:
+                if p[0] in ("gusset plate", "nail plate") and p[6]["side"] != t.faces[0]:
+                    continue
+                drawn.append((p[0], p[6]["mark"], tuple((round(u, 3), round(z - t.height, 3))
+                                                         for u, z in p[6]["profile"])))
+            # alike: the same pieces by their marks, the same span to the centimetre
+            same = (round(round(t.heel_b - t.heel_a, 4) * 100), tuple(sorted((kind, mark) for kind, mark, _ in drawn)))
+            if same not in kinds:
+                kinds[same] = [t, 0, tuple(sorted(drawn))]
+            kinds[same][1] += 1
+    tall = max((max(z for _, _, q in key for _, z in q) for _, _, key in kinds.values()), default=1.0)
+    for n, (t, count, key) in enumerate(kinds.values(), 1):
+        lo = min(u for _, _, q in key for u, _ in q)
+        hi = max(u for _, _, q in key for u, _ in q)
+        if x > x0 and x + (hi - lo) > x0 + 16.0:
+            x, row = x0, row + 1
+        base = y0 - row * (tall + 1.4)
+        for kind, mark, q in key:
+            pts = np.array([[x + u - lo, base + z] for u, z in q])
+            lines.append(np.vstack([pts, pts[:1]]))
+            if kind in ("gusset plate", "nail plate"):
+                continue
+            size = min(np.ptp(pts[:, 0]), np.ptp(pts[:, 1]))
+            h = min(0.08, 0.6 * size)
+            if h >= 0.012:
+                c = pts.mean(axis=0)
+                lines += _label(str(mark), h, c[0], c[1], upright=np.ptp(pts[:, 1]) > np.ptp(pts[:, 0]))
+        name = tr("truss {n}").format(n=n)
+        lines += _label(f"{name}   x {count}", 0.16, x + (hi - lo) / 2, base + tall + 0.3)
+        a, c = x + t.heel_a - lo, x + t.heel_b - lo
+        lines += _label(str(round(round(t.heel_b - t.heel_a, 4) * 100)), 0.06, (a + c) / 2, base - 0.22)
+        lines.append(np.array([[a, base - 0.34], [c, base - 0.34]]))
+        for end in (a, c):
+            lines.append(np.array([[end, base - 0.30], [end, base - 0.38]]))
+        x += (hi - lo) + 0.8
+    return lines
+
+
 def open_house(window) -> None:
     """Extensions → Timber: open the house: a new project (unnamed: saving it asks where)."""
     window.open_(Path(__file__).with_name("house.tela"), as_new=True)
+
+
+def open_house_l(window) -> None:
+    """Extensions → Timber: open the house in L: a new project."""
+    window.open_(Path(__file__).with_name("house-l.tela"), as_new=True)
 
 
 def open_modules(window) -> None:
@@ -682,8 +1080,11 @@ def register(tensela):
     tensela.panel("Timber: pieces", _panel, "The list of pieces of a Timber frame, a Timber floor or some CLT "
                   "panels: how many of each, their m³, and what to buy")
     tensela.action("Timber: open the house (frame and CLT)", open_house,
-                   "A house of one level in timber frame, and beside it the same one in CLT, to compare",
-                   icon="timber")
+                   "A house of one level in timber frame with its roof in trusses, and beside it the same one in "
+                   "CLT, to compare", icon="timber")
+    tensela.action("Timber: open the house in L (roof in rafters)", open_house_l,
+                   "A house in L, its roof hipped in rafters with a valley, a dormer and a skylight, and battens on "
+                   "top", icon="timber")
     tensela.action("Timber: open the dwelling in modules", open_modules,
                    "A dwelling of workshop panels that grows from 32 to 64 m² with a slider", icon="timber")
     tensela.on("selected", _chosen)
@@ -880,4 +1281,158 @@ def register(tensela):
         "slopes of a roof from the flat faces of a surface. Each panel numbered, with its volume, and laid flat to "
         "export for cutting. To design and to count, not a structural calculation: an engineer checks it before "
         "it is built.",
+        icon="timber")
+
+    tensela.node(
+        "Timber roof", "Fabrication",
+        (Input("base", None,
+               help="the plan of the walls under it, their axes on it: a closed curve, of any angles (a Rectangle; an "
+                    "L, a T or a U from a Curve through points with smooth off) · each closed curve, its own roof · "
+                    "empty: a rectangle of the length and width below, like a Timber frame with nothing in its base"),
+         Input("length", 6.0, single=True, help="along x, in metres, to the axes of the walls",
+               visible_if=lambda e: e.get("base") is None),
+         Input("width", 4.0, single=True, help="along y, in metres, to the axes of the walls",
+               visible_if=lambda e: e.get("base") is None),
+         Input("height", 2.44, single=True,
+               help="where the roof bears, in metres: the top of the walls (2.44, the height of a Timber frame as "
+                    "it comes) · the rafters sit on it with their birdsmouth"),
+         Input("shape", ROOF_SHAPES[0], single=True, options=ROOF_SHAPES,
+               help="hipped: every side of the plan with its slope, a hip over each outer corner and a valley over "
+                    "each inner one (four slopes on a rectangle) · gabled: the short ends are walls up to the ridge "
+                    "(the short sides of a rectangle, the tips of the wings of an L, a T or a U)"),
+         Input("pitch", 30.0, single=True,
+               help="of every slope, in degrees · 15 to 20 for sheet metal, 30 to 45 for tiles"),
+         Input("overhang", 0.4, single=True,
+               help="how far the roof reaches out of the line of the walls, in metres, along every side · 0.40 to "
+                    "0.60 are the usual ones · 0: no eaves"),
+         Input("structure", ROOF_STRUCTURES[0], single=True, options=ROOF_STRUCTURES,
+               help="rafters: the ridge, the hips and the valleys, the rafters and the jack rafters, each with its "
+                    "cuts, its birdsmouth on the top of the walls; the roof is the top of the rafters · trusses: a "
+                    "truss wherever a span is whole, from wall to wall, its bottom chord on the walls; the hipped "
+                    "ends and the corners in rafters, on a raised plate as high as the bottom chords · shape only: "
+                    "its slopes through the line of the walls at their height, for a CLT roof or a study of the sun"),
+         Input("spacing", 0.6, single=True,
+               help="of the rafters or the trusses, in metres, from axis to axis · 0.40 or 0.60 for rafters, 0.60 "
+                    "or 1.20 for trusses",
+               visible_if=lambda e: e.get("structure", ROOF_STRUCTURES[0]) != "shape only"),
+         Input("rafter_depth", None,
+               help="empty: from the longest rafter, a twenty-fourth of it, in the depths that are sold (a rule of "
+                    "thumb, not a calculation; with trusses, half of it, as each top chord is held in its middle, and "
+                    "the depth of the studs while it is enough); the ridge, the hips and the valleys a size deeper · "
+                    "a number, in metres: your own",
+               visible_if=lambda e: e.get("structure", ROOF_STRUCTURES[0]) != "shape only"),
+         Input("series", SERIES[0], single=True, options=SERIES,
+               help="the width of the rafters, the depth of the walls under them and the lengths they are sold in, "
+                    "like those of a Timber frame",
+               visible_if=lambda e: e.get("structure", ROOF_STRUCTURES[0]) != "shape only"),
+         Input("lengths", None,
+               help="empty: those of the series · a list of numbers: the lengths your sawmill sells, in metres",
+               visible_if=lambda e: e.get("structure", ROOF_STRUCTURES[0]) != "shape only"),
+         Input("tie_beams", TIES[0], single=True, options=TIES,
+               help="between each pair of rafters across the ridge, nailed beside them · ceiling joists: on the top "
+                    "of the walls, from wall to wall, so the rafters do not push the walls out · collar ties: a third "
+                    "of the way down from the top · none",
+               visible_if=lambda e: e.get("structure", ROOF_STRUCTURES[0]) == "rafters"),
+         Input("truss", TRUSSES[0], single=True, options=TRUSSES,
+               help="its webs, between the chords · Fink: a W, the usual one in houses · Howe: posts, and diagonals "
+                    "up towards the middle · Pratt: posts, and diagonals down towards the middle · king post: a post "
+                    "in the middle and two struts, for short spans · Howe and Pratt with four panels, six over 8 m",
+               visible_if=lambda e: e.get("structure", ROOF_STRUCTURES[0]) == "trusses"),
+         Input("truss_joints", JOINTS[0], single=True, options=JOINTS,
+               help="at each joint, on both sides of the truss · gusset plates: of plywood or OSB, 15 mm, nailed · "
+                    "nail plates: of steel, pressed in at the workshop",
+               visible_if=lambda e: e.get("structure", ROOF_STRUCTURES[0]) == "trusses"),
+         Input("what", ROOF_WHAT[0], single=True, options=ROOF_WHAT_ALONE,
+               help="every piece: in 3D · rafters, trusses, ridge, hips and valleys, ties, gable studs, joint plates: "
+                    "only those, to give each its own colour · truss drawings: each truss of its own kind flat beside "
+                    "the roof, its pieces numbered, to take to the workshop · axes: the lines of the pieces, for a "
+                    "Pipe or the Bar analysis · slopes: "
+                    "a mesh of flat faces (to give a material, for the sun, or the roof of CLT panels) · gables: the "
+                    "walls of the ends, up to the slopes · lines: ridges, hips, valleys, verges and eaves · ridges, "
+                    "hips, valleys, eaves: only those")),
+        "timber roof", timber_roof,
+        "A roof on the plan of the walls: every slope at the same pitch and out to the overhang. Hipped, on any "
+        "plan: a hip over each outer corner, a valley over each inner one of an L, a T or a U, and the ridges where "
+        "the slopes meet on top; or gabled, its short ends walls. In rafters: the ridge, the hips and the valleys a "
+        "size deeper, the rafters every 60 cm with their birdsmouth on the walls, the jack rafters of every length "
+        "cut at the angle of the hip or the valley, the ceiling joists or the collar ties, and the studs of the "
+        "gables. In trusses: Fink, Howe, Pratt or king post, every 60 cm or 1.20 m, with gusset plates or nail "
+        "plates at the joints and a drawing of each one; the hipped ends and the corners in rafters, as on site. "
+        "Its skylights and dormers come with a Roof openings after it, and what goes on top with a Roof covering. "
+        "In the list, the cuts at the ends of each piece and the metal hangers it hangs on. "
+        "Move the pitch or the plan and everything follows. Its slopes are flat faces: they take a "
+        "material, a study of the sun or the panels of a CLT roof. To design and to count, not a structural "
+        "calculation: an engineer checks it before it is built.",
+        icon="timber")
+
+    tensela.node(
+        "Roof openings", "Fabrication",
+        (Input("roof", None,
+               help="a Timber roof (or a Roof openings or a Roof covering after it): the roof it goes on, as it "
+                    "is"),
+         Input("skylights", None,
+               help="a point on the roof, in plan, for each one: where its middle goes (a Point; its height does "
+                    "not matter) · the rafters it cuts end on a double header above and below it, a double trimmer "
+                    "rafter on each side · with trusses, the trusses in its way give way to rafters, as on site"),
+         Input("skylight_width", 0.8,
+               help="of each skylight, along the eaves, in metres · one number for all, or a list · as wide as the "
+                    "eaves and as long as the slope, a strip along the ridge or down the slope"),
+         Input("skylight_length", 1.2,
+               help="of each skylight, down the slope (on it), in metres · one number for all, or a list"),
+         Input("dormers", None,
+               help="a point on the roof, in plan, for each one: the middle of its front wall · it stands on a hole "
+                    "framed like that of a skylight: its front wall, with its window, on the lower header, its "
+                    "cheek walls on the trimmers, and its own roof"),
+         Input("dormer_width", 1.4,
+               help="of each dormer, between the axes of its cheek walls, in metres · one number for all, or a "
+                    "list"),
+         Input("dormer_height", 1.1,
+               help="of the front wall of each dormer, in metres, from the slope to the top of its top plate · its "
+                    "window, as wide and as tall as the wall lets · one number for all, or a list"),
+         Input("dormer_roof", DORMER_SHAPES[0], single=True, options=DORMER_SHAPES,
+               help="two slopes: its ridge out to the front, meeting the roof in two valleys, its jack rafters there "
+                    "on valley boards laid on the slope · one slope: its rafters from the front wall up to the upper "
+                    "header, their tops flush with the roof, at a lower pitch"),
+         Input("dormer_pitch", None,
+               help="of its roof, in degrees · empty: two slopes, the roof's; one slope, 15° (at least 5° less than "
+                    "the roof's)"),
+         Input("what", ROOF_WHAT[0], single=True, options=ROOF_WHAT,
+               help="every piece: the whole roof, in 3D · rafters, trusses, ridge, hips and valleys, ties, gable "
+                    "studs, joint plates: only those · openings: the trimmers and headers of the skylights and "
+                    "dormers, and the dormers themselves · on top: the purlins, the battens or the sheets · glass: "
+                    "the glass of the skylights and of the windows of the dormers, to give it its material · truss "
+                    "drawings, axes, slopes, gables, lines: as in a Timber roof")),
+        "timber roof", roof_openings,
+        "Skylights and dormers on a Timber roof, each at a point. The rafters they cut end on double headers, with "
+        "double trimmers on each side; with trusses, the trusses in their way give way to rafters, as on site. Each "
+        "dormer stands on its hole, with its front wall and its window, its cheek walls and its roof of two slopes "
+        "or one. Its output is the whole roof with them: hide the Timber roof before it, and put a Roof covering "
+        "after it for what goes on top.",
+        icon="timber")
+
+    tensela.node(
+        "Roof covering", "Fabrication",
+        (Input("roof", None,
+               help="a Timber roof (or a Roof openings or a Roof covering after it): the roof it goes on, as it "
+                    "is"),
+         Input("on_top", ON_TOP[0], single=True, options=ON_TOP,
+               help="what goes on the rafters or the trusses, on every slope and on the roofs of the dormers · "
+                    "purlins: across the slope, for sheet metal · battens: for tiles · sheathing: sheets of plywood "
+                    "or OSB, their ends on the rafters · each cut where the slopes meet, and around the skylights and "
+                    "the dormers · none"),
+         Input("top_spacing", None,
+               help="of the purlins or the battens, from axis to axis up the slope, in metres, the most it can be "
+                    "(they are spread evenly from the eaves to the ridge) · empty: 0.90 for purlins, 0.34 for "
+                    "battens (the gauge of a clay tile)",
+               visible_if=lambda e: e.get("on_top", ON_TOP[0]) in ("purlins", "battens")),
+         Input("what", ROOF_WHAT[0], single=True, options=ROOF_WHAT,
+               help="every piece: the whole roof, in 3D · rafters, trusses, ridge, hips and valleys, ties, gable "
+                    "studs, joint plates: only those · openings: the trimmers and headers of the skylights and "
+                    "dormers, and the dormers themselves · on top: the purlins, the battens or the sheets · glass: "
+                    "the glass of the skylights and of the windows of the dormers, to give it its material · truss "
+                    "drawings, axes, slopes, gables, lines: as in a Timber roof")),
+        "timber roof", roof_covering,
+        "What goes on top of a Timber roof: purlins for sheet metal, battens for tiles or sheets of plywood or OSB, "
+        "on every slope and on the roofs of the dormers, cut where the slopes meet and around the skylights. Its "
+        "output is the whole roof with them: hide the roof before it. Two of them on one roof, to compare.",
         icon="timber")

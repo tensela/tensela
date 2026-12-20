@@ -1,0 +1,59 @@
+{
+  "tensela": 1,
+  "description": "A house in L in timber frame, its roof hipped in rafters on any plan: its hips, its valley where the wing meets, a dormer on the front and a skylight on the wing, battens for tiles on top (a Timber roof, a Roof openings and a Roof covering, one after the other). Move its pitch; see its pieces, their cuts and their hangers in Extensions → Timber → Panel: Timber: pieces.",
+  "nodes": {
+    "pitch": {"type": "Number", "value": 40.0},
+    "corner 1": {"type": "Point"},
+    "corner 2": {"type": "Point", "x": 13.0},
+    "corner 3": {"type": "Point", "x": 13.0, "y": 7.0},
+    "corner 4": {"type": "Point", "x": 7.0, "y": 7.0},
+    "corner 5": {"type": "Point", "x": 7.0, "y": 12.0},
+    "corner 6": {"type": "Point", "y": 12.0},
+    "corners": {"type": "Merge", "a": {"node": "corner 1"}, "b": {"node": "corner 2"}, "c": {"node": "corner 3"}, "d": {"node": "corner 4"}, "e": {"node": "corner 5"}, "f": {"node": "corner 6"}},
+    "plan": {"type": "Curve through points", "points": {"node": "corners"}, "smooth": false, "closed": true},
+    "door": {"type": "Point", "x": 3.0},
+    "front window": {"type": "Point", "x": 10.5},
+    "wing window": {"type": "Point", "x": 3.5, "y": 12.0},
+    "end window": {"type": "Point", "x": 13.0, "y": 3.5},
+    "openings": {"type": "Merge", "a": {"node": "door"}, "b": {"node": "front window"}, "c": {"node": "wing window"}, "d": {"node": "end window"}},
+    "walls": {"type": "Timber frame", "extension": "timber", "base": {"node": "plan"}, "openings": {"node": "openings"}, "opening_width": "0.9; 1.2; 1.2; 1.2", "opening_height": "2.0; 1.2; 1.2; 1.2", "sill": "0; 0.9; 0.9; 0.9", "sheathing": "none"},
+    "roof": {"type": "Timber roof", "extension": "timber", "base": {"node": "plan"}, "pitch": {"node": "pitch"}},
+    "dormer": {"type": "Point", "x": 9.0, "y": 0.9},
+    "skylight": {"type": "Point", "x": 5.5, "y": 9.0},
+    "openings in the roof": {"type": "Roof openings", "extension": "timber", "roof": {"node": "roof"}, "skylights": {"node": "skylight"}, "dormers": {"node": "dormer"}},
+    "tiles": {"type": "Roof covering", "extension": "timber", "roof": {"node": "openings in the roof"}, "on_top": "battens"},
+    "glass": {"type": "Roof openings", "extension": "timber", "roof": {"node": "roof"}, "skylights": {"node": "skylight"}, "dormers": {"node": "dormer"}, "what": "glass"}
+  },
+  "export": ["walls", "tiles", "glass"],
+  "controls": [
+    {"value": "pitch.value", "min": 38, "max": 50, "step": 1, "unit": "°", "label": "pitch"}
+  ],
+  "view": {
+    "walls": {"color": "#c9a774", "opacity": 1.0},
+    "tiles": {"color": "#b9824f", "opacity": 1.0},
+    "glass": {"color": "#7fc8f0", "opacity": 0.5}
+  },
+  "positions": {
+    "pitch": [0, 1400],
+    "corner 1": [0, 0],
+    "corner 2": [0, 160],
+    "corner 3": [0, 320],
+    "corner 4": [0, 480],
+    "corner 5": [0, 640],
+    "corner 6": [0, 800],
+    "corners": [320, 400],
+    "plan": [640, 400],
+    "door": [320, 1000],
+    "front window": [320, 1160],
+    "wing window": [320, 1320],
+    "end window": [320, 1480],
+    "openings": [640, 1200],
+    "walls": [960, 400],
+    "roof": [960, 900],
+    "dormer": [640, 1700],
+    "skylight": [640, 1860],
+    "openings in the roof": [1280, 900],
+    "tiles": [1600, 900],
+    "glass": [1600, 1240]
+  }
+}

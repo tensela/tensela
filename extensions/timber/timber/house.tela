@@ -1,8 +1,8 @@
 {
   "tensela": 1,
-  "description": "A house of one level, 6 by 4 m, in timber frame with its door, its windows and its floor on top (its framing in view, the subfloor in its list), and beside it the same house in CLT panels. Choose one or the other in Extensions → Timber → Panel: Timber: pieces to compare their pieces and their m³; move its length and width: the openings and the CLT house follow it. To IFC, each piece its own element.",
+  "description": "A house of one level, 8 by 4 m, in timber frame with its door and its windows, its roof hipped in trusses with a skylight and purlins on top (a Timber roof, a Roof openings and a Roof covering, one after the other), and beside it the same house in CLT panels with its roof of CLT. Choose one or the other in Extensions → Timber → Panel: Timber: pieces to compare their pieces and their m³; move its length and width: the openings, the roofs and the CLT house follow it. To IFC, each piece its own element; the roof, a roof with its trusses.",
   "nodes": {
-    "length": {"type": "Number", "value": 6.0},
+    "length": {"type": "Number", "value": 8.0},
     "width": {"type": "Number", "value": 4.0},
     "plan": {"type": "Rectangle", "width": {"node": "length"}, "height": {"node": "width"}},
     "half width": {"type": "Formula", "formula": "a / 2", "a": {"node": "width"}},
@@ -14,21 +14,28 @@
     "back window": {"type": "Point", "x": {"node": "half length"}, "y": {"node": "width"}},
     "openings": {"type": "Merge", "a": {"node": "door"}, "b": {"node": "front window"}, "c": {"node": "end window"}, "d": {"node": "back window"}},
     "frame house": {"type": "Timber frame", "extension": "timber", "base": {"node": "plan"}, "openings": {"node": "openings"}, "opening_width": "0.9; 1.2; 1.2; 1.2", "opening_height": "2.0; 1.2; 1.2; 1.2", "sill": "0; 0.9; 0.9; 0.9", "panel_length": 0.0},
-    "frame floor": {"type": "Timber floor", "extension": "timber", "base": {"node": "plan"}, "what": "framing"},
+    "frame roof": {"type": "Timber roof", "extension": "timber", "base": {"node": "plan"}, "structure": "trusses"},
+    "three quarters": {"type": "Formula", "formula": "a * 0.75", "a": {"node": "width"}},
+    "skylight": {"type": "Point", "x": {"node": "half length"}, "y": {"node": "three quarters"}},
+    "frame openings": {"type": "Roof openings", "extension": "timber", "roof": {"node": "frame roof"}, "skylights": {"node": "skylight"}},
+    "frame top": {"type": "Roof covering", "extension": "timber", "roof": {"node": "frame openings"}},
+    "frame glass": {"type": "Roof openings", "extension": "timber", "roof": {"node": "frame roof"}, "skylights": {"node": "skylight"}, "what": "glass"},
     "beside": {"type": "Formula", "formula": "a + 3.0", "a": {"node": "length"}},
     "to the side": {"type": "Vector", "x": {"node": "beside"}, "z": 0.0},
     "clt plan": {"type": "Move", "geometry": {"node": "plan"}, "vector": {"node": "to the side"}},
     "clt openings": {"type": "Move", "geometry": {"node": "openings"}, "vector": {"node": "to the side"}},
-    "clt house": {"type": "CLT panels", "extension": "timber", "base": {"node": "clt plan"}, "openings": {"node": "clt openings"}, "opening_width": "0.9; 1.2; 1.2; 1.2", "opening_height": "2.0; 1.2; 1.2; 1.2", "sill": "0; 0.9; 0.9; 0.9"}
+    "clt slopes": {"type": "Timber roof", "extension": "timber", "base": {"node": "clt plan"}, "structure": "shape only", "what": "slopes"},
+    "clt house": {"type": "CLT panels", "extension": "timber", "base": {"node": "clt plan"}, "openings": {"node": "clt openings"}, "opening_width": "0.9; 1.2; 1.2; 1.2", "opening_height": "2.0; 1.2; 1.2; 1.2", "sill": "0; 0.9; 0.9; 0.9", "roof": {"node": "clt slopes"}, "elements": "walls"}
   },
-  "export": ["frame house", "frame floor", "clt house"],
+  "export": ["frame house", "frame top", "frame glass", "clt house"],
   "controls": [
     {"value": "length.value", "min": 5, "max": 9, "step": 0.1, "unit": "m", "label": "length"},
     {"value": "width.value", "min": 3, "max": 5, "step": 0.1, "unit": "m", "label": "width"}
   ],
   "view": {
     "frame house": {"color": "#c9a774", "opacity": 1.0},
-    "frame floor": {"color": "#a9825a", "opacity": 1.0},
+    "frame top": {"color": "#b9824f", "opacity": 1.0},
+    "frame glass": {"color": "#7fc8f0", "opacity": 0.5},
     "clt house": {"color": "#dcc196", "opacity": 1.0}
   },
   "positions": {
@@ -44,11 +51,17 @@
     "back window": [680, 600],
     "openings": [1000, 300],
     "frame house": [1320, 0],
-    "frame floor": [1320, 420],
+    "frame roof": [1320, 420],
+    "three quarters": [680, 1180],
+    "skylight": [1000, 1180],
+    "frame openings": [1640, 420],
+    "frame top": [1960, 420],
+    "frame glass": [1960, 760],
     "beside": [360, 820],
     "to the side": [680, 820],
     "clt plan": [1000, 700],
     "clt openings": [1000, 900],
-    "clt house": [1320, 760]
+    "clt slopes": [1320, 1100],
+    "clt house": [1640, 1000]
   }
 }
