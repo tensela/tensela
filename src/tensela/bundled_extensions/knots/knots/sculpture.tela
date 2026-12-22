@@ -1,0 +1,30 @@
+{
+  "tensela": 1,
+  "description": "A sculpture for a square: a trefoil knot made a ribbon with the Pipe, on its plinth. Move q for another knot (2 and 5, a star of five points) and twists for how many half turns the ribbon gives along it (odd: a band of a single side, like Möbius's).",
+  "nodes": {
+    "q": {"type": "Number", "value": 3},
+    "twists": {"type": "Number", "value": 1.5},
+    "knot": {"type": "Knot", "extension": "knots", "q": {"node": "q"}, "radius": 1.5, "tube": 0.6, "centre": [0.0, 0.0, 1.15], "points": 360},
+    "ribbon": {"type": "Pipe", "curves": {"node": "knot"}, "section": "ribbon", "width": 0.5, "height": 0.06, "twists": {"node": "twists"}},
+    "plinth": {"type": "Box", "width": 4.6, "depth": 4.6, "height": 0.4, "centre": [0.0, 0.0, 0.2]},
+    "square": {"type": "Box", "width": 9.0, "depth": 9.0, "height": 0.04, "centre": [0.0, 0.0, -0.02]}
+  },
+  "export": ["ribbon", "plinth", "square"],
+  "controls": [
+    {"value": "q.value", "min": 3, "max": 9, "step": 1, "label": "q"},
+    {"value": "twists.value", "min": 0, "max": 6, "step": 0.5, "label": "twists"}
+  ],
+  "view": {
+    "ribbon": {"color": "#c9a46a"},
+    "plinth": {"color": "#bdb6aa"},
+    "square": {"color": "#e8e4dc"}
+  },
+  "positions": {
+    "q": [0, 0],
+    "twists": [0, 160],
+    "knot": [300, 0],
+    "ribbon": [600, 80],
+    "plinth": [300, 360],
+    "square": [300, 520]
+  }
+}

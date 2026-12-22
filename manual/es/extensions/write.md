@@ -128,7 +128,7 @@ Para compartirla con todos: [Publicar una extensión](/es/manual/extensions/publ
 
 | | Su función recibe |
 |---|---|
-| `tensela.node(name, category, inputs, output, function, help, icon=)` | las entradas por nombre, y `name` |
+| `tensela.node(name, category, inputs, output, function, help, icon=, synonyms=)` | las entradas por nombre, y `name`; `synonyms`, otras palabras que lo encuentran en el buscador |
 | `tensela.export(label, suffix, function, help)` | la ruta y los objetos visibles (nombre, Data, estilo) |
 | `tensela.action(label, function, help, icon=)` | la ventana |
 | `tensela.menu(where, label, function, help, icon=)` | la ventana, y el nodo (`where="node"`); `"canvas"`, `"view"` |

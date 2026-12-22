@@ -75,6 +75,8 @@ from .language import tr
 MANIFEST = "extension.toml"
 #: Those that come with Tensela (off at first).
 BUNDLED = Path(__file__).resolve().parent / "bundled_extensions"
+#: Input names a node of an extension cannot have: the graph and the project file use them for the node itself.
+RESERVED_INPUTS = frozenset({"kind", "name", "type", "extension"})
 PERMISSIONS = {"network": "connect to the internet", "files": "read or write files outside the project",
                "programs": "start other programs", "local": "talk with other programs on this computer"}
 _ID = re.compile(r"^[a-z][a-z0-9-]{1,39}$")
@@ -388,14 +390,21 @@ class Api:
         self._texts: list[tuple[str, str]] = []
 
     def node(self, name: str, category: str, inputs, output: str, function, help: str = "",
-             icon: str = "") -> None:
+             icon: str = "", synonyms=()) -> None:
         """A kind of node: `inputs` are `Input` (tensela.nodes), `function(**inputs, name)` gives its Data. Its icon
-        on the card is that of its category (if it is one of Tensela), or `icon`."""
+        on the card is that of its category (if it is one of Tensela), or `icon`. `synonyms`: other words that find it
+        when searching (in any language)."""
         from .nodes import CATALOG, NodeType, _register
+        taken = sorted({i.name for i in inputs} & RESERVED_INPUTS)
+        if taken:
+            raise ShapeError(tr('The node «{name}» of «{ext}» has an input called «{input}»: Tensela keeps that word for '
+                                'itself (the project file and the graph use it). Call it something else.')
+                             .format(name=name, ext=self.extension.name, input=taken[0]))
         if name in CATALOG and CATALOG[name].extension != self.extension.id:
             raise ShapeError(tr('The extension «{ext}» brings a node «{name}», and Tensela already has one.')
                              .format(ext=self.extension.name, name=name))
-        _register(NodeType(name, category, tuple(inputs), output, function, help, extension=self.extension.id))
+        _register(NodeType(name, category, tuple(inputs), output, function, help, tuple(synonyms),
+                           extension=self.extension.id))
         self.kinds.append(name)
         if icon:
             KIND_ICONS[name] = self._icon_name(icon)

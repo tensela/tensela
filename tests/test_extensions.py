@@ -218,7 +218,7 @@ def run():
     d.show_.setCurrentIndex(d.show_.findData("on")); app.processEvents()
     assert [e.id for e in d.listed()] == ["spiral"]               # Animation is off
     d.show_.setCurrentIndex(d.show_.findData("bundled")); app.processEvents()
-    assert [e.id for e in d.listed()] == ["animation"]
+    assert [e.id for e in d.listed()] == ["animation", "knots"]
     d.show_.setCurrentIndex(0)
     d.order.setCurrentIndex(d.order.findData("on")); app.processEvents()
     assert [e.id for e in d.listed()][0] == "spiral"
@@ -293,6 +293,10 @@ def test_the_door_refuses_what_it_does_not_know(home):
         api.on("clicked", print)
     with pytest.raises(ShapeError):
         api.icon("bad", "../../outside.svg")
+    from tensela.nodes import Input
+    for word in ("kind", "name", "type", "extension"):          # the graph and the project file use them
+        with pytest.raises(ShapeError, match=f"«{word}»"):
+            api.node("Bad", "Curves", (Input(word, 1),), "x", lambda **k: None)
     assert api.icon("spiral", "spiral.svg") == "spiral.spiral" and E.ICONS["spiral.spiral"].startswith("<path")
     assert api._icon_name("spiral") == "spiral.spiral" and api._icon_name("gear") == "gear"
     E.ICONS.pop("spiral.spiral")

@@ -1705,6 +1705,7 @@ TEXTS = {
     'Transparent': 'Transparente',
     'The rest': 'Lo demás',
     'Knots': 'Nudos',
+    'The node «{name}» of «{ext}» has an input called «{input}»: Tensela keeps that word for itself (the project file and the graph use it). Call it something else.': 'El nodo «{name}» de «{ext}» tiene una entrada llamada «{input}»: Tensela se guarda esa palabra para sí (la usan el archivo del proyecto y el grafo). Ponle otro nombre.',
     'Curvature': 'Curvatura',
     'Drag a point up: pulls the curve more · down: less': 'Arrastrar un punto hacia arriba: atrae más la curva · hacia abajo: menos',
     'Change how much each point pulls, by dragging (W)': 'Cambiar cuánto atrae cada punto, arrastrando (W)',

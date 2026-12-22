@@ -47,6 +47,10 @@ sigue apagada.
 
 - **Animación** viene con Tensela, apagada. Encendida, **Extensiones → Animación** abre su panel: un deslizador de un
   valor a otro en un número de cuadros, la vista 3D como se ve en cada uno, como GIF o imágenes PNG.
+- **Nudos y superficies famosas** viene con Tensela, apagada. Encendida, sus cuatro nodos dan las formas de la
+  matemática con nombre propio (nudos, anillos, la cinta de Möbius, el catenoide, el giroide) como geometría común,
+  y **Extensiones → Nudos** abre sus tres ejemplos. Su manual es
+  [Nudos y superficies famosas](/es/manual/extensions/knots/).
 - **Conexión con IA** viene aparte (en la página Extensiones). Un programa de IA que tú elijas mira el proyecto
   abierto y lo cambia. Tensela habla con él dentro de tu computadora; lo que ese programa haga con lo que lee depende
   de él. Cada paso se deshace con Ctrl + Z, y los nodos Código y los archivos te preguntan antes.

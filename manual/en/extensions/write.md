@@ -127,7 +127,7 @@ To share it with everyone: [Publish an extension](/manual/extensions/publish/).
 
 | | Its function receives |
 |---|---|
-| `tensela.node(name, category, inputs, output, function, help, icon=)` | the inputs by name, and `name` |
+| `tensela.node(name, category, inputs, output, function, help, icon=, synonyms=)` | the inputs by name, and `name`; `synonyms`, other words that find it in the search |
 | `tensela.export(label, suffix, function, help)` | the path and the visible objects (name, Data, style) |
 | `tensela.action(label, function, help, icon=)` | the window |
 | `tensela.menu(where, label, function, help, icon=)` | the window, and the node (`where="node"`); `"canvas"`, `"view"` |

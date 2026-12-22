@@ -47,6 +47,10 @@ off, it stays off.
 
 - **Animation** comes with Tensela, off. Turned on, **Extensions → Animation** opens its panel: a slider from one value
   to another in a number of frames, the 3D view as it is seen at each one, as a GIF or PNG images.
+- **Knots and famous surfaces** comes with Tensela, off. Turned on, its four nodes give the shapes of mathematics
+  with a name of their own (knots, rings, the Möbius band, the catenoid, the gyroid) as common geometry, and
+  **Extensions → Knots** opens its three examples. Its manual is
+  [Knots and famous surfaces](/manual/extensions/knots/).
 - **AI connection** comes apart (on the Extensions page). An AI program of your choice looks at the open project and
   changes it. Tensela talks with it inside your computer; what that program does with what it reads depends on it.
   Each step is undone with Ctrl + Z, and Code nodes and files ask you first.

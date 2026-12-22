@@ -113,6 +113,14 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="1.1.5" date="2026-12-22">
+      <description>
+        <p>A new extension that comes with Tensela, off at first: Knots and famous surfaces. Knots and crossed rings, as
+          curves or as ribbons; nine famous surfaces, from the Möbius band to the catenoid that bends into a helicoid;
+          and the gyroid and its kin, as a closed sheet inside a box or a body, ready to print. With three examples: a
+          sculpture, a roof in panels and a lattice wall.</p>
+      </description>
+    </release>
     <release version="1.1.4" date="2026-12-20">
       <description>
         <p>To IFC, a roof goes as a roof, each truss inside it as an assembly of its own, and each piece says what it

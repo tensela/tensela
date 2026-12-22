@@ -1,0 +1,25 @@
+{
+  "tensela": 1,
+  "description": "A lattice wall of gyroid, 5 by 0.30 by 2.70 m, standing on its floor: a sheet of 4 cm that repeats every cell. Move cell for a finer or bolder lattice, and level for wider openings on one side and narrower on the other.",
+  "nodes": {
+    "cell": {"type": "Number", "value": 0.3},
+    "level": {"type": "Number"},
+    "wall": {"type": "Minimal lattice", "extension": "knots", "size": [5.0, 0.3, 2.7], "cell": {"node": "cell"}, "thickness": 0.03, "level": {"node": "level"}},
+    "floor": {"type": "Box", "width": 8.0, "depth": 4.0, "height": 0.04, "centre": [0.0, 0.0, -0.02]}
+  },
+  "export": ["wall", "floor"],
+  "controls": [
+    {"value": "cell.value", "min": 0.25, "max": 0.6, "step": 0.05, "unit": "m", "label": "cell"},
+    {"value": "level.value", "min": -0.8, "max": 0.8, "step": 0.05, "label": "level"}
+  ],
+  "view": {
+    "wall": {"color": "#ece6da"},
+    "floor": {"color": "#cfc8bb"}
+  },
+  "positions": {
+    "cell": [0, 0],
+    "level": [0, 160],
+    "wall": [300, 0],
+    "floor": [300, 400]
+  }
+}
