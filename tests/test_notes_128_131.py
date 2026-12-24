@@ -33,6 +33,72 @@ def test_a_long_tooltip_comes_in_short_lines():
     assert wrapped(path) == path                                            # a long word stays whole
 
 
+OPEN_FIELD = r"""
+import os, sys
+from PySide6.QtCore import QEvent, QPointF, Qt, QTimer
+from PySide6.QtGui import QHelpEvent, QMouseEvent
+from PySide6.QtWidgets import QApplication, QGraphicsProxyWidget, QToolTip
+app = QApplication([]); app.setOrganizationName("Tensela"); app.setApplicationName("Tensela")
+from tensela.ui import window
+w = window.Window(); w._continue_without_saving = lambda: True; w.resize(1200, 800); w.show()
+
+def help_at(view, scene_point):
+    QToolTip.hideText()
+    for _ in range(5): app.processEvents()
+    here = view.mapFromScene(scene_point)
+    port = view.viewport()
+    for step in (3, 0):                    # the pointer arrives: only then does the field know it is over it
+        where = QPointF(here) + QPointF(step, 0)
+        app.sendEvent(port, QMouseEvent(QEvent.Type.MouseMove, where, QPointF(port.mapToGlobal(where.toPoint())),
+                                        Qt.MouseButton.NoButton, Qt.MouseButton.NoButton,
+                                        Qt.KeyboardModifier.NoModifier))
+    app.sendEvent(port, QHelpEvent(QEvent.Type.ToolTip, here, port.mapToGlobal(here)))
+    return QToolTip.text() if QToolTip.isVisible() else ""
+
+def run():
+    w.open_(sys.argv[1]); w.wait_computation(); app.processEvents()
+    view = w.editor
+    box = next(i for i in view.scene().items() if getattr(getattr(i, "node", None), "name", None) == "b"
+               and i.toolTip())
+    middle = box.mapToScene(QPointF(box.width / 2, 8))
+    view.centerOn(middle)
+    card = help_at(view, middle)
+    assert card and max(map(len, card.split("\n"))) <= 50, card
+    view.open_field("b", "height"); app.processEvents()
+    field = next(i for i in view.scene().items() if isinstance(i, QGraphicsProxyWidget))
+    over = help_at(view, field.mapToScene(field.boundingRect().center()))
+    assert over == "", over
+    beside = help_at(view, middle)
+    assert beside and max(map(len, beside.split("\n"))) <= 50, beside
+    print("ok", flush=True); os._exit(0)
+
+def safely():
+    try:
+        run()
+    except Exception:
+        import traceback; traceback.print_exc(); os._exit(4)
+QTimer.singleShot(500, safely)
+QTimer.singleShot(60000, lambda: os._exit(3))
+app.exec()
+"""
+
+
+def test_while_a_value_is_typed_on_a_card_its_help_is_not_in_the_way(tmp_path):
+    """Over the open field, nothing (Qt showed the whole help of the card, in one line across the screen)."""
+    pytest.importorskip("PySide6")
+    from tensela.graph import Graph
+    from tensela.project_file import Project, save
+    g = Graph()
+    g.node("Box", "b")
+    save(Project(g, ["b"]), tmp_path / "p.tela")
+    (tmp_path / "field.py").write_text(OPEN_FIELD)
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path / "config"), "XDG_DATA_HOME": str(tmp_path / "share"),
+           "QT_QPA_PLATFORM": "offscreen"}
+    r = subprocess.run([sys.executable, "-W", "ignore", str(tmp_path / "field.py"), str(tmp_path / "p.tela")], env=env,
+                       capture_output=True, text=True, timeout=100)
+    assert r.returncode == 0 and "ok" in r.stdout, r.stdout[-2000:] + r.stderr[-3000:]
+
+
 def test_the_panel_sides_are_written_in_the_language_of_the_interface():
     pytest.importorskip("PySide6")
     from tensela.translations import es

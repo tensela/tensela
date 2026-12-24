@@ -1,0 +1,40 @@
+---
+title: "Un quiebrasol con una imagen"
+description: "Una imagen repartida entre 96 lamas: cada una lleva su franja."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![Un quiebrasol con una imagen](/images/manual/recipes/louvre-with-an-image.png)
+
+Un quiebrasol de 12 × 6 m con 96 lamas. Cada lama lleva una franja de la imagen, y juntas la arman. Como va solo en los cantos, de frente se lee entera, y al caminar hacia un costado se apaga: se mezcla con el color de las lamas.
+
+**4 nodos** · [Descargar `louvre-with-an-image.tela`](/examples/recipes/louvre-with-an-image.tela) y [su imagen](/examples/recipes/louvre-with-an-image.png), los dos en la misma carpeta
+
+## Paso a paso
+
+<Steps>
+
+1. **Dónde va cada lama.** Añade una **Serie**: **cantidad** `96` y **paso** `0,125`. Son 96 lugares, uno cada 12,5 cm.
+
+2. **Los centros.** Añade un **Punto** y conecta la Serie a **x**. Escribe **z** `3`, la mitad del alto.
+
+3. **Las lamas.** Añade una **Caja**: **ancho** `0,05`, **fondo** `0,25`, **alto** `6`. Conecta el Punto a **centro**.
+
+4. **La imagen.** Añade una **Imagen sobre las caras** y conecta la Caja a **geometría**. En **archivo**, elige la imagen descargada o una foto tuya. En **Más ajustes**, pon **caras** en *solo el frente*.
+
+5. **El color de las lamas.** En el panel del nodo, elige el color que se verá en los costados.
+
+</Steps>
+
+## Ahora juega
+
+- Mira de frente y gira la vista hacia un costado: la imagen se apaga.
+- Pon **caras** en *todas*: ahora se lee completa también de costado.
+- Cambia el **ancho** de la lama. Más angosta deja pasar más luz; más ancha, la imagen se lee mejor.
+- Con **a lo ancho**, **hacia arriba** y **escala**, acomoda la foto hasta que lo importante quede donde quieres.
+- Prueba con una foto de mucho contraste y formas grandes: los detalles finos se pierden entre las lamas.
+
+## Descarga el proyecto
+
+Descarga [`louvre-with-an-image.tela`](/examples/recipes/louvre-with-an-image.tela) y [`louvre-with-an-image.png`](/examples/recipes/louvre-with-an-image.png) en la misma carpeta · Ábrelo en Tensela: **Archivo → Abrir**.

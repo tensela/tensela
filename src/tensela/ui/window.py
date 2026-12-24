@@ -56,6 +56,7 @@ from .tooltips import TipWrapper
 from .dialogs import DialogDxf, DialogImage, DialogPreferences
 from .editor import SETTING, Editor, editable
 from .node_panel import PanelNode
+from .saving import ask_where
 from . import navigation as navigation
 from .. import sun as sun_module
 from .viewer import HELP_TEXTS_STYLE_NAME, STYLE_NAMES, Viewer, amount, heaviness
@@ -323,6 +324,28 @@ class _ProjectTabs(QTabBar):
     def minimumSizeHint(self) -> QSize:
         hint = super().minimumSizeHint()
         return QSize(min(hint.width(), self.sizeHint().width(), 120), hint.height())
+
+
+#: The longest side of a template saved as an image, in pixels.
+TEMPLATE_PIXELS = 4096
+
+
+def draw_svg(text: str, path) -> None:
+    """An SVG written as an image, on white."""
+    from PySide6.QtCore import QByteArray
+    from PySide6.QtGui import QImage, QPainter
+    from PySide6.QtSvg import QSvgRenderer
+    drawing = QSvgRenderer(QByteArray(text.encode("utf-8")))
+    size = drawing.viewBoxF().size()
+    size.scale(TEMPLATE_PIXELS, TEMPLATE_PIXELS, Qt.AspectRatioMode.KeepAspectRatio)
+    image = QImage(max(1, round(size.width())), max(1, round(size.height())), QImage.Format.Format_RGB32)
+    image.fill(Qt.GlobalColor.white)
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    drawing.render(painter)
+    painter.end()
+    if not image.save(str(path)):
+        raise OSError(tr('“{path}” could not be written.').format(path=path))
 
 
 class Window(QMainWindow):
@@ -675,7 +698,14 @@ class Window(QMainWindow):
     def event(self, event) -> bool:
         if event.type() in (QEvent.Type.LayoutRequest, QEvent.Type.Show):    # the panels moved: their tabs, again
             _titles_later(self)
+        if event.type() == QEvent.Type.WindowActivate:       # back from the drawing program: the image it saved
+            QTimer.singleShot(0, self._read_again)
         return super().event(event)
+
+    def _read_again(self) -> None:
+        """Computes again what reads a file saved outside since the last time (an image, a climate)."""
+        if self.__dict__.get("project") and self.project.graph.files_changed():
+            self.recompute()
 
     def _menus(self) -> None:
         file = self.menuBar().addMenu(tr('&File'))
@@ -726,6 +756,9 @@ class Window(QMainWindow):
         action(export, tr("C&utting file (DXF or SVG)…"), QKeySequence(), self._ask_cutting,
                'For a laser, a router, a plasma: the flat pieces in millimetres, cut in red and engraved in blue; one '
                'file per sheet')
+        action(export, tr("Template for the &art (SVG or PNG)…"), QKeySequence(), self._ask_template,
+               'The visible bodies opened flat, at their real size, to draw the art on them; the page, saved as an '
+               'image, goes to Image on faces, «on its flat net»')
         export.addSeparator()
         action(export, tr("&Blender (.blend)…"), QKeySequence("Ctrl+Shift+B"), self._ask_export_blend)
         action(export, tr("Inge&Trazo (.igz)…"), QKeySequence("Ctrl+Shift+I"), self._ask_export_igz)
@@ -1480,6 +1513,34 @@ class Window(QMainWindow):
         menu.addAction(action)
         return action
 
+    def put_images(self, yes: bool) -> None:
+        """The images on the faces in the view: for this project (saved with it), and for the new ones."""
+        QSettings().setValue("view/images", bool(yes))
+        if self.project is not None and self.project.look.get("images", True) != bool(yes):
+            self.project.look["images"] = bool(yes)
+            self._modified_look()
+        self._show_images(yes)
+
+    def _show_images(self, yes: bool) -> None:
+        if self.viewer.images != bool(yes):
+            self.viewer.put_images(yes)
+        for action in getattr(self, "_actions_images", []):
+            try:
+                action.setChecked(bool(yes))
+            except RuntimeError:                     # a context menu already closed
+                pass
+
+    def _add_images_action(self, menu) -> QAction:
+        """The switch of the images on the faces, under the shadows."""
+        action = QAction(tr('Images'), menu, checkable=True, checked=self.viewer.images)
+        action.setStatusTip(tr('The images laid on the faces (Studio and Model). Off, the view is lighter; to '
+                               'Blender and to OBJ they go all the same'))
+        action.setToolTip(action.statusTip())
+        action.triggered.connect(self.put_images)
+        menu.addAction(action)
+        self.__dict__.setdefault("_actions_images", []).append(action)
+        return action
+
     def _recover_layout(self) -> None:
         """The panels where they were left last time (if the layout is of this version)."""
         settings = QSettings()
@@ -1620,6 +1681,7 @@ class Window(QMainWindow):
         self._menu_matcap(menu)
         self._action_outlines = self._add_outlines_action(menu)
         self._add_sun_shadows_action(menu)
+        self._add_images_action(menu)
         saved_outlines = QSettings().value("view/outlines", True, type=bool)
         self._show_outlines(self.project.look.get("outlines", saved_outlines) if self.project is not None
                             else saved_outlines)
@@ -1771,9 +1833,11 @@ class Window(QMainWindow):
         look.setdefault("style", QSettings().value("view/style", "solid"))
         look.setdefault("outlines", QSettings().value("view/outlines", True, type=bool))
         look.setdefault("sun_shadows", QSettings().value("view/sun_shadows", False, type=bool))
+        look.setdefault("images", QSettings().value("view/images", True, type=bool))
         self._show_style(look["style"])
         self._show_outlines(look["outlines"])
         self._show_sun_shadows(look["sun_shadows"])
+        self._show_images(look["images"])
         self.recompute()
         if d.get("camera") is not None:
             self.viewer.view.camera_position = d["camera"]
@@ -2435,9 +2499,11 @@ class Window(QMainWindow):
         filepath, _ = QFileDialog.getSaveFileName(self, tr('Export to OBJ'), suggested, tr("Wavefront OBJ (*.obj)"))
         if not filepath:
             return
+        style = {name: s.get("color") for name, _, s in self.project.visible_objects(computed_only=True)}
+        colors = [style.get(name) for name in self.project.export]
         try:
-            self._aside(tr('Saving the OBJ…'), lambda: export_obj(filepath, *values))
-        except ShapeError as error:
+            self._aside(tr('Saving the OBJ…'), lambda: export_obj(filepath, *values, colors=colors))
+        except (ShapeError, OSError) as error:
             QMessageBox.warning(self, tr('Could not export'), str(error))
             return
         self.statusBar().showMessage(tr('Exported: {path}').format(path=filepath))
@@ -2518,20 +2584,14 @@ class Window(QMainWindow):
                 'Nothing visible is lying flat on the ground, ready to cut: lay the pieces flat with Lay flat and '
                 'turn on its eye.'))
             return
-        # The format of the last time, both in the name and in the list below, so they agree.
+        # The format of the last time comes first.
         filters = {".svg": tr("SVG for a laser (*.svg)"), ".dxf": tr("DXF for a laser or a router (*.dxf)")}
         last = QSettings().value("export/cutting_format", ".svg")
         last = last if last in filters else ".svg"
-        suggested = str(self.filepath.with_suffix(last)) if self.filepath else "pieces" + last
-        filepath, chosen = QFileDialog.getSaveFileName(
-            self, tr('Export a cutting file'), suggested, ";;".join(filters.values()), filters[last])
+        suggested = str(self.filepath.with_suffix("")) if self.filepath else "pieces"
+        filepath = ask_where(self, tr('Export a cutting file'), suggested, list(filters.values()), filters[last])
         if not filepath:
             return
-        picked = ".dxf" if "dxf" in chosen.lower() else ".svg"
-        if not filepath.lower().endswith((".svg", ".dxf")):
-            filepath += picked
-        elif filepath.lower().endswith(last) and picked != last:
-            filepath = filepath[:-4] + picked             # the list changed and the name, as suggested: the list wins
         QSettings().setValue("export/cutting_format", filepath[-4:].lower())
         try:
             chosen = {n: p.view.get(n, {}).get("operation") for n in names if p.view.get(n, {}).get("operation")}
@@ -2547,6 +2607,30 @@ class Window(QMainWindow):
         if left_out:
             said += "  ·  " + tr('Left out (not lying flat, the model in 3D): {nodes}.').format(nodes=", ".join(left_out))
         self.statusBar().showMessage(said)
+
+    def _ask_template(self) -> None:
+        """The flat net of what is visible, to draw the art on it: an SVG in millimetres, or an image."""
+        from ..connectors.art_template import export_template
+        p = self.project
+        if not p or not p.export:
+            self.statusBar().showMessage(tr('Nothing to export: turn on “Show in 3D” on a node.'))
+            return
+        values = self._export_values(p.export)
+        if values is None:
+            return
+        filters = [tr("SVG to draw on, at its real size (*.svg)"), tr("Image (*.png)")]
+        suggested = f"{self.filepath.with_suffix('')} {tr('template')}" if self.filepath else tr('template')
+        filepath = ask_where(self, tr('Export the template for the art'), suggested, filters)
+        if not filepath:
+            return
+        try:
+            written = export_template(filepath, list(zip(p.export, values)), draw=draw_svg)
+        except (ShapeError, OSError) as error:
+            QMessageBox.warning(self, tr('Could not export'), str(error))
+            return
+        self.statusBar().showMessage(tr('Exported: {path}').format(path=", ".join(str(f) for f in written))
+                                     + "  ·  " + tr('Draw on it, save the whole page as an image, and load it in Image '
+                                                    'on faces, «on its flat net».'))
 
     def _offer_restart(self) -> None:
         """The new language asks for reopening: it is said clearly, in both languages, and doing it now is offered."""
@@ -4339,6 +4423,7 @@ class Window(QMainWindow):
         """Computes all the nodes, shows in 3D those that are seen and marks those that fail."""
         g = self.project.graph
         g.folder = self.filepath.parent if self.filepath else None   # where the images it reads are
+        g.files_changed()                              # (noted now, to know later if one is saved again)
         before = {n.name: n.evaluations for n in g.nodes.values()}
         wanted = self._wanted(g)
         self._closure = None if wanted is None else _feeding(g, wanted)
@@ -4974,6 +5059,7 @@ class Window(QMainWindow):
         self._menu_matcap(style_names)
         self._add_outlines_action(style_names)
         self._add_sun_shadows_action(style_names)
+        self._add_images_action(style_names)
         views = menu.addMenu(tr('Look from'))
         for text, view, opposite in (('Front (south)', "front", False), ('Back (north)', "front", True),
                                       ('Right (east)', "right", False), ('Left (west)', "right", True),
@@ -5042,12 +5128,10 @@ class Window(QMainWindow):
             self.statusBar().showMessage(tr('There are no nodes to export.'))
             return
         base = self.filepath.with_suffix("") if self.filepath else Path.cwd() / tr('nodes')
-        filepath, filter_ = QFileDialog.getSaveFileName(self, tr('Export the nodes'), f"{base} {tr('nodes')}.png",
-                                                   tr('PNG image, high resolution (*.png);;Vector SVG (*.svg)'))
+        filepath = ask_where(self, tr('Export the nodes'), f"{base} {tr('nodes')}",
+                             tr('PNG image, high resolution (*.png);;Vector SVG (*.svg)').split(";;"))
         if not filepath:
             return
-        if not filepath.lower().endswith((".png", ".svg")):
-            filepath += ".svg" if "svg" in filter_.lower() else ".png"
         try:
             width, height = self.editor.export(filepath)
         except OSError as error:

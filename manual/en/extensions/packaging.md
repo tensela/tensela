@@ -64,7 +64,9 @@ One SVG for each Carton shown, at real size, in millimetres. From the bottom up,
 - **Cut**, red;
 - **Measures**: the box inside and outside, the blank, and the board it uses in m², for the quote.
 
-It opens in any vector drawing program.
+It opens in any vector drawing program. To see the art on the box, save the whole page as an image and load it in
+**Image on faces**, with **share** on *on its flat net*: it folds with the box as you move the **moment** (from
+Tensela 1.1.6 and Packaging 0.1.1).
 
 ## Tips
 

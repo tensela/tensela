@@ -65,7 +65,9 @@ Un SVG por cada Caja de cartón a la vista, en tamaño real, en milímetros. De 
 - **Corte**, rojo;
 - **Medidas**: la caja por dentro y por fuera, el troquel, y el cartón que usa en m², para el presupuesto.
 
-Se abre en cualquier programa de dibujo vectorial.
+Se abre en cualquier programa de dibujo vectorial. Para ver el arte puesto en la caja, guarda la página entera como
+imagen y cárgala en **Imagen sobre las caras**, con **reparto** en *sobre su red plana*: se pliega con la caja al mover
+el **instante** (desde Tensela 1.1.6 y Packaging 0.1.1).
 
 ## Trucos
 

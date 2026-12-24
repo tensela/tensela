@@ -20,6 +20,7 @@ import numpy as np
 from . import geometry as geo
 from . import functions as fun, meshes as meshes, measures as measures
 from . import images
+from . import pictures
 from . import printing
 from . import fabrication as fab
 from . import bevel as bevel_module
@@ -88,6 +89,9 @@ class Input:
     # Names offered in a list, though any other can be written (the installed fonts of a Text): a function that
     # gives them, asked when the list opens.
     suggest: Callable[[], list] | None = None
+    # The range of its slider in «Values» (from, to, step, unit), when the usual one (from 0 to twice the value) does
+    # not serve: something that also moves to the left, a size that cannot be 0.
+    slider: tuple[float, float, float, str] | None = None
 
 
 def options_of(node, input_: Input) -> list[str]:
@@ -1684,6 +1688,43 @@ _register(NodeType(
     'Takes the geometry to other places, turning it to their direction and their normal: a module on each point of '
     'a surface, a piece along a curve. It keeps shape and size.',
     ("Orient", "Orientar", "Orient Direction", "Plane to plane", "Align", "Alinear", "Ubicar"),
+))
+
+_register(NodeType(
+    'Image on faces', 'Transform',
+    (Input('geometry', help='what carries the image: a surface, a mesh, a body or some panels'),
+     Input('file', single=True, file="image",
+           help='the image (PNG, JPG…): a photo, a print, the art of a stand. Kept relative to the project'),
+     Input('share', 'over everything', single=True, options=pictures.SHARES,
+           help='one image over everything (each piece takes its part), the whole image on each piece, repeated at its '
+                'real size like a material, or drawn on the piece opened flat (File → Export → Template for the art)'),
+     Input('plane', 'automatic', single=True, options=pictures.PLANES,
+           visible_if=lambda e: e.get('share') != 'on its flat net',
+           help='from where it is laid; automatic: on the flattest side. Along the surface: it follows its curve'),
+     Input('fit', 'cover', single=True, options=pictures.FITS, visible_if=lambda e: e.get('share') != 'repeated',
+           help='cover: without deforming, what is left over is cut off; whole image: with a margin'),
+     Input('scale', 1.0, visible_if=lambda e: e.get('share') != 'repeated', slider=(0.1, 3.0, 0.05, ""),
+           help='bigger (2: double) or smaller, about its centre. One number, or one for each piece'),
+     Input('width', 1.0, visible_if=lambda e: e.get('share') == 'repeated', slider=(0.05, 5.0, 0.05, "m"),
+           help='how many metres the image measures across, really: a photo of four bricks of 25 cm, 1'),
+     Input('across', 0.0, slider=(-5.0, 5.0, 0.05, "m"),
+           help='metres it moves to the right (negative: to the left). One number, or one for each piece'),
+     Input('up', 0.0, slider=(-5.0, 5.0, 0.05, "m"),
+           help='metres it moves up (negative: down). One number, or one for each piece'),
+     Input('turn', 0.0, slider=(-180.0, 180.0, 1.0, "°"),
+           help='degrees it turns, anticlockwise. One number, or one for each piece'),
+     Input('mirror', 'no', single=True, options=pictures.MIRRORS, advanced=True,
+           help='turned over, as in a mirror'),
+     Input('faces', 'all faces', single=True, options=pictures.FACES, advanced=True,
+           visible_if=lambda e: e.get('share') != 'on its flat net',
+           help='which faces take the image; the others keep the colour of the piece')),
+    'geometry',
+    lambda geometry, file, share, plane, fit, scale, width, across, up, turn, mirror, faces, name: pictures.lay(
+        geometry, file, share, plane, fit, width, scale, across, up, turn, mirror, faces, name),
+    'Puts an image on the faces, without changing the form: a photo shared out among the panels of a façade, a print '
+    'on each panel, the art of a stand. Seen in Studio and Model, with «Images» on in the style button.',
+    ("Texture", "Textura", "Image", "Imagen", "Photo", "Foto", "Picture", "Print", "Impresión", "Serigrafía",
+     "Screen print", "Decal", "Gigantografía", "Material", "Mural"),
 ))
 
 _register(NodeType(

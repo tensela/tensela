@@ -14,10 +14,33 @@ What is exported is what is shown: the nodes with their **eye** on.
 | **OBJ** | 3D for any program: renderers, BIM, other modellers | Ctrl + E |
 | **3D print (STL)**, **3D print (3MF)** | the printer's slicer, in millimetres; it checks each piece first | |
 | **Cutting file (DXF or SVG)** | the laser or the router: one file per sheet, each operation on its own layer and colour (below) | |
+| **Template for the art (SVG or PNG)** | the body opened flat at its real size, to draw on it (below) | |
 | **Blender (.blend)** | a Blender scene | Ctrl + Shift + B |
 | **IngeTrazo (.igz)** | an IngeTrazo model | Ctrl + Shift + I |
 
 **File → Open in** sends the model straight to Blender (Ctrl + B) or IngeTrazo (Ctrl + I), if they are installed.
+
+## The image of the faces
+
+**What for.** To render in another program what you made with **Image on faces**, without placing anything again.
+
+**How.** File → Export → **Blender (.blend)** or **OBJ**. The image always goes, even with **Images** off in the view.
+
+**What it does.**
+
+| File | How the image goes |
+|---|---|
+| **Blender (.blend)** | kept inside the file: it is a single file, and it opens showing the image |
+| **OBJ** | in two files beside it: the materials (`.mtl`) and a copy of each image, with the name of the OBJ in front |
+
+The original image goes, with all its detail. The faces without image have the colour of the piece. DXF, IFC, 3D
+printing and the cutting file carry only the form.
+
+**Tips.**
+
+- **Send the files of the OBJ together**: without the `.mtl` or the image, only the form arrives.
+- **Truer colours in Blender:** in the render properties, Color Management → View → **Standard**.
+- In some programs the plain colours of an OBJ look lighter. In the `.blend` they are the same.
 
 ## IFC: to the programs of building models
 
@@ -71,6 +94,32 @@ with IfcOpenShell and check it against the standard.
 - What arrives is the shape of each element with its class: in the other program a slab is a slab you can select,
   measure, schedule and give a material, but not one whose thickness is edited there (as with the other parametric
   design tools). The change is made in Tensela, and the IFC exported again.
+
+## The template for the art
+
+**What for.** To design what is printed on a piece that is put together: a fair counter, a box, a display. You draw it
+flat and see it in place before sending it to print.
+
+**How.**
+
+1. Leave the body in view (a box, a prism, a counter) and choose File → Export → **Template for the art**.
+2. Open the SVG in your drawing program and draw on the **Art** layer.
+3. Turn the other layers off and save **the whole page** as PNG or JPG, without cropping it.
+4. In Tensela, connect the body to **Image on faces**, choose that image and set **share** to *on its flat net*.
+
+**What it does.** A page in millimetres, at its real size, with each thing on its layer: **Art** (empty), **Names of the
+faces**, **Folds** and **Cut**. The name of each face is turned the way it reads once the piece is put together: so you
+know which way is up. As a **PNG**, it gives an image with the template drawn.
+
+**Tips.**
+
+- **To try it before drawing**, export the PNG and load it as it is: each face shows its name.
+- **Every time you save the image** from the drawing program, go back to the window of Tensela: it reads it again on its own.
+- **Make the template once the measures are decided.** If they change, the net changes and the art no longer fits.
+- **Several equal pieces** share one template. The different ones in the same list come together on one page.
+- With a **Carton** of the Packaging extension its **Dieline for the printer** works too: it is the same page.
+- An image of 3000 to 4000 pixels on its long side is enough to see it and render it.
+- The body has to be closed, with flat faces. For a curved surface, use *along the surface*.
 
 ## The cutting file
 

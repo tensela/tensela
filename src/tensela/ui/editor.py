@@ -15,21 +15,23 @@ import unicodedata
 import numpy as np
 
 import shiboken6
-from PySide6.QtCore import QEvent, QLineF, QObject, QPoint, QPointF, QRectF, QSettings, Qt, QTimer, Signal
-from PySide6.QtGui import (QBrush, QColor, QCursor, QFont, QFontMetricsF, QIcon, QKeySequence, QPainter, QPainterPath,
-                           QPen, QPixmap)
+from PySide6.QtCore import QEvent, QLineF, QObject, QPoint, QPointF, QRectF, QSettings, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import (QBrush, QColor, QCursor, QFont, QFontMetricsF, QGuiApplication, QIcon, QKeySequence, QPainter,
+                           QPainterPath, QPen, QPixmap)
 from PySide6.QtWidgets import (
     QGraphicsColorizeEffect, QGraphicsEllipseItem, QGraphicsItem, QGraphicsPathItem, QGraphicsScene, QGraphicsSimpleTextItem,
-    QCompleter, QFrame, QGraphicsProxyWidget, QGraphicsView, QLineEdit, QListWidget, QListWidgetItem, QMenu, QVBoxLayout,
+    QCompleter, QFrame, QGraphicsProxyWidget, QGraphicsView, QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem, QMenu,
+    QStyledItemDelegate, QToolButton, QVBoxLayout,
 )
 
+from .. import node_map
 from ..data import Data, ShapeError
 from ..graph import Graph, Node, drawable
 from ..nodes import (OLD, CATALOG, ESSENTIALS, PROGRAM_NAMES, NodeType, suggestions, visible_input,
                      automatic_level)
 from ..values import MAGNITUDE_NODE, is_length, label_input, lines_of, text_of, text_value
 from . import annotations as annotations, icons as icons, theme as theme
-from .widgets import complete_inline, offered_first
+from .widgets import Segmented, complete_inline, offered_first
 from .tooltips import brief
 from ..language import in_spanish, tr
 
@@ -779,10 +781,28 @@ def synonym_shown(kind: NodeType, by: str | None, text: str = "") -> str | None:
     return by
 
 
+class _Counts(QStyledItemDelegate):
+    """The sections of the finder, each with how many nodes it has, at the right."""
+
+    def paint(self, painter, option, index) -> None:
+        super().paint(painter, option, index)
+        painter.save()
+        painter.setPen(SMOOTH_TEXT)
+        painter.drawText(option.rect.adjusted(0, 0, -10, 0), Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+                         str(index.data(Qt.ItemDataRole.UserRole + 1)))
+        painter.restore()
+
+
 class Finder(QFrame):
-    """A small window to choose a node kind by writing part of its name."""
+    """A small window to choose a node kind: writing part of its name, or looking for it by section or in a list.
+
+    While nothing is written it is a map of the nodes: the sections at the left and, at the right, the nodes of the
+    chosen one; or all of them in a list, from A to Z. What is written is searched in all of them, in either view.
+    """
 
     chosen = Signal(object, object)  # NodeType and the synonym it was found with (or None)
+    SECTIONS, LIST = "sections", "list"
+    SETTING = "finder/view"
 
     def __init__(self, parent=None, own=None, library=None):
         super().__init__(parent, Qt.WindowType.Popup)
@@ -791,18 +811,58 @@ class Finder(QFrame):
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.field = QLineEdit()
         self.field.setPlaceholderText(tr('Find a node: box, grid, fin, attractor…'))
+        self.view = Segmented([(self.SECTIONS, "", "sections"), (self.LIST, "", "rows")],
+                              QSettings().value(self.SETTING, self.SECTIONS) or self.SECTIONS,
+                              help_texts={self.SECTIONS: 'By section', self.LIST: 'All in a list, from A to Z'})
+        self.sections = QListWidget()
+        self.sections.setObjectName("finder_sections")
+        self.sections.setItemDelegate(_Counts(self.sections))
+        self.sections.setFixedWidth(190)
         self.list_ = QListWidget()
-        self.list_.setMinimumSize(340, 300)
+        self.list_.setObjectName("finder_list")
+        self.list_.setMinimumWidth(310)
+        for widget in (self.sections, self.list_, *self.view.findChildren(QToolButton)):
+            widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)          # what is written always goes to the field
         layer = QVBoxLayout(self)
         layer.setContentsMargins(6, 6, 6, 6)
-        layer.addWidget(self.field)
-        layer.addWidget(self.list_)
+        top, below = QHBoxLayout(), QHBoxLayout()
+        top.addWidget(self.field, 1)
+        top.addWidget(self.view)
+        below.addWidget(self.sections)
+        below.addWidget(self.list_, 1)
+        layer.addLayout(top)
+        layer.addLayout(below, 1)
+        self.resize(530, 460)
+        self._fill_sections()
         self.field.textChanged.connect(self._filter)
         self.field.returnPressed.connect(self._accept)
+        self.view.change.connect(self._change_view)
+        self.sections.currentRowChanged.connect(lambda _: self._filter(self.field.text()))
         self.list_.itemActivated.connect(lambda _: self._accept())
         self.list_.itemClicked.connect(lambda item: self._accept(item))      # one click is enough
         self.field.installEventFilter(self)
         self._filter("")
+
+    def _fill_sections(self) -> None:
+        """The column at the left: the usual nodes, the groups and each category of the catalogue."""
+        self._parts = {node_map.MOST_USED: node_map.most_used()}
+        for category in node_map.categories():
+            self._parts[category] = node_map.parts(category)
+        groups = [('Project groups', list(self.own.values())), ('Library', list(self.library.values()))]
+        rest = [('Nodes', kinds) for _, kinds in self._parts.pop('Groups', [])]
+        self._parts['Groups'] = [(h, k) for h, k in groups if k] + rest
+        for name, parts in self._parts.items():
+            item = QListWidgetItem(tr(name))
+            item.setIcon(icons.icon("star", SELECTION.name(), 16) if name == node_map.MOST_USED
+                         else icons.icon("group", SMOOTH_TEXT.name(), 16) if name == 'Groups' else _icon_category(name))
+            item.setData(Qt.ItemDataRole.UserRole, name)
+            item.setData(Qt.ItemDataRole.UserRole + 1, sum(len(kinds) for _, kinds in parts))
+            self.sections.addItem(item)
+        self.sections.setCurrentRow(0)
+
+    def _change_view(self, view: str) -> None:
+        QSettings().setValue(self.SETTING, view)
+        self._filter(self.field.text())
 
     def _section(self, title: str) -> None:
         """A heading in the list (it is not chosen): «Project groups», «Nodes»."""
@@ -813,10 +873,42 @@ class Finder(QFrame):
         source.setBold(True)
         item.setFont(source)
         item.setForeground(SMOOTH_TEXT)
+        item.setTextAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignBottom)
+        item.setSizeHint(QSize(0, 22 if self.list_.count() == 0 else 32))     # air above, to tell the parts apart
+        self.list_.addItem(item)
+
+    def _put(self, kind: NodeType, by: str | None = None, shown: str | None = None) -> None:
+        # The category is said by the icon (and its colour); the synonym it was found with, in text.
+        item = QListWidgetItem(tr(kind.name) + (f"   — «{shown}»" if shown else ""))
+        item.setToolTip(f"{tr(kind.category)}. {brief(tr(kind.help))}")
+        item.setIcon(_icon_category(kind.category, kind.name))
+        item.setData(Qt.ItemDataRole.UserRole, (kind, by))
         self.list_.addItem(item)
 
     def _filter(self, text: str) -> None:
         self.list_.clear()
+        by_section = self.view.value() == self.SECTIONS
+        self.sections.setVisible(by_section and not text.strip())
+        if text.strip():
+            self._found(text)
+        elif by_section:
+            self._put_parts(self._parts[self.sections.currentItem().data(Qt.ItemDataRole.UserRole)])
+        else:
+            kinds = sorted(CATALOG.values(), key=lambda kind: _without_accents(tr(kind.name)))
+            usual = [kind for _, part in self._parts[node_map.MOST_USED] for kind in part]
+            self._put_parts([('Project groups', list(self.own.values())), ('Library', list(self.library.values())),
+                             (node_map.MOST_USED, usual), ('All, from A to Z', kinds)])
+        self._move(0, 1)
+
+    def _put_parts(self, parts) -> None:
+        for heading, kinds in parts:
+            if kinds and heading:
+                self._section(heading)
+            for kind in kinds:
+                self._put(kind)
+
+    def _found(self, text: str) -> None:
+        """What was written, searched in all the nodes."""
         t = _without_accents(text.strip())
         kinds = find_kinds(text, self.own, self.library)
         there_is_groups = any(x.name in self.own or x.name in self.library for x in kinds)
@@ -829,19 +921,21 @@ class Finder(QFrame):
                 self._section(current)
                 section = current
             # If it was found by a synonym, say which: «Box, louvre».
-            by = next((p for p in kind.synonyms if t and t in _without_accents(p)), None)
-            if t and t in _without_accents(kind.name):
+            by = next((p for p in kind.synonyms if t in _without_accents(p)), None)
+            if t in _without_accents(kind.name):
                 by = None
-            # The category is said by the icon (and its colour); the synonym it was found with, in text.
-            shown = synonym_shown(kind, by, t)
-            item = QListWidgetItem(tr(kind.name) + (f"   — «{shown}»" if shown else ""))
-            item.setToolTip(f"{tr(kind.category)}. {brief(tr(kind.help))}")
-            item.setIcon(_icon_category(kind.category, kind.name))
-            item.setData(Qt.ItemDataRole.UserRole, (kind, by))
-            self.list_.addItem(item)
-        self._move(0, 1)
+            self._put(kind, by, synonym_shown(kind, by, t))
 
     def eventFilter(self, object_, event) -> bool:
+        # With nothing written, ← and → go from one section to another.
+        if event.type() == QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right) and \
+                self.view.value() == self.SECTIONS and not self.field.text():
+            row = self.sections.currentRow() + (1 if event.key() == Qt.Key.Key_Right else -1)
+            self.sections.setCurrentRow(max(0, min(self.sections.count() - 1, row)))
+            return True
+        return self._arrows(object_, event)
+
+    def _arrows(self, object_, event) -> bool:
         # The arrows move the list's selection without leaving the text field.
         if event.type() == QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_Down, Qt.Key.Key_Up):
             step = 1 if event.key() == Qt.Key.Key_Down else -1
@@ -869,7 +963,10 @@ class Finder(QFrame):
     def open_in(self, global_point) -> None:
         self.field.clear()
         self._filter("")
-        self.move(global_point)
+        screen = QGuiApplication.screenAt(global_point) or QGuiApplication.primaryScreen()
+        room = screen.availableGeometry()                          # whole, also next to an edge of the screen
+        self.move(max(room.left(), min(global_point.x(), room.right() - self.width())),
+                  max(room.top(), min(global_point.y(), room.bottom() - self.height())))
         self.show()
         self.field.setFocus()
 
@@ -910,7 +1007,7 @@ class NodesFinder(QFrame):
                 self.list_.addItem(item)
         self._move(0, 1)
 
-    eventFilter = Finder.eventFilter
+    eventFilter = Finder._arrows
 
     def _move(self, row: int, step: int) -> None:
         """To the row `row`, skipping the headings (in the direction `step`)."""

@@ -111,7 +111,42 @@ def carton(style, length, width, height, measured, thickness, what, moment, copi
     else:
         result = _flat(blank, what, copies, bleed, safe_area, name)
     result.packaging = _for_the_printer(blank, style, thickness, bleed, safe_area)
+    if what in ("dieline", "folded"):
+        result.net = _net(blank, result, what, copies, result.packaging)
     return result
+
+
+def _net(blank, result: Data, what: str, copies: int, info: dict):
+    """Where each corner of each face lies on the page of the dieline for the printer: the art drawn there goes with
+    its panel as the box folds (Image on faces, «on its flat net»). None with a Tensela older than 1.1.6."""
+    try:
+        from tensela.nets import Net
+    except ImportError:
+        return None
+    from .export import page
+    corners, bare = [], []
+    if what == "dieline":                      # each copy with the same art
+        corners = [p.outline for _ in range(copies) for p in blank.panels]
+    else:
+        for p in blank.panels:                 # as `folded` gives its faces: the printed side, the back, the edges
+            ring, after = p.outline, np.roll(p.outline, -1, axis=0)
+            corners += [ring[::-1], ring] + [np.array([a, b, b, a]) for a, b in zip(ring, after)]
+            bare += [False] + [True] * (1 + len(ring))
+    # The name of each face as it reads on the closed box, with its front towards whoever looks. (`folded` turns the
+    # box over about y: what goes up in the blank's frame is −z.)
+    closed = folding.moves(blank, 1.0)
+    turned = {p.face: closed[p.name][:3, :3] for p in blank.panels if p.face}
+    names = []
+    for face, outline in info["faces"]:
+        up = np.array([0.0, 0.0, -1.0])
+        if abs(turned[face][2, 2]) > 0.7:                      # the lid and the bottom: away from the front
+            up = -turned["front"][:, 2]
+        way = up @ turned[face]
+        turn = float(np.degrees(np.arctan2(way[1], way[0]))) - 90.0
+        across, high = np.ptp(outline, axis=0) if abs(way[1]) > abs(way[0]) else np.ptp(outline, axis=0)[::-1]
+        names.append((0, (face, 0), (outline.min(axis=0) + outline.max(axis=0)) / 2, turn,
+                      float(min(0.18 * high, 0.09 * across))))
+    return Net(np.vstack(corners), page(info), np.array(bare) if bare else None, info["cut"], info["creases"], names)
 
 
 def _flat(blank, what: str, copies: int, bleed: float, safe_area: float, name) -> Data:

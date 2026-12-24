@@ -36,7 +36,7 @@ from pathlib import Path
 from .data import ShapeError
 from .graph import NodeError, Graph, Node
 from .language import tr
-from .nodes import node_kind
+from .nodes import node_kind, visible_input
 from .values import read_value, unit_of
 
 VERSION = 1
@@ -548,6 +548,10 @@ def control_for(graph: Graph, node: str, input_: str) -> Control:
     list_ = numbers_items(v)
     if list_ is not None:
         v = max(list_, key=abs)
+    own = next((e.slider for e in n.kind.inputs if e.name == input_), None)
+    if own is not None:      # the input says its own range (wider if the value goes past it)
+        low, high, step, unit = own
+        return Control(node, input_, min(low, 2 * float(v)), max(high, 2 * float(v)), step, unit)
     unit = unit_of(input_)
     if unit == "°":  # a rotation: from −180° to 180°, degree by degree
         return Control(node, input_, -180, 180, 1, unit)
@@ -577,7 +581,7 @@ def automatic_controls(graph: Graph) -> list[Control]:
     for node in graph.nodes.values():
         for input_ in node.kind.inputs:
             v = node.inputs[input_.name]
-            if not slidable(v):
+            if not slidable(v) or not visible_input(node, input_):       # (nor what the node is not using now)
                 continue
             controls.append(control_for(graph, node.name, input_.name))
     return controls

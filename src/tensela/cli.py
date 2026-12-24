@@ -106,7 +106,8 @@ def main(argv: list[str] | None = None) -> int:
         with_shape = [n for n in export if graph.value(n).kind is not None and
                      (graph.value(n).kind.faces is not None or graph.value(n).kind.curve)] if wants_obj else []
         if with_shape:
-            export_obj(output, *(graph.value(n) for n in with_shape),
+            color = {name: style.get("color") for name, _, style in project.visible_objects()}
+            export_obj(output, *(graph.value(n) for n in with_shape), colors=[color.get(n) for n in with_shape],
                          unit=args.unit, by_element=args.by_element)
             print("\n" + tr("Written: {path} ({nodes}; in {unit})").format(
                 path=output, nodes=", ".join(with_shape), unit=args.unit))

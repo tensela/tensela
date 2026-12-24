@@ -1,6 +1,6 @@
 id = "packaging"
 name = "Packaging"
-version = "0.1.0"
+version = "0.1.1"
 author = "Tensela"
 description = "The boxes a printer or an online shop asks for, by their code: from the measures of what has to go in, the die-cut blank ready for the cutting file, the box folding in 3D and the dieline for the printer."
 tensela = "1.0"

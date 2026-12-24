@@ -8,6 +8,7 @@ frame, save_image). If VTK gave problems, this file is changed and nothing else.
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +23,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from ..language import comma, tr
 from ..data import Data, ShapeError
+from ..pictures import BARE, places
 from .drawing import Drafter
 from .drawing import BarDrawing, StripNodes
 from .navigation import Browser
@@ -239,9 +241,9 @@ def _arrows(data: Data) -> pv.PolyData | None:
 def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY, opacity: float = 1.0,
             edges: bool | None = None, order: int = 0, style_name_view: str = "solid",
             paper: str = "#ffffff", ink: str = "#20222a", colour_by: tuple | None = None, analyse: str | None = None,
-            outlines: bool = True):
+            outlines: bool = True, images: bool = True):
     """Adds the geometry `name` to the scene and returns its actor. `outlines`: in Studio and Model, the thin lines
-    at the edges (View → Outlines).
+    at the edges (View → Outlines). `images`: in Studio and Model, the images that the node Image on faces lays.
 
     Without explicit `edges`, the outline of the rectangles is drawn when there are many (a grid of panels): so the grid
     reads. `order` brings each object forward a little so that two surfaces on the same plane do not fight.
@@ -271,6 +273,10 @@ def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY
             table = colours_table(gradient)
             table.scalar_range = range_                  # the table rules over clim: if not, it would go from 0 to 1
             paint = dict(scalars="value", cmap=table, clim=range_, show_scalar_bar=False)
+    pictured = (images and not paint and style_name_view in ("solid", "model") and mesh.n_cells
+                and getattr(data, "picture", None) is not None and analyse not in ("gaussian", "mean", "zebra"))
+    if pictured and not data.picture.corners:            # (before the normals: they are copied with them)
+        mesh.active_texture_coordinates = places(data)
     if data.kind.curve:
         style_name = dict(line_width=3, render_lines_as_tubes=False)
     elif data.kind.faces is None:  # puntos: esferitas
@@ -308,6 +314,16 @@ def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY
             if one_sided(data):        # a Möbius strip: no back to tell apart, lit the same
                 style_name = {k: v for k, v in style_name.items() if k not in ("pbr", "metallic", "roughness")}
                 style_name.update(ambient=0.3, diffuse=0.75, specular=0.08)
+            texture = _texture_image(data.picture, color) if pictured else None
+            if texture is not None:
+                # A matte material with both sides alike: the image is seen with its own colours (the physical one
+                # of Studio takes it darker), and from behind too, as on a printed cloth.
+                style_name = {k: v for k, v in style_name.items() if k not in ("pbr", "metallic", "roughness")}
+                # Measured: a face to the south, at 94 % of the brightness of the image; the top, at 107 %.
+                ambient, diffuse = (0.55, 0.42) if style_name_view == "model" else (0.5, 0.36)
+                style_name.update(ambient=ambient, diffuse=diffuse, specular=0.0, texture=texture)
+                whole_colour = color
+                color = "#ffffff"
         if style_name_view == "matcap" and mesh.n_cells:
             mesh = _for_matcap(mesh, smooth_curve, one_sided(data))
             style_name.update(smooth_shading=False, texture=_texture_matcap(MATCAP["name"]), ambient=0.0, diffuse=1.0,
@@ -324,9 +340,19 @@ def draw(plotter: pv.Plotter, name: str, data: Data, color: str = COLOR_GEOMETRY
         style_name.update(smooth_shading=True, ambient=0.35, diffuse=0.7, specular=0.0)
     if not paint:
         paint = dict(color=color)
+    whole = mesh                                       # (the outlines are drawn from it, with its faces joined)
+    pictured = pictured and "texture" in style_name
+    if pictured and data.picture.corners:              # each face takes the image its own way
+        mesh, with_normals = _by_corners(mesh, places(data)), "Normals" in mesh.point_data
+        style_name["smooth_shading"] = False
     actor = plotter.add_mesh(mesh, opacity=opacity, name=name, reset_camera=False, **paint, **style_name)
-    if "texture" in style_name and not analysis:
+    if "texture" in style_name and style_name_view == "matcap" and not analysis:
         _use_matcap(actor)
+    if pictured and data.picture.corners and with_normals:
+        actor.prop.interpolation = "phong"
+    if pictured and data.picture.bare and data.picture.repeat:
+        _leave_bare(actor, whole_colour)
+    mesh = whole
     if analysis and analyse == "zebra":
         _use_zebra(actor)
     elif analysis or (data.kind.grid is not None and style_name.get("smooth_shading") is False
@@ -449,6 +475,74 @@ def _texture_matcap(name: str) -> pv.Texture:
         except Exception:                          # noqa: BLE001 (a file that is not an image: plaster)
             _TEXTURES_MATCAP[key] = _texture_matcap("plaster")
     return _TEXTURES_MATCAP[key]
+
+
+#: The longest side of an image in the view (the exports take the whole file).
+IMAGE_SIDE = 4096
+_TEXTURES_IMAGE: OrderedDict = OrderedDict()
+
+
+def _texture_image(picture, color) -> pv.Texture | None:
+    """The texture of an image on the faces, over the colour of the piece (seen where the image is transparent and in
+    its margin). None if the file is gone: the piece is drawn with its colour."""
+    from PIL import Image, ImageOps
+    path = Path(picture.file)
+    base = tuple(pv.Color(color).int_rgb)
+    try:
+        wrap = "repeat" if picture.repeat else "margin" if picture.margin or picture.bare else "edge"
+        key = (picture.file, path.stat().st_mtime_ns, base, wrap)
+        if key in _TEXTURES_IMAGE:
+            _TEXTURES_IMAGE.move_to_end(key)
+            return _TEXTURES_IMAGE[key]
+        with Image.open(path) as image:
+            image.thumbnail((IMAGE_SIDE, IMAGE_SIDE))
+            image = ImageOps.exif_transpose(image).convert("RGBA")          # (upright, as images.read gives it)
+        paper = Image.new("RGBA", image.size, base + (255,))
+        paper.alpha_composite(image)
+        texture = pv.Texture(np.asarray(paper.convert("RGB")))
+    except Exception:                              # noqa: BLE001 (moved, half written, not an image any more)
+        return None
+    texture.InterpolateOn()
+    texture.MipmapOn()                             # far away, without glitter
+    texture.SetWrap({"repeat": texture.Repeat, "margin": texture.ClampToBorder, "edge": texture.ClampToEdge}[wrap])
+    texture.SetBorderColor(*(c / 255 for c in base), 1.0)
+    _TEXTURES_IMAGE[key] = texture
+    while len(_TEXTURES_IMAGE) > 12:
+        _TEXTURES_IMAGE.popitem(last=False)
+    return texture
+
+
+def _by_corners(mesh: pv.PolyData, places: np.ndarray) -> pv.PolyData:
+    """The same faces, each one with its own points (with the normals they had), to take the image its own way."""
+    from vtk.util.numpy_support import numpy_to_vtk, numpy_to_vtkIdTypeArray, vtk_to_numpy
+    polygons = mesh.GetPolys()
+    used = vtk_to_numpy(polygons.GetConnectivityArray())
+    cells = vtk.vtkCellArray()
+    cells.SetData(numpy_to_vtkIdTypeArray(vtk_to_numpy(polygons.GetOffsetsArray()).astype(np.int64), deep=True),
+                  numpy_to_vtkIdTypeArray(np.arange(len(used), dtype=np.int64), deep=True))
+    points = vtk.vtkPoints()
+    points.SetData(numpy_to_vtk(np.asarray(mesh.points)[used], deep=True))
+    loose = vtk.vtkPolyData()
+    loose.SetPoints(points)
+    loose.SetPolys(cells)
+    out = pv.PolyData(loose)
+    if "Normals" in mesh.point_data:
+        out.point_data["Normals"] = np.asarray(mesh.point_data["Normals"])[used]
+        out.point_data.active_normals_name = "Normals"
+    out.active_texture_coordinates = places
+    return out
+
+
+def _leave_bare(actor, color) -> None:
+    """The faces without image, with the colour of the piece, when the image repeats (a repeated image has no outside
+    where to leave them)."""
+    r, g, b = pv.Color(color).float_rgb
+    actor.GetShaderProperty().AddFragmentShaderReplacement(
+        "//VTK::TCoord::Impl", True,
+        "  vec4 lit = gl_FragData[0];\n"
+        "//VTK::TCoord::Impl\n"
+        f"  if (tcoordVCVSOutput.x < {BARE / 2:.1f}) gl_FragData[0] = vec4(lit.rgb * vec3({r:.4f}, {g:.4f}, {b:.4f}), "
+        "lit.a);\n", False)
 
 
 def _use_matcap(actor) -> None:
@@ -806,6 +900,7 @@ class Viewer(QWidget):
         self._radius_occlusion = self._margin_occlusion = 1.0   # the occlusion, by the size of the scene
         self._theme_background = COLOR_DEPTH
         self.outlines = True                         # the thin lines at the edges in Studio and Model
+        self.images = True                           # the images on the faces, in Studio and Model
         # The shadows of the project's Sun (docs/plan-sombras-vista.md): the switch, its ray (None: no Sun, or night),
         # the actors drawn for them and what they were drawn with.
         self.sun_shadows = False
@@ -851,7 +946,8 @@ class Viewer(QWidget):
         self._data_items[name] = (data, color, opacity, edges)
         self._actors[name] = draw(self.view, name, data, color, opacity, edges, order,
                                         self.style_name, *self._paper_y_ink(), colour_by=self._colour_by.get(name),
-                                        analyse=self._analyse.get(name), outlines=self.outlines)
+                                        analyse=self._analyse.get(name), outlines=self.outlines,
+                                        images=self.images)
         self._remove_numbers(name)
         if name in self._number:
             self._put_numbers(name, data)
@@ -1064,6 +1160,17 @@ class Viewer(QWidget):
         self.outlines = bool(yes)
         for name, (data, color, opacity, edges) in list(self._data_items.items()):
             self.display(name, data, color, opacity, edges, force=True, paint=False)
+        self.view.render()
+
+    def put_images(self, yes: bool) -> None:
+        """Shows or hides the images on the faces (only what carries one is painted again). Off, their textures are
+        let go: they do not weigh."""
+        self.images = bool(yes)
+        for name, (data, color, opacity, edges) in list(self._data_items.items()):
+            if getattr(data, "picture", None) is not None:
+                self.display(name, data, color, opacity, edges, force=True, paint=False)
+        if not yes:
+            _TEXTURES_IMAGE.clear()
         self.view.render()
 
     def _moving(self) -> None:

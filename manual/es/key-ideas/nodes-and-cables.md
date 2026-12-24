@@ -31,6 +31,7 @@ puede probar sus propios ingredientes. Por eso los proyectos de este manual se l
 
 - **Añadir un nodo:** doble clic en un lugar vacío del lienzo, o la tecla **Tab**, y escribe. Puedes escribir el
   nombre del nodo (*Prisma*) o lo que quieres hacer (*volumen*, *edificio*): el buscador lo encuentra igual.
+  Si todavía no sabes cuál necesitas, recorre sus secciones con las flechas **←** y **→**.
 - **Conectar:** arrastra desde el circulito a la **derecha** de una tarjeta, que es lo que da el nodo, hasta una
   entrada de otra tarjeta.
 - **Dar valores:** cada entrada de una tarjeta se puede **escribir** (un número, un punto, una lista) o **traer por un

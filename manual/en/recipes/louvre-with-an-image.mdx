@@ -1,0 +1,40 @@
+---
+title: "A louvre with an image"
+description: "An image shared out among 96 fins: each one carries its strip."
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+![A louvre with an image](/images/manual/recipes/louvre-with-an-image.png)
+
+A louvre of 12 × 6 m with 96 fins. Each fin carries a strip of the image, and together they make it. Since it goes only on their edges, from the front it reads whole, and as you walk to one side it fades: it mixes with the colour of the fins.
+
+**4 nodes** · [Download `louvre-with-an-image.tela`](/examples/recipes/louvre-with-an-image.tela) and [its image](/examples/recipes/louvre-with-an-image.png), both in the same folder
+
+## Step by step
+
+<Steps>
+
+1. **Where each fin goes.** Add a **Series**: **count** `96` and **step** `0.125`. They are 96 places, one every 12.5 cm.
+
+2. **The centres.** Add a **Point** and connect the Series to **x**. Write **z** `3`, half the height.
+
+3. **The fins.** Add a **Box**: **width** `0.05`, **depth** `0.25`, **height** `6`. Connect the Point to **centre**.
+
+4. **The image.** Add an **Image on faces** and connect the Box to **geometry**. In **file**, choose the downloaded image or a photo of yours. In **More settings**, set **faces** to *only the front*.
+
+5. **The colour of the fins.** In the panel of the node, choose the colour seen on the sides.
+
+</Steps>
+
+## Play with it
+
+- Look from the front and turn the view to one side: the image fades.
+- Set **faces** to *all faces*: now it reads complete from the side too.
+- Change the **width** of the fin. A narrower one lets more light in; with a wider one, the image reads better.
+- With **across**, **up** and **scale**, arrange the photo until what matters is where you want it.
+- Try a photo with strong contrast and big shapes: fine details get lost between the fins.
+
+## Download the project
+
+Download [`louvre-with-an-image.tela`](/examples/recipes/louvre-with-an-image.tela) and [`louvre-with-an-image.png`](/examples/recipes/louvre-with-an-image.png) into the same folder · Open it in Tensela: **File → Open**.

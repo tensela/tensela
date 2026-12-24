@@ -482,3 +482,49 @@ def test_in_the_window_the_example_and_the_dieline_for_the_printer(home):
     result = subprocess.run([sys.executable, str(script), str(zipped(home / "packaging.zip")), str(home / "box.svg")],
                             env=env, capture_output=True, text=True, timeout=180)
     assert "ok" in result.stdout, result.stdout[-2000:] + result.stderr[-4000:]
+
+
+def test_the_art_of_the_dieline_goes_with_each_panel(box, home):
+    import re
+    import sys
+    from PIL import Image
+    from tensela import pictures
+    export = sys.modules["tensela_extension_packaging"].export
+    Image.new("RGB", (400, 300), "red").save(home / "art.png")
+    flat, folded = box(what="dieline"), box(what="folded", moment=0.6)
+    assert flat.net.page == folded.net.page and np.allclose(flat.net.corners, flat.values[:, :2])
+    # The page is that of the dieline for the printer: the art drawn there is the one it takes.
+    width, height = map(float, re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', export.svg(folded.packaging)).groups())
+    x0, y0, x1, y1 = folded.net.page
+    assert np.allclose([width, height], [(x1 - x0) * 1000, (y1 - y0) * 1000], atol=0.01)
+    # One face of each board is printed, and every side keeps its length on the page.
+    assert (~folded.net.bare).sum() == len(flat.kind.faces)
+    i = 0
+    for face, bare in zip(folded.kind.faces, folded.net.bare):
+        p, q = folded.values[list(face)], folded.net.corners[i:i + len(face)]
+        if not bare:
+            assert np.allclose(np.linalg.norm(p - np.roll(p, 1, 0), axis=1),
+                               np.linalg.norm(q - np.roll(q, 1, 0), axis=1), atol=1e-9)
+        i += len(face)
+    laid = pictures.lay(folded, home / "art.png", "on its flat net").picture
+    assert laid.bare and (laid.uv[:, 0] > pictures.BARE / 2).any()
+    assert np.allclose(box(what="dieline", copies=3).net.corners.reshape(3, -1, 2), flat.net.corners)
+
+
+@pytest.mark.parametrize("style", ["slotted box (FEFCO 0201)", RTE, "mailer box (FEFCO 0427)"])
+def test_the_names_of_the_template_read_upright_on_the_closed_box(box, style):
+    closed = box(style=style, what="folded", moment=1.0, length=0.2, width=0.12, height=0.1, thickness=0.0)
+    turns = {face: turn for _, (face, _), _, turn, _ in closed.net.names}
+    assert {"front", "rear", "left side", "right side"} <= set(turns)
+    i, seen = 0, 0
+    middles = {face: centre for _, (face, _), centre, _, _ in closed.net.names}
+    for face, bare in zip(closed.kind.faces, closed.net.bare):
+        p, q = closed.values[list(face)], closed.net.corners[i:i + len(face)]
+        i += len(face)
+        name = next((n for n, c in middles.items() if not bare and np.allclose((q.min(0) + q.max(0)) / 2, c)), None)
+        if name in ("front", "rear", "left side", "right side"):
+            up = np.linalg.lstsq(p - p.mean(0), q - q.mean(0), rcond=None)[0].T @ [0, 0, 1.0]
+            angle = np.degrees(np.arctan2(up[1], up[0])) - 90 - turns[name]
+            assert np.cos(np.radians(angle)) == pytest.approx(1, abs=1e-6), name
+            seen += 1
+    assert seen == 4

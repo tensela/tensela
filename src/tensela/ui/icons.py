@@ -167,6 +167,9 @@ ICONS = {
     "reload": '<path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1M17.5 3.5v3.4h-3.4M6.5 20.5v-3.4h3.4"/>',
     # A plug: talks with other programs of the computer.
     "plug": '<path d="M9 3.5v4M15 3.5v4M6.5 7.5h11v3a5.5 5.5 0 0 1-11 0zM12 16v4.5"/>',
+    # Sections: a column of headings and, beside it, what the chosen one has.
+    "sections": '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M10 4v16M13 8.5h4.5M13 12h4.5M13 15.5h4.5"/>',
+    "star": '<path d="M12 4l2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z"/>',
     # Compact rows: three lines, each with its dot (one line per thing).
     "rows": '<circle cx="5" cy="6.5" r="1" fill="currentColor"/><circle cx="5" cy="12" r="1" fill="currentColor"/>'
             '<circle cx="5" cy="17.5" r="1" fill="currentColor"/><path d="M9 6.5h11M9 12h11M9 17.5h11"/>',

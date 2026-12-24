@@ -71,10 +71,11 @@ def read(file) -> np.ndarray:
         _CACHE.move_to_end(key)
         return _CACHE[key]
 
-    from PIL import Image, UnidentifiedImageError
+    from PIL import Image, ImageOps, UnidentifiedImageError
     try:
         with Image.open(path) as image:
-            pixels = np.asarray(image.convert("RGBA"), dtype=np.uint8)
+            # Upright: a phone may keep a photo lying down, with a note of how to turn it.
+            pixels = np.asarray(ImageOps.exif_transpose(image).convert("RGBA"), dtype=np.uint8)
     except (UnidentifiedImageError, OSError) as error:
         raise ShapeError(tr('“{path}” could not be read as an image ({error}).').format(path=file, error=error)) from None
     except Image.DecompressionBombError:          # (more than 178 million pixels: almost surely not a real image)

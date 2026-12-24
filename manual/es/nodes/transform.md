@@ -270,6 +270,53 @@ la mitad del panel.
 - **Marco y vidrio por separado:** dos Marco con los mismos paneles, uno con **salida** *marco* y el otro *hueco*,
   cada uno con su color.
 
+## Vestir sus caras
+
+### Imagen sobre las caras
+
+![Imagen sobre las caras](/images/manual/nodes/image-on-faces.png)
+
+**Para qué.** Poner una imagen sobre una geometría sin cambiar su forma: una foto repartida entre los paños de una
+fachada o las lamas de un quiebrasol, una impresión en cada panel, el arte de un stand, un ladrillo a su tamaño real.
+
+**Cómo.** Conecta lo que lleva la imagen a **geometría** y elige el **archivo**. Se ve en los estilos **Estudio** y
+**Maqueta** de la vista 3D.
+
+**Qué hace.**
+
+| Entrada | Qué quiere decir |
+|---|---|
+| **geometría** | lo que lleva la imagen: una superficie, una malla, un cuerpo o unos paneles |
+| **archivo** | la imagen (PNG, JPG…). Queda fuera del proyecto: guárdala en su misma carpeta |
+| **reparto** | **sobre todo el conjunto**: cada pieza toma su parte. **En cada pieza**: la imagen entera en cada una. **Repetido**: a su tamaño real, como un material. **Sobre su red plana**: dibujada en la pieza desplegada (mira los trucos) |
+| **plano** | desde dónde se pone. **Automático**: por el lado más plano. **Siguiendo la superficie**: acompaña su curva |
+| **ajuste** | **cubrir**: sin deformar, recorta lo que sobra. **Estirar**: la deforma hasta calzar. **Entera**: con margen |
+| **escala** | más grande (2, el doble) o más chica, desde su centro |
+| **ancho** | con **repetido**: cuántos metros mide la imagen de ancho, en la realidad |
+| **a lo ancho**, **hacia arriba** | metros que se corre; en negativo, a la izquierda y hacia abajo |
+| **girar** | grados, en sentido contrario al reloj |
+| **espejar** | la da vuelta, de izquierda a derecha o de arriba abajo (en Más ajustes) |
+| **caras** | cuáles la llevan: todas, solo el frente, frente y fondo, los muros, o pisos y techos (en Más ajustes) |
+
+**Trucos.**
+- **Ponlo al final.** Mover, Girar, Escalar, Escalar por ejes, Torcer y Orientar conservan la imagen; un nodo que
+  cambia la forma la quita.
+- **Para trabajar más liviano**, apaga **Imágenes** en el botón del estilo: cada pieza se ve con su color.
+- **Un ladrillo a tamaño real:** fotografía cuatro ladrillos de 25 cm seguidos, elige **repetido** y pon **ancho** en 1.
+  Con **plano** en **automático**, cada muro lo lleva en su propio plano, con las hiladas a nivel.
+- **Un valor por pieza:** conecta una lista a **girar**, **escala**, **a lo ancho** o **hacia arriba**, y cada panel
+  lleva la imagen a su manera.
+- **En una superficie curva**, usa **siguiendo la superficie**: así la imagen no se estira en los costados.
+- **Donde la imagen es transparente** se ve el color de la pieza.
+- **Un arte distinto en cada cara, en una sola imagen:** con el cuerpo a la vista, **Archivo → Exportar → Plantilla para
+  el arte** lo despliega a tamaño real. Dibuja encima, guarda la página entera como imagen y cárgala con **reparto** en
+  *sobre su red plana*: cada cara recibe lo suyo, y un dibujo puede doblar la esquina sin cortarse
+  ([Exportar](/es/manual/window/export/#la-plantilla-para-el-arte)).
+- **Para verla armarse con su arte**, pon una **Red para plegar** (*plegada*, **lugar** *en su lugar*) entre el cuerpo y
+  la imagen, y mueve su **instante**. Es la misma imagen: no hay que acomodarla otra vez.
+- **Para renderizar**, exporta a **Blender (.blend)** o a **OBJ**: la imagen va puesta como la ves
+  ([Exportar](/es/manual/window/export/#la-imagen-de-las-caras)).
+
 ## Direcciones
 
 ### Vector

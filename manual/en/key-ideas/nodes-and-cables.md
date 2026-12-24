@@ -32,6 +32,7 @@ steps and can try their own ingredients. That is why the projects of this manual
 
 - **Add a node:** double-click on an empty spot of the canvas, or press **Tab**, and type. You can type the name of
   the node (*Prism*) or what you want to make (*volume*, *building*): the search finds it either way.
+  If you do not know yet which one you need, go through its sections with the arrows **←** and **→**.
 - **Connect:** drag from the small circle on the **right** of a card, which is what the node gives, to an input of
   another card.
 - **Give values:** each input of a card can be **typed** (a number, a point, a list) or **brought by a cable** from

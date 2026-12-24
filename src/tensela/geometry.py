@@ -3106,22 +3106,29 @@ def _require_geometry(data: Data) -> None:
 TOLERANCE_VERTEX = 1e-6
 
 
+def real_corners(kind: Kind, vertices: np.ndarray) -> list[list[tuple[int, int]]]:
+    """The faces of a polygon element as *real_faces* gives them, each corner with its place in `kind.faces` (counting
+    the corners of all the faces in a row) and its vertex."""
+    result, start = [], 0
+    for face in kind.faces:
+        clean = []
+        for place, i in enumerate(face, start):
+            if not clean or np.linalg.norm(vertices[i] - vertices[clean[-1][1]]) > TOLERANCE_VERTEX:
+                clean.append((place, i))
+        while len(clean) > 1 and np.linalg.norm(vertices[clean[0][1]] - vertices[clean[-1][1]]) <= TOLERANCE_VERTEX:
+            clean.pop()
+        if len(clean) >= 3:
+            result.append(clean)
+        start += len(face)
+    return result
+
+
 def real_faces(kind: Kind, vertices: np.ndarray) -> list[list[int]]:
     """The faces of an element without the repeated vertices of the padding (polygons); without those left without
     area. For the usual kinds, their faces as they are."""
     if not kind.polygon:
         return [list(c) for c in kind.faces]
-    result = []
-    for face in kind.faces:
-        clean = []
-        for i in face:
-            if not clean or np.linalg.norm(vertices[i] - vertices[clean[-1]]) > TOLERANCE_VERTEX:
-                clean.append(i)
-        while len(clean) > 1 and np.linalg.norm(vertices[clean[0]] - vertices[clean[-1]]) <= TOLERANCE_VERTEX:
-            clean.pop()
-        if len(clean) >= 3:
-            result.append(clean)
-    return result
+    return [[i for _, i in face] for face in real_corners(kind, vertices)]
 
 
 def gravity_direction(gravity) -> np.ndarray:

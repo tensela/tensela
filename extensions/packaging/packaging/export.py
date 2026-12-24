@@ -58,13 +58,21 @@ def dieline(path, objects) -> list[Path]:
     return written
 
 
+def page(info: dict) -> tuple[float, float, float, float]:
+    """The page of the SVG of one box, in metres: its corners at the bottom left and at the top right."""
+    every = np.vstack(info["bleed"] + info["cut"])
+    (x0, y0), (x1, y1) = every.min(axis=0), every.max(axis=0)
+    margin, under = MARGIN / 1000, LINE * (len(_measures(info)) + 1) / 1000
+    return float(x0 - margin), float(y0 - margin - under), float(x1 + margin), float(y1 + margin)
+
+
 def svg(info: dict) -> str:
     """The SVG of one box."""
     every = np.vstack(info["bleed"] + info["cut"])
     (x0, y0), (x1, y1) = every.min(axis=0) * 1000, every.max(axis=0) * 1000
     lines = _measures(info)
-    width = x1 - x0 + 2 * MARGIN
-    height = y1 - y0 + 2 * MARGIN + LINE * (len(lines) + 1)
+    left, low, right, high = page(info)
+    width, height = (right - left) * 1000, (high - low) * 1000
     top = y1 + MARGIN                                       # SVG goes downwards
 
     def points(ring) -> str:

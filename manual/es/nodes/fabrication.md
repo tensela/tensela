@@ -148,6 +148,8 @@ Para verla plegarse, elige *plegada* y aprieta el ▶ del panel.
   pestaña, como en cualquier caja troquelada (sin marcar, una pestaña se dobla torcida o se rompe).
 - Para armarla, pega cada pestaña debajo del lado que tiene su mismo número. El 6 y el 9 salen subrayados, porque una
   red se lee desde cualquier lado.
+- Con **Imagen sobre las caras** detrás de la *red* o de la *plegada*, y **reparto** en *sobre su red plana*, el arte
+  dibujado en la [plantilla](/es/manual/window/export/#la-plantilla-para-el-arte) se pliega con ella.
 - En el archivo de corte, el contorno se corta (rojo), los *pliegues* se marcan (verde), *monte* y *valle* van en
   sus propias capas (verdes de trazo y punto y de trazos) y los *números* se graban (azul): un pliegue queda marcado,
   nunca cortado.

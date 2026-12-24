@@ -14,10 +14,34 @@ Lo que se exporta es lo que se ve: los nodos con su **ojo** encendido.
 | **OBJ** | 3D para cualquier programa: render, BIM, otros modeladores | Ctrl + E |
 | **Impresión 3D (STL)**, **Impresión 3D (3MF)** | el laminador de la impresora, en milímetros; revisa antes cada pieza | |
 | **Archivo de corte (DXF o SVG)** | el láser o la fresadora: un archivo por plancha, cada operación en su capa y su color (abajo) | |
+| **Plantilla para el arte (SVG o PNG)** | el cuerpo desplegado a tamaño real, para dibujar encima (abajo) | |
 | **Blender (.blend)** | una escena de Blender | Ctrl + Mayús + B |
 | **IngeTrazo (.igz)** | un modelo de IngeTrazo | Ctrl + Mayús + I |
 
 **Archivo → Abrir en** manda el modelo directo a Blender (Ctrl + B) o a IngeTrazo (Ctrl + I), si están instalados.
+
+## La imagen de las caras
+
+**Para qué.** Para renderizar en otro programa lo que armaste con **Imagen sobre las caras**, sin volver a acomodar nada.
+
+**Cómo.** Archivo → Exportar → **Blender (.blend)** u **OBJ**. La imagen va siempre, aunque **Imágenes** esté apagado en
+la vista.
+
+**Qué hace.**
+
+| Archivo | Cómo va la imagen |
+|---|---|
+| **Blender (.blend)** | guardada dentro del archivo: es un solo archivo, y se abre mostrando la imagen |
+| **OBJ** | en dos archivos al lado: los materiales (`.mtl`) y una copia de cada imagen, con el nombre del OBJ delante |
+
+Va la imagen original, con todo su detalle. Las caras sin imagen llevan el color de la pieza. DXF, IFC, la impresión 3D
+y el archivo de corte llevan solo la forma.
+
+**Trucos.**
+
+- **Manda juntos los archivos del OBJ**: si falta el `.mtl` o la imagen, llega solo la forma.
+- **Colores más fieles en Blender:** en las propiedades de render, Color Management → View → **Standard**.
+- En algunos programas, los colores lisos de un OBJ se ven más claros. En el `.blend` salen iguales.
 
 ## IFC: a los programas de modelos de edificios
 
@@ -72,6 +96,32 @@ archivo con IfcOpenShell y lo revisan contra la norma.
 - Lo que llega es la forma de cada elemento con su clase: en el otro programa una losa es una losa que se elige, se
   mide, entra en las planillas y recibe un material, pero no una a la que se le edita el espesor ahí (como con las otras
   herramientas de diseño paramétrico). El cambio se hace en Tensela, y se vuelve a exportar el IFC.
+
+## La plantilla para el arte
+
+**Para qué.** Diseñar lo que va impreso en una pieza que se arma: un mostrador de feria, una caja, un exhibidor. La
+dibujas plana y la ves puesta antes de mandarla a imprimir.
+
+**Cómo.**
+
+1. Deja a la vista el cuerpo (una caja, un prisma, un mostrador) y elige Archivo → Exportar → **Plantilla para el arte**.
+2. Abre el SVG en tu programa de dibujo y dibuja en la capa **Arte**.
+3. Apaga las otras capas y guarda **la página entera** como PNG o JPG, sin recortarla.
+4. En Tensela, conecta el cuerpo a **Imagen sobre las caras**, elige esa imagen y pon **reparto** en *sobre su red plana*.
+
+**Qué hace.** Una página en milímetros, a tamaño real, con cada cosa en su capa: **Arte** (vacía), **Nombres de las
+caras**, **Pliegues** y **Corte**. El nombre de cada cara está girado como se lee con la pieza armada: así sabes hacia
+dónde es arriba. Como **PNG**, sale una imagen con la plantilla dibujada.
+
+**Trucos.**
+
+- **Para probar antes de dibujar**, exporta el PNG y cárgalo tal cual: cada cara muestra su nombre.
+- **Cada vez que guardas la imagen** desde el programa de dibujo, vuelve a la ventana de Tensela: la lee de nuevo sola.
+- **Haz la plantilla cuando las medidas estén decididas.** Si cambian, la red cambia y el arte ya no calza.
+- **Varias piezas iguales** comparten una plantilla. Las de una misma lista que son distintas salen juntas en una página.
+- Con una **Caja de cartón** de la extensión Packaging sirve también su **Troquel para la imprenta**: es la misma página.
+- Una imagen de 3000 a 4000 píxeles en el lado largo alcanza para verla y renderizarla.
+- El cuerpo tiene que ser cerrado y de caras planas. Para una superficie curva, usa *siguiendo la superficie*.
 
 ## El archivo de corte
 

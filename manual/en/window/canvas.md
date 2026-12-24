@@ -7,11 +7,35 @@ description: Adding, connecting, choosing, arranging and annotating nodes, and t
 
 ## Nodes and cables
 
-- **Add a node:** double-click on an empty spot, or **Tab**. Type its name or what you want to make.
+- **Add a node:** double-click on an empty spot, or **Tab**: the [node finder](#the-node-finder) opens.
 - **Repeat the last node:** **Shift + R** places the last kind of node you used again, where the mouse is.
 - **Connect:** drag from the small circle on the right of a card to an input of another card.
 - **Choose:** click a card; drag a rectangle, or Ctrl + click, to choose several. With several chosen, the Node panel
   changes them all at once.
+
+## The node finder
+
+![The finder, by section: the sections at the left and the nodes of Surfaces at the right](/images/manual/app/finder-en.png)
+
+**If you know what you want, type it**: the name of the node or what you want to make. It searches all the nodes.
+
+**If you do not, look around.** The two buttons beside the field change the view, and Tensela remembers the last one
+you used:
+
+- **By section:** the sections at the left; at the right, the nodes of the one you choose, in parts. It starts at
+  **Most used**. Your groups have their section, and the nodes of an extension are together, under its name.
+- **In a list:** first the most used, then all of them, from A to Z.
+
+**Without leaving the keyboard:**
+
+| Keys | What they do in the finder |
+|---|---|
+| **←** **→** | go from one section to another (with nothing typed) |
+| **↑** **↓** | choose a node of the list |
+| **Enter** | add the chosen node, where the mouse was |
+| **Esc** | close without adding anything |
+
+**Tip.** Tab, **→** to the section, **↓** to the node and Enter: a new node without touching the mouse.
 
 ## Right-click on a card
 

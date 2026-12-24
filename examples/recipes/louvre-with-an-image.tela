@@ -1,0 +1,38 @@
+{
+ "tensela": 1,
+ "description": "An image shared out among 96 fins: each one carries its strip.",
+ "nodes": {
+  "places": {
+   "type": "Series",
+   "count": 96,
+   "step": 0.125
+  },
+  "centres": {
+   "type": "Point",
+   "x": {
+    "node": "places"
+   },
+   "z": 3
+  },
+  "fins": {
+   "type": "Box",
+   "width": 0.05,
+   "depth": 0.25,
+   "height": 6,
+   "centre": {
+    "node": "centres"
+   }
+  },
+  "louvre": {
+   "type": "Image on faces",
+   "geometry": {
+    "node": "fins"
+   },
+   "file": "louvre-with-an-image.png",
+   "faces": "only the front"
+  }
+ },
+ "export": [
+  "louvre"
+ ]
+}

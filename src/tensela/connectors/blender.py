@@ -25,6 +25,7 @@ import numpy as np
 from ..data import Data, ShapeError
 from ..language import tr
 from ..geometry import real_faces
+from . import textures
 
 USUAL_PLACES = ("~/.local/bin/blender", "/usr/bin/blender", "/usr/local/bin/blender", "/snap/bin/blender")
 
@@ -79,6 +80,15 @@ def prepare(objects: list[tuple[str, Data, dict]], folder, project: str = "Tense
             "name": name, "class": class_,
             "color": style_name.get("color", "#8a96a3"), "opacity": float(style_name.get("opacity", 1.0)),
         })
+        if class_ == "mesh" and getattr(data, "picture", None) is not None:
+            lengths, uv, bare = textures.by_face(data)
+            file, clear = textures.readable(data.picture.file, folder, f"image{i}")
+            margin = textures.outside(data, uv[np.repeat(~bare, lengths)])
+            arrays[f"u{i}"], arrays[f"b{i}"] = uv.astype(np.float32), bare
+            meta["objects"][-1]["image"] = {
+                "file": str(file), "name": Path(data.picture.file).name,
+                "outside": "REPEAT" if data.picture.repeat else "CLIP" if margin else "EXTEND",
+                "over_color": bool(margin or clear)}       # the colour of the piece is seen in some part
     arrays["meta"] = np.array(json.dumps(meta, ensure_ascii=False))
     filepath = Path(folder) / "escena.npz"
     np.savez_compressed(filepath, **arrays)
@@ -100,13 +110,15 @@ def export_blend(filepath, objects: list[tuple[str, Data, dict]], project: str =
     """Saves a .blend with the scene built (Blender without a window)."""
     program = find_blender(blender)
     folder = _temporary_folder()
-    data_items = prepare(objects, folder, project)
-    filepath = Path(filepath).resolve()
-    result = subprocess.run(
-        [program, "-b", "--factory-startup", "--python", str(_script(folder)), "--", str(data_items), str(filepath)],
-        capture_output=True, text=True, timeout=wait,
-    )
-    shutil.rmtree(folder, ignore_errors=True)
+    try:
+        data_items = prepare(objects, folder, project)
+        filepath = Path(filepath).resolve()
+        result = subprocess.run(
+            [program, "-b", "--factory-startup", "--python", str(_script(folder)), "--", str(data_items), str(filepath)],
+            capture_output=True, text=True, timeout=wait,
+        )
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
     if result.returncode != 0 or not filepath.exists():
         last = "\n".join((result.stdout + result.stderr).strip().splitlines()[-5:])
         raise ShapeError(tr("Blender could not save “{name}”.").format(name=filepath.name) + f"\n{last}")
@@ -143,6 +155,55 @@ def linear(c):  # from sRGB (what the window shows) to linear (what Blender uses
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
+def plain(material, r, g, b, a):
+    material.diffuse_color = (r, g, b, a)            # the colour in the «solid» view
+    material.use_nodes = True
+    bsdf = material.node_tree.nodes.get("Principled BSDF")
+    if bsdf is not None:
+        bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)
+        bsdf.inputs["Alpha"].default_value = a
+    if a < 1.0:
+        for attribute, value in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
+            if hasattr(material, attribute):
+                try:
+                    setattr(material, attribute, value)
+                except TypeError:
+                    pass
+
+
+images = {}
+
+
+def lay_image(material, image, color):
+    """The image of the faces: kept inside the .blend, over the colour of the piece where it does not reach."""
+    if image["file"] not in images:
+        loaded = bpy.data.images.load(image["file"])
+        loaded.name = image["name"]
+        loaded.pack()
+        loaded.filepath = "//" + image["name"]       # where it goes if it is unpacked
+        images[image["file"]] = loaded
+    tree = material.node_tree
+    bsdf = tree.nodes.get("Principled BSDF")
+    texture = tree.nodes.new("ShaderNodeTexImage")
+    texture.image = images[image["file"]]
+    texture.extension = image["outside"]
+    texture.location = (-700, 300)
+    tree.nodes.active = texture                      # the one the «solid» view shows with Texture
+    if bsdf is None:
+        return
+    result = texture.outputs["Color"]
+    if image["over_color"]:
+        mix = tree.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        mix.location = (-300, 300)
+        entry = {s.identifier: s for s in mix.inputs}
+        entry["A_Color"].default_value = color
+        tree.links.new(texture.outputs["Alpha"], entry["Factor_Float"])
+        tree.links.new(result, entry["B_Color"])
+        result = next(s for s in mix.outputs if s.identifier == "Result_Color")
+    tree.links.new(result, bsdf.inputs["Base Color"])
+
+
 # Una scene limpia: sin el cubo, la cámara y la luz de inicio.
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o, do_unlink=True)
@@ -163,6 +224,10 @@ for i, o in enumerate(meta["objects"]):
         edges = z[f"l{i}"].tolist()
     mesh = bpy.data.meshes.new(o["name"])
     mesh.from_pydata(v.tolist(), edges, faces)
+    image = o.get("image")
+    if image:                                        # (before validate, which may take corners out)
+        mesh.uv_layers.new(name="Image").data.foreach_set("uv", z[f"u{i}"].ravel())
+        mesh.polygons.foreach_set("material_index", z[f"b{i}"].astype(np.int32))
     mesh.validate()
     mesh.update()
     obj = bpy.data.objects.new(o["name"], mesh)
@@ -171,21 +236,22 @@ for i, o in enumerate(meta["objects"]):
     h = o["color"].lstrip("#")
     r, g, b = (linear(int(h[k:k + 2], 16)) for k in (0, 2, 4))
     a = o["opacity"]
-    material = bpy.data.materials.new(o["name"])
-    material.diffuse_color = (r, g, b, a)            # the colour in the «solid» view
-    material.use_nodes = True
-    bsdf = material.node_tree.nodes.get("Principled BSDF")
-    if bsdf is not None:
-        bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)
-        bsdf.inputs["Alpha"].default_value = a
-    if a < 1.0:
-        for attribute, value in (("surface_render_method", "BLENDED"), ("blend_method", "BLEND")):
-            if hasattr(material, attribute):
-                try:
-                    setattr(material, attribute, value)
-                except TypeError:
-                    pass
-    mesh.materials.append(material)
+    materials = [bpy.data.materials.new(o["name"])]
+    if image and z[f"b{i}"].any():                   # the faces without image
+        materials.append(bpy.data.materials.new(o["name"] + " (color)"))
+    for material in materials:
+        plain(material, r, g, b, a)
+        mesh.materials.append(material)
+    if image:
+        lay_image(materials[0], image, (r, g, b, 1.0))
+
+with_images = bool(images)
+if with_images:                                      # to see them on opening: the solid view shows only colours
+    for screen in bpy.data.screens:
+        for area in screen.areas:
+            for space in area.spaces:
+                if space.type == "VIEW_3D":
+                    space.shading.type = "MATERIAL"
 
 if output:
     bpy.ops.wm.save_as_mainfile(filepath=output)

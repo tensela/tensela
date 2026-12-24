@@ -69,6 +69,9 @@ def from_components() -> set[str]:
     keys |= {"General", "3D view", "Nodes", "Units", "Interaction", "Language", "Appearance", "On opening",
                "Node cards", "Canvas", "Lengths", "Mouse in the 3D view", "Keyboard shortcuts",
                "Show in", "Decimals", "Inch fraction", "Like", "Style", "Mode", "Background"}
+    from tensela import node_map                         # the node finder: its views and the parts of each section
+    keys |= {heading for parts in node_map.PARTS.values() for heading, _ in parts}
+    keys |= {node_map.MOST_USED, 'All, from A to Z', 'By section', 'All in a list, from A to Z'}
     return keys
 
 

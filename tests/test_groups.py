@@ -146,6 +146,8 @@ def test_the_finder_separates_the_groups_and_picks_with_one_click():
     p = open_(CASE)
     group(p.graph, ROTATION, "giro por atractor", p.export)
     b = Finder(None, p.graph.kinds)
+    b.view.put(b.LIST)
+    b.field.setText("gir")
     texts = [b.list_.item(i).text() for i in range(b.list_.count())]
     assert texts[0] == "GRUPOS DEL PROYECTO" and texts[1] == "giro por atractor" and texts[2] == "NODOS"
     assert b.list_.currentRow() == 1                               # the first one that can be chosen
@@ -154,6 +156,7 @@ def test_the_finder_separates_the_groups_and_picks_with_one_click():
     b.list_.itemClicked.emit(b.list_.item(3))                      # one click is enough
     assert chosen == [b.list_.item(3).data(Qt.ItemDataRole.UserRole)[0].name]
     without = Finder(None, {})
+    without.field.setText("gir")
     assert without.list_.item(0).flags() & Qt.ItemFlag.ItemIsSelectable    # without groups, without headings
 
 

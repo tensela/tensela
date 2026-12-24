@@ -273,6 +273,14 @@ QListWidget#sections { background: $background; border: none; border-right: 1px 
 QListWidget#sections::item { padding: 8px 12px; border-radius: ${r_control}px; color: $text_2; margin-bottom: 2px; }
 QListWidget#sections::item:hover { background: $hover; color: $text; }
 QListWidget#sections::item:selected { background: $accent_soft; color: $text; font-weight: $title_weight; }
+QListWidget#finder_sections { background: transparent; border: none; border-right: 1px solid $border; padding: 0 6px 0 0;
+    outline: 0; }
+QListWidget#finder_sections::item { padding: 5px 6px; border-radius: ${r_control}px; }
+QListWidget#finder_list { background: transparent; border: none; outline: 0; }
+QListWidget#finder_list::item { padding: 3px 4px; border-radius: 4px; }
+QListWidget#finder_list::item:selected { background: $accent_soft; color: $text; }
+QListWidget#finder_sections::item:hover, QListWidget#finder_list::item:hover { background: $hover; }
+QListWidget#finder_sections::item:selected { background: $accent_soft; color: $text; }
 QTableWidget#shortcuts_table { background: transparent; border: 1px solid $border; border-radius: ${r_control}px;
     gridline-color: $border; }
 QTableWidget#shortcuts_table QHeaderView::section { background: transparent; color: $text_2; border: none;

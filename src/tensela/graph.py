@@ -17,7 +17,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from . import images
+from . import images, pictures
 from .data import Data, ShapeError
 from .language import tr
 from .nodes import OLD, REQUIRED, NodeType, node_kind
@@ -87,6 +87,7 @@ class Graph:
         self.version = 0
         self._lock = threading.RLock()
         self._folder = None
+        self._files: dict = {}                      # when each file it reads was saved (files_changed)
         # Called with each node right before it is computed (the process that computes, calculator.py, looks there
         # for a newer request: then it raises Cancelled).
         self.on_node = None
@@ -105,6 +106,31 @@ class Graph:
         for node in self.nodes.values():            # what reads a file may now read another one
             if any(input_.file for input_ in node.kind.inputs):
                 self._invalidate(node)
+
+    def files_changed(self) -> list[str]:
+        """The nodes whose file (an image, a climate) was saved again since the last time this was asked: they are
+        computed again, with all that depends on them. The first time a file is seen, it is only noted."""
+        changed, seen = [], {}
+        for node in self.nodes.values():
+            for input_ in node.kind.inputs:
+                value = node.inputs[input_.name] if input_.file else None
+                if not isinstance(value, str) or not value.strip():
+                    continue
+                path = Path(value.strip()).expanduser()
+                path = path if path.is_absolute() or self._folder is None else self._folder / path
+                try:
+                    stamp = (path.stat().st_mtime_ns, path.stat().st_size)
+                except OSError:                     # (while a program writes it, it may not be there for a moment)
+                    stamp = None
+                key = (node.name, input_.name, str(path))
+                seen[key] = stamp
+                if key in self._files and self._files[key] != stamp and stamp is not None:
+                    changed.append(node.name)
+        self._files = {**{k: v for k, v in self._files.items() if k in seen},
+                       **{k: v for k, v in seen.items() if v is not None or k not in self._files}}
+        for name in changed:
+            self._invalidate(self.nodes[name])
+        return changed
 
     # --- Construir -------------------------------------------------------
 
@@ -320,6 +346,9 @@ class Graph:
         except Exception as error:  # a failure of the program: it must not close the application
             raise NodeError(node, _unexpected(error)) from error
 
+        carried = pictures.KEEPS.get(node.kind.name)     # an image on the faces (and a flat net) goes with the pieces that move
+        if carried and any(getattr(arguments.get(carried), what, None) is not None for what in ("picture", "net")):
+            result = pictures.carry(result, arguments[carried])
         with self._lock:
             if self.version != version:             # something changed while computing: it does not serve
                 raise Cancelled()

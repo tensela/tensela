@@ -145,6 +145,8 @@ a paper model, **tabs** *one per joint* on the outline, and a second node with *
   (unscored, a tab folds crooked or tears).
 - To put it together, glue each tab under the side with its same number. A 6 and a 9 come underlined, since a net
   is read from any side.
+- With an **Image on faces** after the *net* or the *folded* one, and **share** on *on its flat net*, the art drawn on the
+  [template](/manual/window/export/#the-template-for-the-art) folds with it.
 - In the cutting file, the outline is cut (red), the *folds* scored (green), *mountain* and *valley* go on layers of
   their own (dash-dot and dashed greens) and the *numbers* are engraved (blue): a fold is marked, never cut through.
 - For foam board or a composite panel, *grooves*, seen from *inside*: a V-groove is cut where the fold closes, and

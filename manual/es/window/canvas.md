@@ -7,11 +7,34 @@ description: Añadir, conectar, elegir, ordenar y anotar nodos, y los atajos que
 
 ## Nodos y cables
 
-- **Añadir un nodo:** doble clic en un lugar vacío, o **Tab**. Escribe su nombre o lo que quieres hacer.
+- **Añadir un nodo:** doble clic en un lugar vacío, o **Tab**: se abre el [buscador](#el-buscador-de-nodos).
 - **Repetir el último nodo:** **Mayús + R** vuelve a poner el último tipo de nodo que usaste, donde está el ratón.
 - **Conectar:** arrastra desde el circulito a la derecha de una tarjeta hasta una entrada de otra tarjeta.
 - **Elegir:** clic en una tarjeta; arrastra un recuadro, o Ctrl + clic, para elegir varias. Con varias elegidas, el
   panel Nodo las cambia todas a la vez.
+
+## El buscador de nodos
+
+![El buscador, por sección: las secciones a la izquierda y los nodos de Superficies a la derecha](/images/manual/app/finder-es.png)
+
+**Si sabes qué quieres, escríbelo**: el nombre del nodo o lo que quieres hacer. Busca en todos los nodos.
+
+**Si no lo sabes, recórrelo.** Los dos botones junto al campo cambian la vista, y Tensela recuerda la última que usaste:
+
+- **Por sección:** a la izquierda, las secciones; a la derecha, los nodos de la que elijas, en partes. Empieza en **Los
+  más usados**. Tus grupos tienen su sección, y los nodos de una extensión van juntos, bajo su nombre.
+- **En lista:** primero los más usados y después todos, de la A a la Z.
+
+**Sin soltar el teclado:**
+
+| Teclas | Qué hacen en el buscador |
+|---|---|
+| **←** **→** | pasar de una sección a otra (sin nada escrito) |
+| **↑** **↓** | elegir un nodo de la lista |
+| **Enter** | añadir el nodo elegido, donde estaba el ratón |
+| **Esc** | cerrar sin añadir nada |
+
+**Truco.** Tab, **→** hasta la sección, **↓** hasta el nodo y Enter: un nodo nuevo sin tocar el ratón.
 
 ## Clic derecho en una tarjeta
 

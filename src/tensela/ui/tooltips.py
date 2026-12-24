@@ -20,6 +20,10 @@ from PySide6.QtWidgets import QAbstractItemView, QGraphicsProxyWidget, QGraphics
 TIP_WIDTH = 50
 
 
+#: What `tip_of` gives where no help must appear: Qt would look for one behind.
+SILENT = "\0"
+
+
 def wrapped(text: str, width: int = TIP_WIDTH) -> str:
     """The text in lines of `width` characters at most (a word longer than that, such as a path, stays whole)."""
     lines = []
@@ -53,6 +57,9 @@ class TipWrapper(QObject):
     def eventFilter(self, object_, event) -> bool:
         if event.type() == QEvent.Type.ToolTip and isinstance(object_, QWidget):
             text, rect = tip_of(object_, event.pos())
+            if text == SILENT:
+                QToolTip.hideText()
+                return True
             if text and needs_wrapping(text):
                 QToolTip.showText(event.globalPos(), wrapped(text), object_, rect)
                 return True                       # answered: Qt does not show it a second time, in one line
@@ -66,7 +73,9 @@ def tip_of(widget: QWidget, pos) -> tuple[str | None, QRect]:
     if isinstance(parent, QGraphicsView) and widget is parent.viewport():     # the canvas: the card under the pointer
         for item in parent.items(pos):
             if isinstance(item, QGraphicsProxyWidget):
-                return None, QRect()              # a field open on a card: its own
+                # A field open on a card: its own, or none. While a value is typed, the help of the card behind it
+                # is in the way (and Qt would show it, in a single line).
+                return item.toolTip() or (item.widget().toolTip() if item.widget() else "") or SILENT, QRect()
             if item.toolTip():
                 return item.toolTip(), QRect()
         return None, QRect()

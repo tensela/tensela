@@ -420,5 +420,10 @@ def fold_net(geometry: Data, what: str = 'net', seen_from: str = 'outside', mome
     faces = tuple(tuple(range(a, b)) for a, b in zip(cuts[:-1], cuts[1:]))
     values = np.stack([np.vstack(s) for s in shapes])
     if not geometry.levels:
-        return Data(values[0], (), name, kind=kind_mesh(faces))
-    return geometry.derived(values.reshape(geometry.values.shape[:-2] + values.shape[-2:]), name, kind_mesh(faces))
+        result = Data(values[0], (), name, kind=kind_mesh(faces))
+    else:
+        result = geometry.derived(values.reshape(geometry.values.shape[:-2] + values.shape[-2:]), name,
+                                  kind_mesh(faces))
+    from .nets import of_folded                        # an image drawn on the net goes with it as it folds
+    result.net = of_folded(geometry, seen_from, pieces)
+    return result

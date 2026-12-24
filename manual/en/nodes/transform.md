@@ -266,6 +266,53 @@ size of the panel.
 - **Frame and glass apart:** two Frame nodes with the same panels, one with **output** *frame* and the other *hole*,
   each with its colour.
 
+## Dress its faces
+
+### Image on faces
+
+![Image on faces](/images/manual/nodes/image-on-faces.png)
+
+**What for.** To put an image on a geometry without changing its form: a photo shared out among the panels of a façade
+or the fins of a sunshade, a print on each panel, the art of a stand, a brick at its real size.
+
+**How.** Connect what carries the image to **geometry** and choose the **file**. It is seen in the **Studio** and
+**Model** styles of the 3D view.
+
+**What it does.**
+
+| Input | What it means |
+|---|---|
+| **geometry** | what carries the image: a surface, a mesh, a body or some panels |
+| **file** | the image (PNG, JPG…). It stays outside the project: keep it in the same folder |
+| **share** | **over everything**: each piece takes its part. **On each piece**: the whole image on each one. **Repeated**: at its real size, like a material. **On its flat net**: drawn on the piece opened flat (see the tips) |
+| **plane** | from where it is laid. **Automatic**: on the flattest side. **Along the surface**: it follows its curve |
+| **fit** | **cover**: without deforming, it cuts off what is left over. **Stretch to fill**: deformed to fit. **Whole image**: with a margin |
+| **scale** | bigger (2, double) or smaller, about its centre |
+| **width** | with **repeated**: how many metres the image measures across, really |
+| **across**, **up** | metres it moves; negative, to the left and down |
+| **turn** | degrees, anticlockwise |
+| **mirror** | turns it over, left to right or top to bottom (in More settings) |
+| **faces** | which ones take it: all, only the front, front and back, the walls, or floors and roofs (in More settings) |
+
+**Tips.**
+- **Put it at the end.** Move, Rotate, Scale, Scale by axis, Twist and Orient keep the image; a node that changes the
+  form takes it off.
+- **To work lighter**, turn **Images** off in the style button: each piece is seen in its own colour.
+- **A brick at its real size:** photograph four bricks of 25 cm in a row, choose **repeated** and set **width** to 1.
+  With **plane** on **automatic**, each wall takes it on its own plane, with its courses level.
+- **One value for each piece:** connect a list to **turn**, **scale**, **across** or **up**, and each panel carries the
+  image its own way.
+- **On a curved surface**, use **along the surface**, so the image is not stretched at the sides.
+- **Where the image is transparent**, the colour of the piece is seen.
+- **Different art on each face, in a single image:** with the body in view, **File → Export → Template for the art** opens
+  it flat at its real size. Draw on it, save the whole page as an image and load it with **share** on *on its flat net*:
+  each face gets its own, and a drawing can go round the corner without a break
+  ([Exporting](/manual/window/export/#the-template-for-the-art)).
+- **To watch it being put together with its art**, put a **Fold net** (*folded*, **place** *in place*) between the body
+  and the image, and move its **moment**. It is the same image: there is nothing to place again.
+- **To render it**, export to **Blender (.blend)** or **OBJ**: the image goes placed as you see it
+  ([Exporting](/manual/window/export/#the-image-of-the-faces)).
+
 ## Directions
 
 ### Vector

@@ -16,12 +16,13 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QRectF, QSettings, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QApplication, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSizePolicy, QSlider,
+    QApplication, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSizePolicy, QSlider,
     QVBoxLayout, QWidget,
 )
 
 from .. import croquis
 from ..croquis import export, paper, presets, texts
+from .saving import ask_where
 from .widgets import Switch, Segmented, Cards
 from ..language import tr
 
@@ -73,19 +74,6 @@ def _shows(rgb, density: float) -> QPixmap:
     p.end()
     image.setDevicePixelRatio(density)
     return image
-
-
-def with_extension(filepath: str, filter_: str) -> str:
-    """The file with the extension of the format chosen: the one written wins if it is another known one (whoever
-    writes «plan.svg» wants an SVG); else the format's replaces it, or is added."""
-    import re
-    found = re.search(r"\*(\.\w+)", filter_ or "")                # «SVG in layers (*.svg)», in any language
-    wanted = found.group(1).lower() if found else ".png"
-    stem, dot, written = filepath.rpartition(".")
-    written = f".{written.lower()}" if dot else ""
-    if written in (".svg", ".pdf", ".png") and written != wanted:
-        return filepath if written != ".png" else f"{stem}{wanted}"
-    return filepath if written == wanted else filepath + wanted
 
 
 class SketchPanel(QWidget):
@@ -259,21 +247,10 @@ class SketchPanel(QWidget):
     def _save(self) -> None:
         if not self.objects:
             return
-        # The name goes without its extension: the format chosen in the dialog gives it (the dialog does not change
-        # the name when the format changes, and would ask about overwriting a file of the other format). So the
-        # dialog does not ask: it is asked here, once the extension is known.
         name = f"{self.name} {tr('sketch')}"
-        suggested = f"{self.folder}/{name}" if self.folder else name
-        filepath, filter_ = QFileDialog.getSaveFileName(
-            self, tr('Save the sketch'), suggested,
-            tr('PNG image (*.png);;SVG in layers (*.svg);;PDF (*.pdf)'),
-            options=QFileDialog.Option.DontConfirmOverwrite)
+        filepath = ask_where(self, tr('Save the sketch'), f"{self.folder}/{name}" if self.folder else name,
+                             tr('PNG image (*.png);;SVG in layers (*.svg);;PDF (*.pdf)').split(";;"))
         if not filepath:
-            return
-        filepath = with_extension(filepath, filter_)
-        if Path(filepath).exists() and QMessageBox.question(
-                self, tr("Croquis"), tr('“{name}” already exists. Replace it?').format(name=Path(filepath).name)
-        ) != QMessageBox.StandardButton.Yes:
             return
         self.state.setText(tr('Drawing at full size…'))
         self.setCursor(Qt.CursorShape.WaitCursor)
