@@ -19,11 +19,35 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
 
-      - name: Winget is there
+      - name: Winget, a version that knows the schema of the manifests
         shell: pwsh
+        timeout-minutes: 10
+        env:
+          WINGET: v1.30.320
+          BUNDLE: b2e5161a4e767b18965712a709ddb1b9c01e277a315deb0e125637fa2e627a3c
+          DEPENDENCIES: 30201a7a84d2204ec2f22729794f86f726cde5c6f33437d1e54a2bc113b500a0
         run: |
-          winget --version
-          if ($LASTEXITCODE -ne 0) { throw "winget is not on this machine" }
+          # The one of the machine (1.11) is older than the schema 1.28 and warns about it. This one is Microsoft's,
+          # from its own releases, checked by its fingerprint (and Windows checks its signature when adding it).
+          $ProgressPreference = "SilentlyContinue"
+          $from = "https://github.com/microsoft/winget-cli/releases/download/$env:WINGET"
+          $dir = Join-Path $env:RUNNER_TEMP "winget"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          $bundle = Join-Path $dir "winget.msixbundle"
+          $zip = Join-Path $dir "dependencies.zip"
+          curl.exe -sSfL -o $bundle "$from/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle"
+          if ($LASTEXITCODE -ne 0) { throw "could not download winget" }
+          curl.exe -sSfL -o $zip "$from/DesktopAppInstaller_Dependencies.zip"
+          if ($LASTEXITCODE -ne 0) { throw "could not download the dependencies of winget" }
+          if ((Get-FileHash $bundle).Hash -ne $env:BUNDLE) { throw "winget is not the one expected" }
+          if ((Get-FileHash $zip).Hash -ne $env:DEPENDENCIES) { throw "its dependencies are not the ones expected" }
+          Expand-Archive $zip (Join-Path $dir "dependencies")
+          $needs = Get-ChildItem (Join-Path $dir "dependencies") -Recurse -Include *.appx, *.msix |
+            Where-Object { $_.FullName -match "x64" } | ForEach-Object FullName
+          Add-AppxPackage -Path $bundle -DependencyPath $needs -ForceApplicationShutdown
+          $now = winget --version
+          "winget $now"
+          if ($now -ne $env:WINGET) { throw "winget is $now, not $env:WINGET" }
 
       - name: Validate the manifests
         shell: pwsh
